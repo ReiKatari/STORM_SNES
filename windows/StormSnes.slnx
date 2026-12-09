@@ -1,0 +1,11 @@
+<Solution>
+  <Folder Name="/src/">
+    <Project Path="src/Storm.AuroraFluid.Kit/Storm.AuroraFluid.Kit.csproj" />
+    <Project Path="src/StormSnes.Core/StormSnes.Core.csproj" />
+    <Project Path="src/StormSnes.UI/StormSnes.UI.csproj" />
+    <Project Path="src/StormSnes.Desktop/StormSnes.Desktop.csproj" />
+  </Folder>
+  <Folder Name="/installer/">
+    <Project Path="installer/StormSnes.Installer.csproj" />
+  </Folder>
+</Solution>
