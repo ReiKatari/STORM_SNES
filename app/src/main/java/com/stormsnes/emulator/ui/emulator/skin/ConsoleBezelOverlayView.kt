@@ -40,6 +40,8 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.produceState
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -255,34 +257,56 @@ fun ConsoleBezelOverlayView(
             }
         }
 
-        val cachedBitmap = remember(wInt, hInt, system, style, customBmp, screenRect, dimFactor) {
-            val imageBitmap = ImageBitmap(wInt, hInt, ImageBitmapConfig.Argb8888)
-            val offscreenCanvas = ComposeCanvas(imageBitmap)
-            val drawScope = CanvasDrawScope()
-            drawScope.draw(
-                density = density,
-                layoutDirection = layoutDirection,
-                canvas = offscreenCanvas,
-                size = Size(wInt.toFloat(), hInt.toFloat()),
-            ) {
-                val holePath = Path().apply {
-                    addRoundRect(RoundRect(rect = screenRect, cornerRadius = CornerRadius(6f, 6f)))
-                }
-                clipPath(holePath, clipOp = ClipOp.Difference) {
-                    if (style == SystemBezelStyle.CUSTOM && customBmp != null) {
-                        drawAdaptiveCustomPngBezel(customBmp, wInt, hInt, screenRect, dimFactor)
-                    } else {
-                        val effectiveStyle = if (style == SystemBezelStyle.CUSTOM) SystemBezelStyle.HARDWARE_ART else style
-                        drawProceduralBezelArtwork(size.width, size.height, screenRect, system, effectiveStyle, dimFactor)
-                    }
-                }
-                drawBezelInnerFrame(screenRect, bezelThemeFor(system), dimFactor)
+        var cachedBitmap by remember { mutableStateOf<ImageBitmap?>(null) }
+        var renderedW by remember { mutableIntStateOf(0) }
+        var renderedH by remember { mutableIntStateOf(0) }
+
+        LaunchedEffect(wInt, hInt, system, style, customBmp, screenRect, dimFactor) {
+            if (renderedW != 0 && (renderedW != wInt || renderedH != hInt)) {
+                kotlinx.coroutines.delay(45L)
             }
-            imageBitmap
+            val built = kotlinx.coroutines.withContext(Dispatchers.Default) {
+                val imageBitmap = ImageBitmap(wInt, hInt, ImageBitmapConfig.Argb8888)
+                val offscreenCanvas = ComposeCanvas(imageBitmap)
+                val drawScope = CanvasDrawScope()
+                drawScope.draw(
+                    density = density,
+                    layoutDirection = layoutDirection,
+                    canvas = offscreenCanvas,
+                    size = Size(wInt.toFloat(), hInt.toFloat()),
+                ) {
+                    val holePath = Path().apply {
+                        addRoundRect(RoundRect(rect = screenRect, cornerRadius = CornerRadius(6f, 6f)))
+                    }
+                    clipPath(holePath, clipOp = ClipOp.Difference) {
+                        if (style == SystemBezelStyle.CUSTOM && customBmp != null) {
+                            drawAdaptiveCustomPngBezel(customBmp, wInt, hInt, screenRect, dimFactor)
+                        } else {
+                            val effectiveStyle = if (style == SystemBezelStyle.CUSTOM) SystemBezelStyle.HARDWARE_ART else style
+                            drawProceduralBezelArtwork(size.width, size.height, screenRect, system, effectiveStyle, dimFactor)
+                        }
+                    }
+                    drawBezelInnerFrame(screenRect, bezelThemeFor(system), dimFactor)
+                }
+                imageBitmap.prepareToDraw()
+                imageBitmap
+            }
+            cachedBitmap = built
+            renderedW = wInt
+            renderedH = hInt
         }
 
-        Canvas(modifier = Modifier.fillMaxSize()) {
-            drawImage(cachedBitmap)
+        val activeBmp = cachedBitmap
+        if (activeBmp != null) {
+            Canvas(modifier = Modifier.fillMaxSize()) {
+                val dw = size.width.roundToInt().coerceAtLeast(1)
+                val dh = size.height.roundToInt().coerceAtLeast(1)
+                if (activeBmp.width == dw && activeBmp.height == dh) {
+                    drawImage(activeBmp)
+                } else {
+                    drawImage(activeBmp, dstSize = IntSize(dw, dh))
+                }
+            }
         }
     }
 }

@@ -41,7 +41,7 @@ import java.util.concurrent.TimeUnit
  */
 object BoxArtRepository {
     private const val TAG = "BoxArtRepository"
-    private const val USER_AGENT = "STORM-SNES/1.0.0 (Android)"
+    private const val USER_AGENT = "STORM-SNES/1.0.2 (Android)"
     private const val FUZZY_MATCH_THRESHOLD = 0.58
 
     private const val REPO_SNES = "Nintendo_-_Super_Nintendo_Entertainment_System"
@@ -96,7 +96,7 @@ object BoxArtRepository {
         File(context.filesDir, "custom_covers").apply { mkdirs() }
 
     private fun downloadedIndexFile(context: Context, system: ConsoleSystem): File =
-        File(libretroCacheDir(context), "gh_index_${system.name.lowercase()}_v2.txt")
+        File(libretroCacheDir(context), "gh_index_${system.name.lowercase()}_v3.txt")
 
     private fun coverKey(rom: RomEntry): String {
         val base = rom.md5.ifBlank { rom.crc32.toString(16) }.ifBlank { rom.fileName.hashCode().toString() }
@@ -233,6 +233,32 @@ object BoxArtRepository {
                             if (downloadImageToFile(url, outFile) != null) {
                                 return@withPermit outFile
                             }
+                        }
+                    }
+                }
+            }
+            val cleanBase = sanitizeLibretroFileName(candidates.first())
+            val probeNames = buildList {
+                for (r in normalizedRegions) {
+                    when (r) {
+                        "USA" -> { add("$cleanBase (USA).png"); add("$cleanBase (USA, Europe).png") }
+                        "EUROPE" -> add("$cleanBase (Europe).png")
+                        "JAPAN" -> add("$cleanBase (Japan).png")
+                        "AUSTRALIA" -> add("$cleanBase (Australia).png")
+                        "WORLD" -> add("$cleanBase (World).png")
+                    }
+                }
+                add("$cleanBase (USA, Europe).png")
+                add("$cleanBase (USA).png")
+                add("$cleanBase (Europe).png")
+                add("$cleanBase (World).png")
+                add("$cleanBase (Japan).png")
+            }.distinct()
+            for (sys in systemsWithFallback(platform)) {
+                for (name in probeNames) {
+                    for (url in buildImageUrls(sys, name, "Named_Boxarts")) {
+                        if (downloadImageToFile(url, outFile) != null) {
+                            return@withPermit outFile
                         }
                     }
                 }
@@ -464,18 +490,19 @@ object BoxArtRepository {
                 }
             }
 
-            if (liveFile.isFile && liveFile.length() > 1024L) {
-                runCatching { liveFile.readText() }.getOrNull()?.takeIf { it.isNotBlank() }?.let {
-                    return@withLock parseIndex(system, it)
-                }
-            }
-
             val assetText = runCatching {
                 context.assets.open(assetNameFor(system)).bufferedReader(Charsets.UTF_8).use { it.readText() }
             }.onFailure { Log.w(TAG, "Bundled index missing for $system: ${it.message}") }.getOrNull()
 
-            if (!assetText.isNullOrBlank()) {
+            val liveText = if (liveFile.isFile && liveFile.length() > 1024L) {
+                runCatching { liveFile.readText() }.getOrNull()?.takeIf { it.isNotBlank() }
+            } else null
+
+            if (!assetText.isNullOrBlank() && (liveText == null || assetText.length >= liveText.length)) {
                 return@withLock parseIndex(system, assetText)
+            }
+            if (!liveText.isNullOrBlank()) {
+                return@withLock parseIndex(system, liveText)
             }
 
             fetchGithubTreeIndex(system)?.let { txt ->

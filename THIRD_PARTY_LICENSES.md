@@ -1,6 +1,6 @@
 # Third-Party Licenses & Open-Source Attributions
 
-Original wrapper and application code in this repository (version `1.0.0`) is distributed under the **Mozilla Public License Version 2.0 (MPL-2.0)** and links against open-source emulation and graphics components listed below. See [LICENSE](LICENSE) for full MPL-2.0 terms.
+Original wrapper and application code in this repository (version `1.0.2`) is distributed under the **Mozilla Public License Version 2.0 (MPL-2.0)** and links against open-source emulation and graphics components listed below. See [LICENSE](LICENSE) for full MPL-2.0 terms.
 
 ---
 

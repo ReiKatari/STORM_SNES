@@ -41,12 +41,12 @@
     <string name="mp_snes_ports_sub">1P、2P、またはスーパーマルチタップ(最大5人)設定</string>
     <string name="mp_snes_ports_title">コントローラポート</string>
     <string name="ram_region_apu">APU RAM (64 KB)</string>
-    <string name="sgw_tab_bsx">サテラビュー</string>
-    <string name="sgw_tab_msu1">MSU-1 拡張</string>
+    <string name="sgw_tab_bsx">Nintendo Satellaview</string>
+    <string name="sgw_tab_msu1">SNES MSU-1</string>
     <string name="sgw_tab_nss">Nintendo Super System</string>
-    <string name="sgw_tab_sfc">スーパーファミコン</string>
-    <string name="sgw_tab_snes">Super Nintendo</string>
-    <string name="sgw_tab_sufami">スーファミターボ</string>
+    <string name="sgw_tab_sfc">Nintendo Super Famicom</string>
+    <string name="sgw_tab_snes">Super Nintendo Entertainment System</string>
+    <string name="sgw_tab_sufami">Bandai Sufami Turbo</string>
     <string name="skin_bsx_base_unit">Satellaview ベースユニット</string>
     <string name="skin_bsx_broadcast_silver">BS-X ブロードキャストシルバー</string>
     <string name="skin_bsx_cobalt_orbit">BS-X コバルトオービット</string>

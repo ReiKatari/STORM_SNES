@@ -9,6 +9,13 @@ import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.remember
+import kotlin.math.roundToInt
+import androidx.compose.ui.unit.IntSize
+import androidx.compose.runtime.setValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.mutableIntStateOf
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.CornerRadius
 import androidx.compose.ui.geometry.Offset
@@ -402,52 +409,66 @@ fun ConsoleSkinOverlayView(
         val hInt = constraints.maxHeight
         if (wInt <= 1 || hInt <= 1) return@BoxWithConstraints
 
-        val cachedBitmap = remember(wInt, hInt, skinId, screenRect, dimmingPercent) {
-            val imageBitmap = ImageBitmap(wInt, hInt, ImageBitmapConfig.Argb8888)
-            val offscreenCanvas = ComposeCanvas(imageBitmap)
-            val drawScope = CanvasDrawScope()
-            drawScope.draw(
-                density = density,
-                layoutDirection = layoutDirection,
-                canvas = offscreenCanvas,
-                size = Size(wInt.toFloat(), hInt.toFloat()),
-            ) {
-                val w = size.width
-                val h = size.height
-                val holePath = Path().apply {
-                    addRoundRect(
-                        RoundRect(
-                            rect = screenRect,
-                            cornerRadius = CornerRadius(6f, 6f),
-                        )
+        var cachedBitmap by remember { mutableStateOf<ImageBitmap?>(null) }
+        var renderedW by remember { mutableIntStateOf(0) }
+        var renderedH by remember { mutableIntStateOf(0) }
+
+        LaunchedEffect(wInt, hInt, skinId, screenRect, dimmingPercent) {
+            if (renderedW != 0 && (renderedW != wInt || renderedH != hInt)) {
+                kotlinx.coroutines.delay(45L)
+            }
+            val built = kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.Default) {
+                val imageBitmap = ImageBitmap(wInt, hInt, ImageBitmapConfig.Argb8888)
+                val offscreenCanvas = ComposeCanvas(imageBitmap)
+                val drawScope = CanvasDrawScope()
+                drawScope.draw(
+                    density = density,
+                    layoutDirection = layoutDirection,
+                    canvas = offscreenCanvas,
+                    size = Size(wInt.toFloat(), hInt.toFloat()),
+                ) {
+                    val w = size.width
+                    val h = size.height
+                    val holePath = Path().apply {
+                        addRoundRect(RoundRect(rect = screenRect, cornerRadius = CornerRadius(6f, 6f)))
+                    }
+                    clipPath(holePath, clipOp = ClipOp.Difference) {
+                        drawAuthenticHardwareChassis(w, h, screenRect, skinId, palette, dimFactor)
+                    }
+                    drawRoundRect(
+                        color = Color.Black.copy(alpha = 0.85f),
+                        topLeft = Offset(screenRect.left - 2.5f, screenRect.top - 2.5f),
+                        size = Size(screenRect.width + 5f, screenRect.height + 5f),
+                        cornerRadius = CornerRadius(8f, 8f),
+                        style = Stroke(width = 3.5f),
+                    )
+                    drawRoundRect(
+                        color = Color.White.copy(alpha = 0.14f * dimFactor),
+                        topLeft = Offset(screenRect.left - 4f, screenRect.top - 4f),
+                        size = Size(screenRect.width + 8f, screenRect.height + 8f),
+                        cornerRadius = CornerRadius(10f, 10f),
+                        style = Stroke(width = 1.2f),
                     )
                 }
-
-                clipPath(holePath, clipOp = ClipOp.Difference) {
-                    drawAuthenticHardwareChassis(w, h, screenRect, skinId, palette, dimFactor)
-                }
-
-                drawRoundRect(
-                    color = Color.Black.copy(alpha = 0.85f),
-                    topLeft = Offset(screenRect.left - 2.5f, screenRect.top - 2.5f),
-                    size = Size(screenRect.width + 5f, screenRect.height + 5f),
-                    cornerRadius = CornerRadius(8f, 8f),
-                    style = Stroke(width = 3.5f),
-                )
-                drawRoundRect(
-                    color = Color.White.copy(alpha = 0.14f * dimFactor),
-                    topLeft = Offset(screenRect.left - 4f, screenRect.top - 4f),
-                    size = Size(screenRect.width + 8f, screenRect.height + 8f),
-                    cornerRadius = CornerRadius(10f, 10f),
-                    style = Stroke(width = 1.2f),
-                )
+                imageBitmap.prepareToDraw()
+                imageBitmap
             }
-            imageBitmap.prepareToDraw()
-            imageBitmap
+            cachedBitmap = built
+            renderedW = wInt
+            renderedH = hInt
         }
 
-        Canvas(modifier = Modifier.fillMaxSize()) {
-            drawImage(cachedBitmap)
+        val activeBmp = cachedBitmap
+        if (activeBmp != null) {
+            Canvas(modifier = Modifier.fillMaxSize()) {
+                val dw = size.width.roundToInt().coerceAtLeast(1)
+                val dh = size.height.roundToInt().coerceAtLeast(1)
+                if (activeBmp.width == dw && activeBmp.height == dh) {
+                    drawImage(activeBmp)
+                } else {
+                    drawImage(activeBmp, dstSize = IntSize(dw, dh))
+                }
+            }
         }
     }
 }

@@ -6,13 +6,13 @@ import com.stormsnes.emulator.model.RomEntry
 import kotlinx.serialization.Serializable
 import ru.stormgames.snes.NativeCore
 
-enum class SgwPlatform(val platformId: Int, val label: String) {
-    SNES(19, "Super Nintendo Entertainment System"),
-    SFC(189, "Nintendo Super Famicom"),
-    SATELLAVIEW(193, "Nintendo Satellaview"),
-    SUFAMI_TURBO(194, "Bandai Sufami Turbo"),
-    NSS(195, "Nintendo Super System"),
-    MSU1(197, "SNES MSU-1 / Enhanced");
+enum class SgwPlatform(val platformId: Int, val label: String, val queryApi: Boolean = true) {
+    SNES(197, "Super Nintendo Entertainment System"),
+    SFC(198, "Nintendo Super Famicom"),
+    SATELLAVIEW(583, "Nintendo Satellaview"),
+    SUFAMI_TURBO(584, "Bandai Sufami Turbo"),
+    NSS(522, "Nintendo Super System"),
+    MSU1(0, "SNES MSU-1", queryApi = false);
 
     fun toConsoleSystem(): ConsoleSystem = when (this) {
         SNES -> ConsoleSystem.SNES
@@ -24,7 +24,7 @@ enum class SgwPlatform(val platformId: Int, val label: String) {
     }
 
     companion object {
-        fun fromPlatformId(id: Int): SgwPlatform? = entries.firstOrNull { it.platformId == id }
+        fun fromPlatformId(id: Int): SgwPlatform? = if (id <= 0) null else entries.firstOrNull { it.platformId == id }
 
         fun fromConsoleSystem(system: ConsoleSystem): SgwPlatform = when (system) {
             ConsoleSystem.SNES -> SNES

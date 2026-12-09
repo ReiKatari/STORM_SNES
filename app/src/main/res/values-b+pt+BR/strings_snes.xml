@@ -41,12 +41,12 @@
     <string name="mp_snes_ports_sub">Configure 1P, 2P ou Super Multitap para ate 5 jogadores</string>
     <string name="mp_snes_ports_title">Portas de controle SNES</string>
     <string name="ram_region_apu">APU RAM (64 KB)</string>
-    <string name="sgw_tab_bsx">Satellaview</string>
-    <string name="sgw_tab_msu1">MSU-1 Aprimorado</string>
+    <string name="sgw_tab_bsx">Nintendo Satellaview</string>
+    <string name="sgw_tab_msu1">SNES MSU-1</string>
     <string name="sgw_tab_nss">Nintendo Super System</string>
-    <string name="sgw_tab_sfc">Super Famicom</string>
-    <string name="sgw_tab_snes">Super Nintendo</string>
-    <string name="sgw_tab_sufami">Sufami Turbo</string>
+    <string name="sgw_tab_sfc">Nintendo Super Famicom</string>
+    <string name="sgw_tab_snes">Super Nintendo Entertainment System</string>
+    <string name="sgw_tab_sufami">Bandai Sufami Turbo</string>
     <string name="skin_bsx_base_unit">Satellaview Unidade Base</string>
     <string name="skin_bsx_broadcast_silver">BS-X Prata Transmissao</string>
     <string name="skin_bsx_cobalt_orbit">BS-X Orbita Cobalto</string>

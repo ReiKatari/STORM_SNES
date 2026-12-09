@@ -2,7 +2,7 @@
 
 **Effective Date:** 2026-11-28
 **Developer:** STORM TEAM
-**Application:** STORM SNES (Android & Windows x64, version 1.0.0)
+**Application:** STORM SNES (Android & Windows x64, version 1.0.2)
 **Repository:** https://github.com/ReiKatari/STORM_SNES
 **Website:** https://stormgamesworld.ru/programs?repo=STORM_SNES
 

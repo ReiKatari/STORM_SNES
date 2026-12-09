@@ -72,6 +72,7 @@ class StormGamesWorldViewModel(application: Application) : AndroidViewModel(appl
     val coverFilesByKey: StateFlow<Map<String, File?>> = _coverFilesByKey.asStateFlow()
 
     private val inflightCoverKeys = ConcurrentHashMap.newKeySet<String>()
+    private val failedCoverAtMs = ConcurrentHashMap<String, Long>()
 
     private var activeJob: Job? = null
     private val operationMutex = Mutex()
@@ -99,7 +100,15 @@ class StormGamesWorldViewModel(application: Application) : AndroidViewModel(appl
 
     fun resolveCoverForEntry(entry: SgwGameEntry) {
         val key = entry.entryKey
-        if (_coverFilesByKey.value.containsKey(key) || !inflightCoverKeys.add(key)) {
+        val existing = _coverFilesByKey.value[key]
+        if (existing != null && existing.isFile && existing.length() > 128L) {
+            return
+        }
+        val failedAt = failedCoverAtMs[key]
+        if (failedAt != null && (System.currentTimeMillis() - failedAt) < 60_000L) {
+            return
+        }
+        if (!inflightCoverKeys.add(key)) {
             return
         }
         val app = getApplication<Application>()
@@ -112,8 +121,11 @@ class StormGamesWorldViewModel(application: Application) : AndroidViewModel(appl
                     regions = entry.regions,
                     explicitCoverUrl = entry.coverUrl,
                 )
-                _coverFilesByKey.update { current ->
-                    current + (key to resolved)
+                if (resolved != null && resolved.isFile && resolved.length() > 128L) {
+                    failedCoverAtMs.remove(key)
+                    _coverFilesByKey.update { current -> current + (key to resolved) }
+                } else {
+                    failedCoverAtMs[key] = System.currentTimeMillis()
                 }
             } finally {
                 inflightCoverKeys.remove(key)

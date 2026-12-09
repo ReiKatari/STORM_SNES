@@ -594,7 +594,7 @@
     <string name="app_orientation_portrait">पोर्ट्रेट</string>
     <string name="app_orientation_landscape">लैंडस्केप</string>
     <string name="sgw_trans_type_text">टेक्स्ट</string>
-    <string name="sgw_catalog_count_summary">%1$d games (SNES: %2$d, SFC: %3$d, Ext: %4$d)</string>
+    <string name="sgw_catalog_count_summary">%1$d games (Super Nintendo Entertainment System: %2$d, Nintendo Super Famicom: %3$d, Nintendo Satellaview: %4$d)</string>
     <string name="sgw_filter_all">सभी</string>
     <string name="sgw_filter_installed">इंस्टॉल</string>
     <string name="sgw_filter_region_all">सभी क्षेत्र</string>

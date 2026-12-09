@@ -47,10 +47,11 @@ object SgwCatalogRepository {
             try {
                 val fetched = withContext(Dispatchers.IO) {
                     coroutineScope {
-                        val mainDeferreds = SgwPlatform.entries.associateWith { platform ->
+                        val queryPlatforms = SgwPlatform.entries.filter { it.queryApi }
+                        val mainDeferreds = queryPlatforms.associateWith { platform ->
                             async { SgwApiClient.fetchGames(platform) }
                         }
-                        val transDeferreds = SgwPlatform.entries.associateWith { platform ->
+                        val transDeferreds = queryPlatforms.associateWith { platform ->
                             async { SgwApiClient.fetchTranslatedGames(platform) }
                         }
                         val overviewDeferred = async { SgwApiClient.fetchTranslationsOverview() }

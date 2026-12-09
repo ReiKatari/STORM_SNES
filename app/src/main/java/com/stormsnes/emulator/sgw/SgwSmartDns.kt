@@ -70,6 +70,10 @@ object SgwSmartDns : Dns {
         if (isSgwHost(hostname)) {
             return listOf(InetAddress.getByName(SGW_FALLBACK_IP))
         }
+        val direct = runCatching { InetAddress.getAllByName(hostname).toList() }.getOrNull().orEmpty()
+        if (direct.isNotEmpty()) {
+            return direct
+        }
         throw UnknownHostException(StormSnesApplication.appString(R.string.err_dns_resolve_fmt, hostname))
     }
 

@@ -181,12 +181,12 @@ public sealed class CatalogView : Grid
 
         // 2. Platform & Section Tabs Row (6 SNES Platforms, Translations, Updates)
         _chipsPanel = new WrapPanel { Orientation = Orientation.Horizontal, Margin = new Thickness(0, 0, 0, 6) };
-        AddFilterChip(CatalogFilterKind.Snes, AuroraIconKind.GamepadController, "Super Nintendo", Color.Parse("#6D28D9"));
-        AddFilterChip(CatalogFilterKind.Sfc, AuroraIconKind.RomCartridge, "Super Famicom", Color.Parse("#DC2626"));
-        AddFilterChip(CatalogFilterKind.Satellaview, AuroraIconKind.WifiGlobe, "Satellaview", Color.Parse("#0EA5E9"));
-        AddFilterChip(CatalogFilterKind.SufamiTurbo, AuroraIconKind.ThemePalette, "Sufami Turbo", Color.Parse("#14B8A6"));
-        AddFilterChip(CatalogFilterKind.Nss, AuroraIconKind.TrophyCrown, "NSS Arcade", Color.Parse("#F59E0B"));
-        AddFilterChip(CatalogFilterKind.Msu1, AuroraIconKind.AudioWaveDsp, "MSU-1", Color.Parse("#EC4899"));
+        AddFilterChip(CatalogFilterKind.Snes, AuroraIconKind.GamepadController, "Super Nintendo Entertainment System", Color.Parse("#6D28D9"));
+        AddFilterChip(CatalogFilterKind.Sfc, AuroraIconKind.RomCartridge, "Nintendo Super Famicom", Color.Parse("#DC2626"));
+        AddFilterChip(CatalogFilterKind.Satellaview, AuroraIconKind.WifiGlobe, "Nintendo Satellaview", Color.Parse("#0EA5E9"));
+        AddFilterChip(CatalogFilterKind.SufamiTurbo, AuroraIconKind.ThemePalette, "Bandai Sufami Turbo", Color.Parse("#14B8A6"));
+        AddFilterChip(CatalogFilterKind.Nss, AuroraIconKind.TrophyCrown, "Nintendo Super System", Color.Parse("#F59E0B"));
+        AddFilterChip(CatalogFilterKind.Msu1, AuroraIconKind.AudioWaveDsp, "SNES MSU-1", Color.Parse("#EC4899"));
         AddFilterChip(CatalogFilterKind.Translations, AuroraIconKind.AiTranslatorSpark, GbcaLoc.T("CatalogFilterTranslations"), Color.Parse("#EC4899"));
         AddFilterChip(CatalogFilterKind.Updates, AuroraIconKind.UpdateRocket, string.Format(CultureInfo.InvariantCulture, GbcaLoc.T("CatalogFilterUpdatesFmt"), 0), Color.Parse("#10B981"));
         Children.Add(_chipsPanel);
@@ -434,12 +434,12 @@ public sealed class CatalogView : Grid
             chip.IsVisible = true;
             label.Text = kind switch
             {
-                CatalogFilterKind.Snes => $"Super Nintendo ({snesCount})",
-                CatalogFilterKind.Sfc => $"Super Famicom ({sfcCount})",
-                CatalogFilterKind.Satellaview => $"Satellaview ({bsxCount})",
-                CatalogFilterKind.SufamiTurbo => $"Sufami Turbo ({sufamiCount})",
-                CatalogFilterKind.Nss => $"NSS Arcade ({nssCount})",
-                CatalogFilterKind.Msu1 => $"MSU-1 ({msu1Count})",
+                CatalogFilterKind.Snes => $"Super Nintendo Entertainment System ({snesCount})",
+                CatalogFilterKind.Sfc => $"Nintendo Super Famicom ({sfcCount})",
+                CatalogFilterKind.Satellaview => $"Nintendo Satellaview ({bsxCount})",
+                CatalogFilterKind.SufamiTurbo => $"Bandai Sufami Turbo ({sufamiCount})",
+                CatalogFilterKind.Nss => $"Nintendo Super System ({nssCount})",
+                CatalogFilterKind.Msu1 => $"SNES MSU-1 ({msu1Count})",
                 CatalogFilterKind.Translations => $"{GbcaLoc.T("CatalogFilterTranslations")} ({transCount})",
                 CatalogFilterKind.Updates => string.Format(CultureInfo.InvariantCulture, GbcaLoc.T("CatalogFilterUpdatesFmt"), updateCount),
                 _ => label.Text

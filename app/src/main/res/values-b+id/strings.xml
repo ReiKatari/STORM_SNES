@@ -594,7 +594,7 @@
     <string name="app_orientation_portrait">Portrait</string>
     <string name="app_orientation_landscape">Landscape</string>
     <string name="sgw_trans_type_text">Text</string>
-    <string name="sgw_catalog_count_summary">%1$d games (SNES: %2$d, SFC: %3$d, Ext: %4$d)</string>
+    <string name="sgw_catalog_count_summary">%1$d games (Super Nintendo Entertainment System: %2$d, Nintendo Super Famicom: %3$d, Nintendo Satellaview: %4$d)</string>
     <string name="sgw_filter_all">Semua</string>
     <string name="sgw_filter_installed">Terpasang</string>
     <string name="sgw_filter_region_all">All regions</string>

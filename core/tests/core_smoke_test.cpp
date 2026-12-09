@@ -86,8 +86,8 @@ static std::vector<uint8_t> make_synthetic_snes_lorom(const char* title, uint8_t
 int main() {
     std::setvbuf(stdout, nullptr, _IONBF, 0);
     std::printf("STORM SNES Core Version: %s\n", storm_snes_version());
-    if (std::strcmp(storm_snes_version(), "1.0.0") != 0) {
-        std::printf("[FAIL] Expected version 1.0.0, got %s\n", storm_snes_version());
+    if (std::strcmp(storm_snes_version(), "1.0.2") != 0) {
+        std::printf("[FAIL] Expected version 1.0.2, got %s\n", storm_snes_version());
         return 1;
     }
 

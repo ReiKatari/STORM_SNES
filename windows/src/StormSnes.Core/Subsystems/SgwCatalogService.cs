@@ -189,13 +189,13 @@ public sealed class SgwCatalogService
     public const string PrimaryHost = "https://stormgamesworld.ru";
     public const string SgwHostname = "stormgamesworld.ru";
     public const string SgwFallbackIp = "87.255.6.63";
-    public const string UserAgentHeader = "STORM-SNES/1.0.0 (Windows)";
-    public const int FallbackSnesPlatformId = 19;
-    public const int FallbackSfcPlatformId = 189;
-    public const int FallbackBsxPlatformId = 193;
-    public const int FallbackSufamiPlatformId = 194;
-    public const int FallbackNssPlatformId = 195;
-    public const int FallbackMsu1PlatformId = 197;
+    public const string UserAgentHeader = "STORM-SNES/1.0.2 (Windows)";
+    public const int FallbackSnesPlatformId = 197;
+    public const int FallbackSfcPlatformId = 198;
+    public const int FallbackBsxPlatformId = 583;
+    public const int FallbackSufamiPlatformId = 584;
+    public const int FallbackNssPlatformId = 522;
+    public const int FallbackMsu1PlatformId = 0;
 
     private static readonly TimeSpan s_cacheTtl = TimeSpan.FromMinutes(15);
     private static readonly TimeSpan s_dnsTimeout = TimeSpan.FromSeconds(4);
@@ -452,8 +452,9 @@ public sealed class SgwCatalogService
             (ids.Msu1Id, StormPlatform.Msu1, "MSU-1"),
         };
 
-        var mainTasks = targets.Select(t => FetchGamesForPlatformAsync(host, t.Id, t.Platform, t.Label, ct)).ToArray();
-        var transTasks = targets.Select(t => FetchTranslatedGamesForPlatformAsync(host, t.Id, t.Platform, t.Label, ct)).ToArray();
+        var activeTargets = targets.Where(t => t.Id > 0).ToArray();
+        var mainTasks = activeTargets.Select(t => FetchGamesForPlatformAsync(host, t.Id, t.Platform, t.Label, ct)).ToArray();
+        var transTasks = activeTargets.Select(t => FetchTranslatedGamesForPlatformAsync(host, t.Id, t.Platform, t.Label, ct)).ToArray();
 
         await Task.WhenAll(mainTasks.Concat(transTasks)).ConfigureAwait(false);
 

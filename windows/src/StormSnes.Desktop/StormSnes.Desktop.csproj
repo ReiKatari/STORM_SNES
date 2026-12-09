@@ -8,9 +8,9 @@
     <ImplicitUsings>enable</ImplicitUsings>
     <AssemblyName>STORM SNES</AssemblyName>
     <RootNamespace>StormSnes.Desktop</RootNamespace>
-    <Version>1.0.0</Version>
-    <AssemblyVersion>1.0.0.0</AssemblyVersion>
-    <FileVersion>1.0.0.0</FileVersion>
+    <Version>1.0.2</Version>
+    <AssemblyVersion>1.0.2.0</AssemblyVersion>
+    <FileVersion>1.0.2.0</FileVersion>
     <Company>STORM TEAM</Company>
     <Product>STORM SNES</Product>
     <Description>STORM SNES - Game Boy, Game Boy Color, Game Boy Advance and Pokemon Mini Emulator</Description>

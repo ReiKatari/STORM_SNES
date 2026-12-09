@@ -658,11 +658,11 @@ class StormDsParityAndUpdaterTest {
         val repoRoot = resolveRepoRoot()
 
         val gradle = File(repoRoot, "app/build.gradle.kts").readText(Charsets.UTF_8)
-        assertTrue(gradle.contains("versionCode = 100"))
-        assertTrue(gradle.contains("versionName = \"1.0.0\""))
+        assertTrue(gradle.contains("versionCode = 102"))
+        assertTrue(gradle.contains("versionName = \"1.0.2\""))
 
         val coreHeader = File(repoRoot, "core/include/storm_snes_core.h").readText(Charsets.UTF_8)
-        assertTrue(coreHeader.contains("#define STORM_SNES_VERSION_STRING \"1.0.0\""))
+        assertTrue(coreHeader.contains("#define STORM_SNES_VERSION_STRING \"1.0.2\""))
 
         val installerPs1 = File(repoRoot, "windows/Build_Installer.ps1").readText(Charsets.UTF_8)
         assertTrue(Regex("\\\$appVersion\\s*=\\s*\"\\d+\\.\\d+\\.\\d+\"").containsMatchIn(installerPs1))
@@ -719,11 +719,11 @@ class StormDsParityAndUpdaterTest {
             "Nintendo Satellaview",
             "Bandai Sufami Turbo",
             "Nintendo Super System",
-            "SNES MSU-1 / Enhanced",
+            "SNES MSU-1",
         ).forEach { name ->
             assertTrue("Missing SGW platform '$name' in SgwModels.kt", sgwModels.contains("\"$name\""))
         }
-        listOf("19", "189", "193", "194", "195", "197").forEach { id ->
+        listOf("197", "198", "583", "584", "522").forEach { id ->
             assertTrue("Missing SGW platformId $id in SgwModels.kt", sgwModels.contains(id))
         }
         listOf("Analogue Pocket", "GB Studio", "646", "847").forEach { removed ->
@@ -748,13 +748,13 @@ class StormDsParityAndUpdaterTest {
         }
 
         val winSgw = File(repoRoot, "windows/src/StormSnes.Core/Subsystems/SgwCatalogService.cs").readText(Charsets.UTF_8)
-        assertTrue("Windows SgwCatalogService missing FallbackSnesPlatformId = 19", winSgw.contains("FallbackSnesPlatformId = 19"))
+        assertTrue("Windows SgwCatalogService missing FallbackSnesPlatformId = 197", winSgw.contains("FallbackSnesPlatformId = 197"))
         listOf("FallbackPocketPlatformId", "FallbackGbStudioPlatformId", "Analogue Pocket").forEach { removed ->
             assertFalse("Windows SgwCatalogService must not contain $removed", winSgw.contains(removed))
         }
 
         val winCatalog = File(repoRoot, "windows/src/StormSnes.UI/Views/Sections/CatalogView.cs").readText(Charsets.UTF_8)
-        listOf("Super Nintendo", "Super Famicom", "Satellaview", "Sufami Turbo", "NSS Arcade", "MSU-1")
+        listOf("Super Nintendo Entertainment System", "Nintendo Super Famicom", "Nintendo Satellaview", "Bandai Sufami Turbo", "Nintendo Super System", "SNES MSU-1")
             .forEach { fullName ->
                 assertTrue("Windows CatalogView missing full name '$fullName'", winCatalog.contains(fullName))
             }
@@ -873,11 +873,11 @@ class StormDsParityAndUpdaterTest {
     fun storm_snes_single_core_and_vulkan_portability_contracts_hold() {
         val repoRoot = resolveRepoRoot()
         val gradleText = File(repoRoot, "app/build.gradle.kts").readText(Charsets.UTF_8)
-        assertTrue(gradleText.contains("versionName = \"1.0.0\""))
+        assertTrue(gradleText.contains("versionName = \"1.0.2\""))
         assertTrue(gradleText.contains("targets(\"storm_snes_core\")"))
 
         val headerText = File(repoRoot, "core/include/storm_snes_core.h").readText(Charsets.UTF_8)
-        assertTrue(headerText.contains("STORM_SNES_VERSION_STRING \"1.0.0\""))
+        assertTrue(headerText.contains("STORM_SNES_VERSION_STRING \"1.0.2\""))
 
         val compilerHpp = File(repoRoot, "core/src/storm_compiler.hpp").readText(Charsets.UTF_8)
         assertTrue(compilerHpp.contains("FASTMEM_SLOT_COUNT = 16"))
