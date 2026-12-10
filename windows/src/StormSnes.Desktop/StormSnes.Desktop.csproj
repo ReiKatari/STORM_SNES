@@ -8,9 +8,9 @@
     <ImplicitUsings>enable</ImplicitUsings>
     <AssemblyName>STORM SNES</AssemblyName>
     <RootNamespace>StormSnes.Desktop</RootNamespace>
-    <Version>1.0.2</Version>
-    <AssemblyVersion>1.0.2.0</AssemblyVersion>
-    <FileVersion>1.0.2.0</FileVersion>
+    <Version>1.1.0</Version>
+    <AssemblyVersion>1.1.0.0</AssemblyVersion>
+    <FileVersion>1.1.0.0</FileVersion>
     <Company>STORM TEAM</Company>
     <Product>STORM SNES</Product>
     <Description>STORM SNES - Game Boy, Game Boy Color, Game Boy Advance and Pokemon Mini Emulator</Description>
@@ -41,6 +41,8 @@
     <None Include="..\..\..\assets\icon_512.png" Link="assets\icon_512.png" CopyToOutputDirectory="PreserveNewest" Condition="Exists('..\..\..\assets\icon_512.png')" />
     <None Include="..\..\assets\shaders\**\*.*" Link="shaders\%(RecursiveDir)%(Filename)%(Extension)" CopyToOutputDirectory="PreserveNewest" Condition="Exists('..\..\assets\shaders')" />
     <None Include="..\..\assets\boxart_index\*.txt" Link="assets\boxart_index\%(Filename)%(Extension)" CopyToOutputDirectory="PreserveNewest" Condition="Exists('..\..\assets\boxart_index')" />
+    <None Include="..\..\assets\bezels\**\*.*" Link="assets\bezels\%(RecursiveDir)%(Filename)%(Extension)" CopyToOutputDirectory="PreserveNewest" Condition="Exists('..\..\assets\bezels')" />
+    <None Include="..\..\assets\bios\**\*.*" Link="assets\bios\%(RecursiveDir)%(Filename)%(Extension)" CopyToOutputDirectory="PreserveNewest" Condition="Exists('..\..\assets\bios')" />
   </ItemGroup>
 
 </Project>

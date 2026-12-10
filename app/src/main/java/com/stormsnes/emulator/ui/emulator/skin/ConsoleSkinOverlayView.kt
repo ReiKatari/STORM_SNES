@@ -316,8 +316,8 @@ fun computeGameViewportRect(
     }
 
     if (preset == 1) {
-        val maxFitW = cw * (if (isLandscape) 0.62f else 0.96f)
-        val maxFitH = ch * (if (isLandscape) 0.90f else 0.44f)
+        val maxFitW = if (isLandscape) containerW.toFloat().coerceAtLeast(64f) else cw * 0.96f
+        val maxFitH = if (isLandscape) containerH.toFloat().coerceAtLeast(64f) else ch * 0.44f
         var targetW: Float
         var targetH: Float
         if (maxFitW / maxFitH > srcAspect) {
@@ -332,14 +332,14 @@ fun computeGameViewportRect(
             targetW = srcW * intScale
             targetH = srcH * intScale
         }
-        val left = originX + (cw - targetW) / 2f
-        val top = originY + if (isLandscape) (ch - targetH) / 2f else (ch * 0.105f).coerceAtMost((ch - targetH) / 2f)
+        val left = if (isLandscape) (containerW.toFloat() - targetW) / 2f else originX + (cw - targetW) / 2f
+        val top = if (isLandscape) (containerH.toFloat() - targetH) / 2f else originY + (ch * 0.105f).coerceAtMost((ch - targetH) / 2f)
         return Rect(left, top, left + targetW, top + targetH)
     }
 
     if (skinId == GbcaSkinId.NONE) {
-        val availW = cw * (if (isLandscape) 0.62f else 0.94f)
-        val availH = ch * (if (isLandscape) 0.86f else 0.43f)
+        val availW = if (isLandscape) containerW.toFloat().coerceAtLeast(64f) else cw * 0.94f
+        val availH = if (isLandscape) containerH.toFloat().coerceAtLeast(64f) else ch * 0.43f
         var targetW: Float
         var targetH: Float
         if (availW / availH > srcAspect) {
@@ -354,8 +354,8 @@ fun computeGameViewportRect(
             targetW = srcW * intScale
             targetH = srcH * intScale
         }
-        val left = originX + (cw - targetW) / 2f
-        val top = originY + if (isLandscape) (ch - targetH) / 2f else (ch * 0.095f).coerceAtLeast(24f)
+        val left = if (isLandscape) (containerW.toFloat() - targetW) / 2f else originX + (cw - targetW) / 2f
+        val top = if (isLandscape) (containerH.toFloat() - targetH) / 2f else originY + (ch * 0.095f).coerceAtLeast(24f)
         return Rect(left, top, left + targetW, top + targetH)
     }
 

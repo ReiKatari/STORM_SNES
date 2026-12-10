@@ -52,9 +52,22 @@ data class VideoInterlockState(
     val isFsrFilter: Boolean,
     val isVulkan: Boolean,
     val displayRefreshHz: Float,
-    val fsrQualityMode: Int = 0,
+    val fsrQualityMode: Int = 1,
     val fsrSharpness: Int = 65,
+    val consoleSkinEnabled: Boolean = false,
+    val bezelActive: Boolean = false,
+    val isStretchAspect: Boolean = false,
+    val depth3dActive: Boolean = false,
+    val raHardcoreActive: Boolean = false,
+    val netplayActive: Boolean = false,
+    val isSoftwareBackend: Boolean = false,
 ) {
+    val skinLockedByBezel: Boolean get() = bezelActive || isStretchAspect || depth3dActive
+    val bezelLockedBySkin: Boolean get() = consoleSkinEnabled || isStretchAspect
+    val stretchLocked: Boolean get() = consoleSkinEnabled || bezelActive || depth3dActive
+    val depth3dLocked: Boolean get() = consoleSkinEnabled || isStretchAspect || isMaxPerformance || isSoftwareBackend
+    val customDriverLocked: Boolean get() = !isVulkan || isSoftwareBackend
+    val raHardcoreLocksGameplay: Boolean get() = raHardcoreActive || netplayActive
     val builtinFiltersLocked: Boolean get() = hasActiveSlangp
     val fsr3Locked: Boolean get() = hasActiveSlangp || isMaxPerformance
     val fsrParamsLocked: Boolean get() = hasActiveSlangp || !isFsrFilter
@@ -70,6 +83,13 @@ fun computeVideoInterlockState(
     displayRefreshHz: Float,
     fsrQualityMode: Int = cfg.fsrQualityMode,
     fsrSharpness: Int = cfg.fsrSharpness,
+    consoleSkinEnabled: Boolean = false,
+    bezelActive: Boolean = false,
+    isStretchAspect: Boolean = false,
+    depth3dActive: Boolean = false,
+    raHardcoreActive: Boolean = false,
+    netplayActive: Boolean = false,
+    isSoftwareBackend: Boolean = false,
 ): VideoInterlockState {
     val hasSlangp = activeSlangpPath.isNotBlank()
     val slangpName = activeSlangpPath.substringAfterLast('/').substringAfterLast('\\').trim()
@@ -84,8 +104,15 @@ fun computeVideoInterlockState(
         isFsrFilter = isFsr,
         isVulkan = isVulkan,
         displayRefreshHz = displayRefreshHz,
-        fsrQualityMode = fsrQualityMode.coerceIn(0, 3),
+        fsrQualityMode = fsrQualityMode.coerceIn(0, 5),
         fsrSharpness = fsrSharpness.coerceIn(0, 100),
+        consoleSkinEnabled = consoleSkinEnabled,
+        bezelActive = bezelActive,
+        isStretchAspect = isStretchAspect,
+        depth3dActive = depth3dActive,
+        raHardcoreActive = raHardcoreActive,
+        netplayActive = netplayActive,
+        isSoftwareBackend = isSoftwareBackend,
     )
 }
 
@@ -94,11 +121,13 @@ private fun formatFsrActiveSummary(state: VideoInterlockState): String {
     val modeLabel = stringResource(
         if (state.effectiveFilter == NativeCore.FILTER_FSR3) R.string.filter_fsr3 else R.string.filter_fsr1,
     )
-    val qualityRes = when (state.fsrQualityMode.coerceIn(0, 3)) {
-        NativeCore.FSR_QUALITY_QUALITY -> R.string.vid_fsr_q_balanced
-        NativeCore.FSR_QUALITY_BALANCED -> R.string.vid_fsr_q_performance
-        NativeCore.FSR_QUALITY_PERFORMANCE -> R.string.vid_fsr_q_ultra
-        else -> R.string.vid_fsr_q_quality
+    val qualityRes = when (state.fsrQualityMode.coerceIn(0, 5)) {
+        0 -> R.string.vid_fsr_q_native
+        1 -> R.string.vid_fsr_q_super
+        2 -> R.string.vid_fsr_q_quality
+        3 -> R.string.vid_fsr_q_balanced
+        4 -> R.string.vid_fsr_q_performance
+        else -> R.string.vid_fsr_q_ultra_perf
     }
     val qualityLabel = stringResource(qualityRes)
     val sharpness = state.fsrSharpness.coerceIn(0, 100)
@@ -123,13 +152,13 @@ fun applyMaxPerformanceProfile() {
             runAheadFrames = 0,
             audioInterpMode = NativeCore.INTERP_LINEAR,
             frameGenerationEnabled = false,
-            videoFilter = if (c.videoFilter == NativeCore.FILTER_FSR3) NativeCore.FILTER_BILINEAR else c.videoFilter,
+            videoFilter = if (c.videoFilter == NativeCore.FILTER_FSR3) NativeCore.FILTER_NEAREST else c.videoFilter,
         )
     }
     ConsoleSystem.entries.forEach { sys ->
         val prof = GbcaPrefs.getOverlayProfile(sys)
         if (prof.shaderOverlay == NativeCore.FILTER_FSR3) {
-            GbcaPrefs.updateOverlayProfile(sys) { it.copy(shaderOverlay = NativeCore.FILTER_BILINEAR) }
+            GbcaPrefs.updateOverlayProfile(sys) { it.copy(shaderOverlay = NativeCore.FILTER_NEAREST) }
         }
     }
 }

@@ -117,7 +117,7 @@ public class Gbca3DBootOverlay : Border
             StormPlatform.Satellaview => "BS-X SATELLAVIEW",
             StormPlatform.SufamiTurbo => "SUFAMI TURBO",
             StormPlatform.Nss => "NINTENDO SUPER SYSTEM",
-            StormPlatform.Msu1 => "SNES MSU-1 ENHANCED",
+            StormPlatform.Msu1 => "SUPER NINTENDO ENTERTAINMENT SYSTEM (MSU-1)",
             _ => "SUPER NINTENDO",
         };
         _subText.Text = GbcaLoc.Format("BootCoreSkipHintFmt", coreName);

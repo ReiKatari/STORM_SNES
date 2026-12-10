@@ -21,12 +21,12 @@
     <string name="btn_style_sfc_rainbow">SFC Arcoiris Clasico</string>
     <string name="btn_style_snes_na_purple">SNES NA Purple</string>
     <string name="btn_style_sufami_cyan">Sufami Bandai Cian</string>
-    <string name="ctrl_section_bsx">Consola Satellaview (BS-X)</string>
-    <string name="ctrl_section_msu1">Consola SNES MSU-1</string>
+    <string name="ctrl_section_bsx">Consola Nintendo Satellaview</string>
+    <string name="ctrl_section_msu1">Consola Super Nintendo Entertainment System (MSU-1)</string>
     <string name="ctrl_section_nss">Consola Nintendo Super System</string>
-    <string name="ctrl_section_sfc">Consola Super Famicom</string>
-    <string name="ctrl_section_snes">Consola SNES</string>
-    <string name="ctrl_section_sufami">Consola Sufami Turbo</string>
+    <string name="ctrl_section_sfc">Consola Nintendo Super Famicom</string>
+    <string name="ctrl_section_snes">Consola Super Nintendo Entertainment System</string>
+    <string name="ctrl_section_sufami">Consola Bandai Sufami Turbo</string>
     <string name="filter_crt_mask">Mascara CRT</string>
     <string name="filter_crt_mask_desc">Mascara de fosforo CRT de 16 bits</string>
     <string name="input_group_nss_arcade">Arcade Nintendo Super System (COIN, 1P, INST)</string>
@@ -42,7 +42,7 @@
     <string name="mp_snes_ports_title">Puertos de mando SNES</string>
     <string name="ram_region_apu">APU RAM (64 KB)</string>
     <string name="sgw_tab_bsx">Nintendo Satellaview</string>
-    <string name="sgw_tab_msu1">SNES MSU-1</string>
+    <string name="sgw_tab_msu1">Super Nintendo Entertainment System (MSU-1)</string>
     <string name="sgw_tab_nss">Nintendo Super System</string>
     <string name="sgw_tab_sfc">Nintendo Super Famicom</string>
     <string name="sgw_tab_snes">Super Nintendo Entertainment System</string>

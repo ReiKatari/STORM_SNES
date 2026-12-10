@@ -688,7 +688,7 @@ private fun RomTechPassportCard(
             NativeCore.PLATFORM_SATELLAVIEW -> "Nintendo Satellaview"
             NativeCore.PLATFORM_SUFAMI_TURBO -> "Bandai Sufami Turbo"
             NativeCore.PLATFORM_NSS -> "Nintendo Super System"
-            NativeCore.PLATFORM_MSU1 -> "SNES MSU-1 / Enhanced"
+            NativeCore.PLATFORM_MSU1 -> "Super Nintendo Entertainment System (MSU-1)"
             else -> "Super Nintendo Entertainment System"
         }
     }

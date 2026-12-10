@@ -221,6 +221,7 @@ fun ConsoleSkinPickerDialog(
                             } else {
                                 GbcaPrefs.setSkinKey(activeTab, skin.key)
                                 GbcaPrefs.setConsoleSkinEnabled(true)
+                                GbcaPrefs.updateOverlayProfile(activeTab) { it.copy(bezelStyle = "none") }
                             }
                         }
                         .padding(8.dp),

@@ -1,6 +1,7 @@
 package com.stormsnes.emulator.ui.emulator
 
 import android.content.Context
+import com.stormsnes.emulator.netplay.UnifiedNetplay4ModeSection
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Arrangement
@@ -72,6 +73,8 @@ fun MultiplayerPanelContent(
             .padding(16.dp),
         verticalArrangement = Arrangement.spacedBy(12.dp),
     ) {
+        UnifiedNetplay4ModeSection(nativeHandle = nativeHandle, romTitle = romTitle)
+
         Row(
             verticalAlignment = Alignment.CenterVertically,
             horizontalArrangement = Arrangement.spacedBy(10.dp),

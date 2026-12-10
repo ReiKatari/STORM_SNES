@@ -29,6 +29,7 @@ object RomRepository {
         "CONSOLES/Nintendo Satellaview",
         "CONSOLES/Bandai Sufami Turbo",
         "CONSOLES/Nintendo Super System",
+        "CONSOLES/Super Nintendo Entertainment System (MSU-1)",
         "CONSOLES/SNES MSU-1",
         "SNES",
         "Super Famicom",

@@ -1292,8 +1292,8 @@ public:
             } else {
                 ensure_layout(fsr_history_target_, VK_IMAGE_LAYOUT_SHADER_READ_ONLY_OPTIMAL,
                               VK_ACCESS_SHADER_READ_BIT, VK_PIPELINE_STAGE_FRAGMENT_SHADER_BIT);
-                const float jx = (halton_seq(fsr3_frame_idx_ + 1, 2) - 0.5f) * 0.5f;
-                const float jy = (halton_seq(fsr3_frame_idx_ + 1, 3) - 0.5f) * 0.5f;
+                const float jx = (halton_seq((fsr3_frame_idx_ & 15) + 1, 2) - 0.5f) * 0.5f;
+                const float jy = (halton_seq((fsr3_frame_idx_ & 15) + 1, 3) - 0.5f) * 0.5f;
                 PushConstantsData tpc{};
                 tpc.v0[0] = static_cast<float>(w);
                 tpc.v0[1] = static_cast<float>(h);
@@ -1314,9 +1314,9 @@ public:
             rpc.v0[1] = 1.0f / static_cast<float>(fsr_st_h);
             rpc.v0[2] = sharp;
             rpc.v0[3] = std::clamp(cc_strength, 0.0f, 1.0f);
-            rpc.v1[0] = 0.82f; rpc.v1[1] = 0.24f; rpc.v1[2] = -0.06f; rpc.v1[3] = 2.2f;
-            rpc.v2[0] = 0.125f; rpc.v2[1] = 0.665f; rpc.v2[2] = 0.21f;
-            rpc.v3[0] = 0.195f; rpc.v3[1] = 0.075f; rpc.v3[2] = 0.73f;
+            rpc.v1[0] = 1.0f; rpc.v1[1] = 0.0f; rpc.v1[2] = 0.0f; rpc.v1[3] = 2.2f;
+            rpc.v2[0] = 0.0f; rpc.v2[1] = 1.0f; rpc.v2[2] = 0.0f;
+            rpc.v3[0] = 0.0f; rpc.v3[1] = 0.0f; rpc.v3[2] = 1.0f;
             record_fullscreen_pass(slot.cmd, rcas_pipe_, fsr_rcas_target_,
                                    fsr_stage1_target_.view, fsr_stage1_target_.view, fsr_stage1_target_.view,
                                    true, rpc, 2);
@@ -1325,7 +1325,7 @@ public:
             if (eff_fsr == 2) {
                 std::swap(fsr_stage1_target_, fsr_history_target_);
                 fsr3_history_valid_ = true;
-                fsr3_frame_idx_ = (fsr3_frame_idx_ + 1) & 31;
+                fsr3_frame_idx_ = (fsr3_frame_idx_ + 1) & 15;
             }
 
             final_img = &fsr_rcas_target_;
@@ -1361,8 +1361,8 @@ public:
         ensure_layout(raw_targets_[prev_raw], VK_IMAGE_LAYOUT_SHADER_READ_ONLY_OPTIMAL,
                       VK_ACCESS_SHADER_READ_BIT, VK_PIPELINE_STAGE_FRAGMENT_SHADER_BIT);
 
-        const int present_mode = force_linear_present ? 1 : std::clamp(display_mode, 0, 8);
-        const bool use_linear_present_sampler = force_linear_present || (present_mode == 6 && integer_scaling);
+        const int present_mode = (run_fsr_gpu || want_librashader) ? 0 : (force_linear_present ? 1 : std::clamp(display_mode, 0, 8));
+        const bool use_linear_present_sampler = (!run_fsr_gpu && !want_librashader && force_linear_present) || (present_mode == 1) || (present_mode == 6 && integer_scaling);
         VkSampler present_samp = use_linear_present_sampler ? linear_sampler_ : nearest_sampler_;
         VkImageView prev_view = force_linear_present ? final_img->view : raw_targets_[prev_raw].view;
         VkDescriptorSet present_ds = present_ds_sets_[frame_idx_];
@@ -1402,7 +1402,7 @@ public:
         ppc.vp_h = static_cast<float>(std::max(1u, dst_h));
         ppc.display_mode = static_cast<float>(present_mode);
         ppc.ghosting = force_linear_present ? 0.0f : std::clamp(ghosting, 0.0f, 1.0f);
-        ppc.cc_strength = (run_fsr_gpu || shaded) ? 0.0f : std::clamp(cc_strength, 0.0f, 1.0f);
+        ppc.cc_strength = (run_fsr_gpu) ? 0.0f : std::clamp(cc_strength, 0.0f, 1.0f);
         ppc.is_grayscale = (is_grayscale && !shaded) ? 1.0f : 0.0f;
         ppc.integer_scaling = integer_scaling ? 1.0f : 0.0f;
         ppc.is_srgb_swapchain = is_srgb_swapchain_format(swap_format_) ? 1.0f : 0.0f;

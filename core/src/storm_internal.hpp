@@ -3,6 +3,7 @@
 
 #include "storm_snes_core.h"
 #include "storm_compiler.hpp"
+#include "storm_netplay_transport.hpp"
 #include <atomic>
 #include <cstddef>
 #include <cstdint>

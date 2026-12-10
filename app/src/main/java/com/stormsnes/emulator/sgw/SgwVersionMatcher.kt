@@ -73,7 +73,7 @@ object SgwVersionMatcher {
     }
 
     fun normalizeTitle(rawTitle: String): String {
-        val withoutExt = rawTitle.replace(Regex("""(?i)\.(gb|gbc|gba|sgb|zip|7z|rar)$"""), "")
+        val withoutExt = rawTitle.replace(Regex("""(?i)\.(sfc|smc|fig|swc|bs|st|gb|gbc|gba|sgb|zip|7z|rar)$"""), "")
         val strippedMeta = PAREN_OR_BRACKET.replace(withoutExt, " ")
         val withoutVer = EXPLICIT_VERSION_REGEX.replace(strippedMeta, " ")
         val withoutApostrophes = APOSTROPHE_REGEX.replace(withoutVer, "")
@@ -386,6 +386,37 @@ object SgwVersionMatcher {
         return SgwEntryStatus.NOT_INSTALLED
     }
 
+    private data class RemoteTargetKey(
+        val platform: SgwPlatform,
+        val targetIdKey: String,
+        val isTranslated: Boolean,
+        val translationReleaseId: Int,
+    )
+
+    private data class UpdateObservation(
+        val rom: RomEntry,
+        val localMeta: SgwInstalledMeta?,
+        val localVer: String?,
+        val remoteEntry: SgwGameEntry,
+        val isAlreadyUpToDate: Boolean,
+        val candidate: SgwUpdateCandidate?,
+    )
+
+    private fun remoteTargetKey(entry: SgwGameEntry): RemoteTargetKey {
+        val translated = isTranslatedCatalogEntry(entry)
+        val targetIdKey = if (entry.id > 0) {
+            "id:${entry.id}"
+        } else {
+            "title:${entry.normalizedTitle.ifBlank { normalizeTitle(entry.title) }}"
+        }
+        return RemoteTargetKey(
+            platform = entry.platform,
+            targetIdKey = targetIdKey,
+            isTranslated = translated,
+            translationReleaseId = if (translated) (entry.translationReleaseId ?: 0) else 0,
+        )
+    }
+
     fun findUpdates(
         localRoms: List<RomEntry>,
         mainEntries: List<SgwGameEntry>,
@@ -408,7 +439,7 @@ object SgwVersionMatcher {
         val transByPlatformHash = indexByHash(allTransPool)
 
         val metaByFileName = buildMetaByFileName(installedMetaByUri)
-        val updates = ArrayList<SgwUpdateCandidate>()
+        val observationsByTarget = LinkedHashMap<RemoteTargetKey, MutableList<UpdateObservation>>()
 
         for (rom in localRoms) {
             val platform = SgwPlatform.fromNativePlatform(rom.platform)
@@ -465,7 +496,7 @@ object SgwVersionMatcher {
             val transMatch = pickBestMatchingEntry(transCandidates, rom, localMeta, localRegions)
             val mainMatch = pickBestMatchingEntry(mainCandidates, rom, localMeta, localRegions)
 
-            val candidate = selectBestCandidate(
+            val observation = evaluateUpdateObservation(
                 rom = rom,
                 localMeta = localMeta,
                 localVer = localVer,
@@ -473,11 +504,80 @@ object SgwVersionMatcher {
                 mainMatch = mainMatch,
                 transMatch = transMatch,
             )
-            if (candidate != null) {
-                updates.add(candidate)
+            if (observation != null) {
+                val targetKey = remoteTargetKey(observation.remoteEntry)
+                observationsByTarget.getOrPut(targetKey) { ArrayList(2) }.add(observation)
             }
         }
+
+        val updates = ArrayList<SgwUpdateCandidate>(observationsByTarget.size)
+        for (group in observationsByTarget.values) {
+            if (group.any { it.isAlreadyUpToDate }) continue
+            pickBestUpdateObservation(group)?.let(updates::add)
+        }
         return updates
+    }
+
+    private fun evaluateUpdateObservation(
+        rom: RomEntry,
+        localMeta: SgwInstalledMeta?,
+        localVer: String?,
+        localTranslated: Boolean,
+        mainMatch: SgwGameEntry?,
+        transMatch: SgwGameEntry?,
+    ): UpdateObservation? {
+        if (localTranslated) {
+            if (transMatch != null &&
+                isTranslatedCatalogEntry(transMatch) &&
+                translatorsCompatible(rom, localMeta, transMatch)
+            ) {
+                val remoteVer = effectiveVersion(transMatch)
+                val upToDate = isAlreadyUpToDate(rom, localMeta, localVer, true, transMatch) ||
+                    !isRemoteNewer(localVer, remoteVer)
+                val cand = if (!upToDate) {
+                    SgwUpdateCandidate(rom, localVer, transMatch, SgwUpdateReason.TRANSLATION_UPDATE)
+                } else {
+                    null
+                }
+                return UpdateObservation(rom, localMeta, localVer, transMatch, upToDate, cand)
+            }
+            return null
+        }
+
+        if (mainMatch != null && !isTranslatedCatalogEntry(mainMatch)) {
+            val remoteVer = effectiveVersion(mainMatch)
+            val upToDate = isAlreadyUpToDate(rom, localMeta, localVer, false, mainMatch) ||
+                !isRemoteNewer(localVer, remoteVer)
+            val cand = if (!upToDate) {
+                SgwUpdateCandidate(rom, localVer, mainMatch, SgwUpdateReason.NEWER_VERSION)
+            } else {
+                null
+            }
+            return UpdateObservation(rom, localMeta, localVer, mainMatch, upToDate, cand)
+        }
+        return null
+    }
+
+    private fun pickBestUpdateObservation(observations: List<UpdateObservation>): SgwUpdateCandidate? {
+        val candidates = observations.mapNotNull { obs -> obs.candidate?.let { obs to it } }
+        if (candidates.isEmpty()) return null
+        if (candidates.size == 1) return candidates[0].second
+        return candidates.maxWithOrNull { (obsA, candA), (obsB, candB) ->
+            val metaIdA = if (obsA.localMeta?.gameId == candA.remoteEntry.id && candA.remoteEntry.id > 0) 1 else 0
+            val metaIdB = if (obsB.localMeta?.gameId == candB.remoteEntry.id && candB.remoteEntry.id > 0) 1 else 0
+            if (metaIdA != metaIdB) return@maxWithOrNull metaIdA.compareTo(metaIdB)
+
+            val platA = if (SgwPlatform.fromNativePlatform(obsA.rom.platform) == candA.remoteEntry.platform) 1 else 0
+            val platB = if (SgwPlatform.fromNativePlatform(obsB.rom.platform) == candB.remoteEntry.platform) 1 else 0
+            if (platA != platB) return@maxWithOrNull platA.compareTo(platB)
+
+            val verCmp = compareVersions(obsA.localVer ?: "1.0", obsB.localVer ?: "1.0")
+            if (verCmp != 0) return@maxWithOrNull verCmp
+
+            val hasMetaA = if (obsA.localMeta != null) 1 else 0
+            val hasMetaB = if (obsB.localMeta != null) 1 else 0
+            hasMetaA.compareTo(hasMetaB)
+        }?.second
     }
 
     private fun gatherCandidates(
@@ -582,40 +682,6 @@ object SgwVersionMatcher {
             return 0
         }
         return if (entryRegions.isEmpty()) 1 else 0
-    }
-
-    private fun selectBestCandidate(
-        rom: RomEntry,
-        localMeta: SgwInstalledMeta?,
-        localVer: String?,
-        localTranslated: Boolean,
-        mainMatch: SgwGameEntry?,
-        transMatch: SgwGameEntry?,
-    ): SgwUpdateCandidate? {
-        if (localTranslated) {
-            if (transMatch != null &&
-                isTranslatedCatalogEntry(transMatch) &&
-                translatorsCompatible(rom, localMeta, transMatch) &&
-                !isAlreadyUpToDate(rom, localMeta, localVer, true, transMatch)
-            ) {
-                val remoteVer = effectiveVersion(transMatch)
-                if (isRemoteNewer(localVer, remoteVer)) {
-                    return SgwUpdateCandidate(rom, localVer, transMatch, SgwUpdateReason.TRANSLATION_UPDATE)
-                }
-            }
-            return null
-        }
-
-        if (mainMatch != null &&
-            !isTranslatedCatalogEntry(mainMatch) &&
-            !isAlreadyUpToDate(rom, localMeta, localVer, false, mainMatch)
-        ) {
-            val remoteVer = effectiveVersion(mainMatch)
-            if (isRemoteNewer(localVer, remoteVer)) {
-                return SgwUpdateCandidate(rom, localVer, mainMatch, SgwUpdateReason.NEWER_VERSION)
-            }
-        }
-        return null
     }
 
     private fun isAlreadyUpToDate(

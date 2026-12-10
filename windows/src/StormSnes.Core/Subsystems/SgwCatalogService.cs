@@ -444,12 +444,12 @@ public sealed class SgwCatalogService
 
         var targets = new (int Id, StormPlatform Platform, string Label)[]
         {
-            (ids.SnesId, StormPlatform.Snes, "SNES"),
-            (ids.SfcId, StormPlatform.Sfc, "SFC"),
-            (ids.BsxId, StormPlatform.Satellaview, "BS-X"),
-            (ids.SufamiId, StormPlatform.SufamiTurbo, "SUFAMI"),
-            (ids.NssId, StormPlatform.Nss, "NSS"),
-            (ids.Msu1Id, StormPlatform.Msu1, "MSU-1"),
+            (ids.SnesId, StormPlatform.Snes, "Super Nintendo Entertainment System"),
+            (ids.SfcId, StormPlatform.Sfc, "Nintendo Super Famicom"),
+            (ids.BsxId, StormPlatform.Satellaview, "Nintendo Satellaview"),
+            (ids.SufamiId, StormPlatform.SufamiTurbo, "Bandai Sufami Turbo"),
+            (ids.NssId, StormPlatform.Nss, "Nintendo Super System"),
+            (ids.Msu1Id, StormPlatform.Msu1, "Super Nintendo Entertainment System (MSU-1)"),
         };
 
         var activeTargets = targets.Where(t => t.Id > 0).ToArray();
@@ -780,12 +780,12 @@ public sealed class SgwCatalogService
                 int platId = GetInt(item, "platformId");
                 StormPlatform platform;
                 string platformName;
-                if (platId == ids.SnesId) { platform = StormPlatform.Snes; platformName = "SNES"; }
-                else if (platId == ids.SfcId) { platform = StormPlatform.Sfc; platformName = "SFC"; }
-                else if (platId == ids.BsxId) { platform = StormPlatform.Satellaview; platformName = "BS-X"; }
-                else if (platId == ids.SufamiId) { platform = StormPlatform.SufamiTurbo; platformName = "SUFAMI"; }
-                else if (platId == ids.NssId) { platform = StormPlatform.Nss; platformName = "NSS"; }
-                else if (platId == ids.Msu1Id) { platform = StormPlatform.Msu1; platformName = "MSU-1"; }
+                if (platId == ids.SnesId) { platform = StormPlatform.Snes; platformName = "Super Nintendo Entertainment System"; }
+                else if (platId == ids.SfcId) { platform = StormPlatform.Sfc; platformName = "Nintendo Super Famicom"; }
+                else if (platId == ids.BsxId) { platform = StormPlatform.Satellaview; platformName = "Nintendo Satellaview"; }
+                else if (platId == ids.SufamiId) { platform = StormPlatform.SufamiTurbo; platformName = "Bandai Sufami Turbo"; }
+                else if (platId == ids.NssId) { platform = StormPlatform.Nss; platformName = "Nintendo Super System"; }
+                else if (platId == ids.Msu1Id) { platform = StormPlatform.Msu1; platformName = "Super Nintendo Entertainment System (MSU-1)"; }
                 else continue;
 
                 var baseGame = ParseGameObject(item, host, platId, platform, platformName, isTranslationSource: true);
@@ -1308,6 +1308,16 @@ public sealed class SgwCatalogService
         return string.Join("\n", lines);
     }
 
+    private static string BuildRemoteTargetKey(SgwCatalogGame game)
+    {
+        bool isTrans = game.IsTranslationRelease || game.HasTranslation || game.IsRussianTranslation;
+        string idKey = game.GameId > 0
+            ? $"id:{game.GameId}"
+            : $"title:{NormalizeTitle(game.Title)}";
+        int relId = isTrans ? game.TranslationReleaseId : 0;
+        return $"{game.Platform}|{idKey}|{isTrans}|{relId}";
+    }
+
     public IReadOnlyDictionary<string, SgwGameUpdateInfo> FindUpdatesForLibrary(
         IReadOnlyList<GbcaRomRecord> library,
         IReadOnlyList<SgwCatalogGame> catalog)
@@ -1323,6 +1333,9 @@ public sealed class SgwCatalogService
             .Where(g => !g.IsTranslationRelease && !g.HasTranslation && !g.IsRussianTranslation)
             .ToList();
 
+        var upToDateTargets = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
+        var pendingByTarget = new Dictionary<string, List<(SgwGameUpdateInfo Info, SgwInstalledMeta? Meta)>>(StringComparer.OrdinalIgnoreCase);
+
         foreach (var rom in library)
         {
             if (string.IsNullOrWhiteSpace(rom.FilePath)) continue;
@@ -1333,25 +1346,27 @@ public sealed class SgwCatalogService
             bool localTranslated = HasRussianTranslationMarker(rom, meta);
             bool localStormTeam = IsRomStormTeam(rom, meta);
 
-            // Strict same-track update rule:
-            // - Original ROMs can ONLY update to newer original ROMs (never cross-update to translations).
-            // - Translated ROMs can ONLY update to newer versions on the same translation track
-            //   (STORM TEAM -> STORM TEAM only; third-party -> same third-party track only).
             if (localTranslated)
             {
                 var compatibleTrans = translationEntries
                     .Where(g => TranslatorsCompatible(rom, meta, localStormTeam, g))
                     .ToList();
                 SgwCatalogGame? transMatch = FindBestEditionMatch(rom, meta, localRegions, compatibleTrans, preferMetaId: meta?.IsTranslated == true);
-                if (transMatch != null && transMatch.FileExists && !string.IsNullOrWhiteSpace(transMatch.DownloadUrl) &&
-                    !IsExactRomHashMatch(rom, transMatch))
+                if (transMatch != null)
                 {
+                    string targetKey = BuildRemoteTargetKey(transMatch);
                     string remoteEffectiveVer = FirstNonEmpty(transMatch.CleanTranslationVersion, transMatch.CleanVersion);
+                    bool exactHash = IsExactRomHashMatch(rom, transMatch);
                     bool metaUpToDate = IsMetaUpToDateForGame(meta, transMatch, remoteEffectiveVer);
-                    if (!metaUpToDate && IsRemoteVersionOrBuildNewer(localVer, remoteEffectiveVer, meta, transMatch))
+                    bool newer = IsRemoteVersionOrBuildNewer(localVer, remoteEffectiveVer, meta, transMatch);
+                    if (exactHash || metaUpToDate || !newer)
+                    {
+                        upToDateTargets.Add(targetKey);
+                    }
+                    else if (transMatch.FileExists && !string.IsNullOrWhiteSpace(transMatch.DownloadUrl))
                     {
                         string curVer = string.IsNullOrWhiteSpace(localVer) ? "1.0" : localVer;
-                        result[rom.FilePath] = new SgwGameUpdateInfo(
+                        var info = new SgwGameUpdateInfo(
                             LocalRom: rom,
                             RemoteGame: transMatch,
                             Kind: SgwUpdateKind.TranslationUpdate,
@@ -1359,21 +1374,33 @@ public sealed class SgwCatalogService
                             RemoteVersion: remoteEffectiveVer,
                             Summary: !string.IsNullOrWhiteSpace(transMatch.Changelog) ? transMatch.Changelog : $"{curVer} -> {remoteEffectiveVer}"
                         );
+                        if (!pendingByTarget.TryGetValue(targetKey, out var list))
+                        {
+                            list = new List<(SgwGameUpdateInfo, SgwInstalledMeta?)>(2);
+                            pendingByTarget[targetKey] = list;
+                        }
+                        list.Add((info, meta));
                     }
                 }
                 continue;
             }
 
             SgwCatalogGame? mainMatch = FindBestEditionMatch(rom, meta, localRegions, mainEntries, preferMetaId: meta != null && !meta.IsTranslated);
-            if (mainMatch != null && mainMatch.FileExists && !string.IsNullOrWhiteSpace(mainMatch.DownloadUrl) &&
-                !IsExactRomHashMatch(rom, mainMatch))
+            if (mainMatch != null)
             {
+                string targetKey = BuildRemoteTargetKey(mainMatch);
                 string remoteEffectiveVer = mainMatch.CleanVersion;
-                if (!IsMetaUpToDateForGame(meta, mainMatch, remoteEffectiveVer) &&
-                    IsRemoteVersionOrBuildNewer(localVer, remoteEffectiveVer, meta, mainMatch))
+                bool exactHash = IsExactRomHashMatch(rom, mainMatch);
+                bool metaUpToDate = IsMetaUpToDateForGame(meta, mainMatch, remoteEffectiveVer);
+                bool newer = IsRemoteVersionOrBuildNewer(localVer, remoteEffectiveVer, meta, mainMatch);
+                if (exactHash || metaUpToDate || !newer)
+                {
+                    upToDateTargets.Add(targetKey);
+                }
+                else if (mainMatch.FileExists && !string.IsNullOrWhiteSpace(mainMatch.DownloadUrl))
                 {
                     string curVer = string.IsNullOrWhiteSpace(localVer) ? "1.0" : localVer;
-                    result[rom.FilePath] = new SgwGameUpdateInfo(
+                    var info = new SgwGameUpdateInfo(
                         LocalRom: rom,
                         RemoteGame: mainMatch,
                         Kind: SgwUpdateKind.VersionUpdate,
@@ -1381,8 +1408,36 @@ public sealed class SgwCatalogService
                         RemoteVersion: remoteEffectiveVer,
                         Summary: !string.IsNullOrWhiteSpace(mainMatch.Changelog) ? mainMatch.Changelog : $"{curVer} -> {remoteEffectiveVer}"
                     );
+                    if (!pendingByTarget.TryGetValue(targetKey, out var list))
+                    {
+                        list = new List<(SgwGameUpdateInfo, SgwInstalledMeta?)>(2);
+                        pendingByTarget[targetKey] = list;
+                    }
+                    list.Add((info, meta));
                 }
             }
+        }
+
+        foreach (var kv in pendingByTarget)
+        {
+            if (upToDateTargets.Contains(kv.Key) || kv.Value.Count == 0) continue;
+            var chosen = kv.Value[0];
+            for (int i = 1; i < kv.Value.Count; i++)
+            {
+                var cand = kv.Value[i];
+                int chosenMetaId = chosen.Meta?.GameId == chosen.Info.RemoteGame.GameId && chosen.Info.RemoteGame.GameId > 0 ? 1 : 0;
+                int candMetaId = cand.Meta?.GameId == cand.Info.RemoteGame.GameId && cand.Info.RemoteGame.GameId > 0 ? 1 : 0;
+                if (candMetaId != chosenMetaId)
+                {
+                    if (candMetaId > chosenMetaId) chosen = cand;
+                    continue;
+                }
+                if (TryCompareVersions(cand.Info.LocalVersion, chosen.Info.LocalVersion, out int verCmp) && verCmp > 0)
+                {
+                    chosen = cand;
+                }
+            }
+            result[chosen.Info.LocalRom.FilePath] = chosen.Info;
         }
 
         return result;

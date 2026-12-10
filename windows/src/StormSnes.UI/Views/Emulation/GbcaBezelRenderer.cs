@@ -1,6 +1,7 @@
 // Copyright (c) 2026 STORM TEAM. All rights reserved.
 // Licensed under the Mozilla Public License, Version 2.0 (MPL-2.0).
 
+using System.Collections.Concurrent;
 using Avalonia;
 using Avalonia.Media.Imaging;
 using Avalonia.Platform;
@@ -17,6 +18,36 @@ namespace StormSnes.UI.Views.Emulation;
 /// </summary>
 public static class GbcaBezelRenderer
 {
+    private static readonly ConcurrentDictionary<string, SKBitmap?> s_studioBezelCache = new();
+
+    private static string StyleKeyFor(SystemBezelTheme theme) => theme switch
+    {
+        SystemBezelTheme.HardwareArt => "hardware_art",
+        SystemBezelTheme.ClassicCartridge => "classic_cartridge",
+        SystemBezelTheme.SuperBorder => "super_border",
+        SystemBezelTheme.CyberArcade => "cyber_arcade",
+        SystemBezelTheme.MuseumDark => "museum_dark",
+        SystemBezelTheme.RetroMagazine => "retro_magazine",
+        _ => "",
+    };
+
+    private static SKBitmap? LoadStudioWebp(SystemBezelTheme theme, bool isPortrait)
+    {
+        string key = StyleKeyFor(theme);
+        if (string.IsNullOrEmpty(key)) return null;
+        string suffix = isPortrait ? "_portrait.webp" : ".webp";
+        string ck = key + suffix;
+        return s_studioBezelCache.GetOrAdd(ck, _ =>
+        {
+            string baseDir = AppContext.BaseDirectory;
+            string p1 = Path.Combine(baseDir, "assets", "bezels", key + suffix);
+            string p2 = Path.Combine(baseDir, "assets", "bezels", key + ".webp");
+            string? path = File.Exists(p1) ? p1 : (File.Exists(p2) ? p2 : null);
+            if (path == null) return null;
+            try { return SKBitmap.Decode(path); } catch { return null; }
+        });
+    }
+
     private readonly record struct BezelPaletteSpec(
         string ChipCode,
         SKColor Primary,
@@ -95,7 +126,20 @@ public static class GbcaBezelRenderer
         else
         {
             var effective = theme == SystemBezelTheme.CustomPng ? SystemBezelTheme.HardwareArt : theme;
-            DrawProceduralBezel(canvas, w, h, screenRect, effective, spec, dim);
+            var studioBmp = LoadStudioWebp(effective, h > w);
+            if (studioBmp != null && studioBmp.Width > 0 && studioBmp.Height > 0)
+            {
+                using var paint = new SKPaint { IsAntialias = true };
+                if (dim < 0.999f)
+                {
+                    paint.Color = new SKColor(255, 255, 255, (byte)Math.Clamp((int)(dim * 255f), 20, 255));
+                }
+                canvas.DrawBitmap(studioBmp, new SKRect(0, 0, w, h), paint);
+            }
+            else
+            {
+                DrawProceduralBezel(canvas, w, h, screenRect, effective, spec, dim);
+            }
         }
 
         canvas.Restore();

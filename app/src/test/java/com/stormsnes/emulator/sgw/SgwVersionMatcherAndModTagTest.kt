@@ -455,4 +455,90 @@ class SgwVersionMatcherAndModTagTest {
         assertTrue(RomModTagExtractor.matchesModFilter(goldenRus, RomModFilter.SPECIFIC(fpsOptionTag)))
         assertFalse(RomModTagExtractor.matchesModFilter(fftaRus, RomModFilter.SPECIFIC(fpsOptionTag)))
     }
+
+    @Test
+    fun `two duplicate local copies of AlphaBounce v1_2 against remote v1_3 produce only one update card`() {
+        val copy1 = makeRom(fileName = "AlphaBounce (USA) (v1.2).sfc")
+            .copy(uriString = "file:///roms/dir1/AlphaBounce.sfc")
+        val copy2 = makeRom(fileName = "AlphaBounce (USA) (v1.2).sfc")
+            .copy(uriString = "file:///roms/dir2/AlphaBounce.sfc")
+        val remote = makeEntry(
+            id = 5120,
+            title = "AlphaBounce",
+            version = "1.3",
+            hasTranslation = false,
+            regions = listOf("US"),
+        )
+
+        val updates = SgwVersionMatcher.findUpdates(
+            localRoms = listOf(copy1, copy2),
+            mainEntries = listOf(remote),
+            translationEntries = emptyList(),
+        )
+        assertEquals(1, updates.size)
+        assertEquals(5120, updates.first().remoteEntry.id)
+        assertEquals(
+            SgwEntryStatus.UPDATE_AVAILABLE,
+            SgwVersionMatcher.evaluateEntryStatus(remote, listOf(copy1, copy2), emptyMap(), updates),
+        )
+    }
+
+    @Test
+    fun `one AlphaBounce v1_2 copy and one v1_3 copy produce zero update cards and installed status`() {
+        val oldCopy = makeRom(fileName = "AlphaBounce (USA) (v1.2).sfc")
+            .copy(uriString = "file:///roms/dir1/AlphaBounce_v1.2.sfc")
+        val curCopy = makeRom(fileName = "AlphaBounce (USA) (v1.3).sfc")
+            .copy(uriString = "file:///roms/dir2/AlphaBounce_v1.3.sfc")
+        val remote = makeEntry(
+            id = 5120,
+            title = "AlphaBounce",
+            version = "1.3",
+            hasTranslation = false,
+            regions = listOf("US"),
+        )
+
+        val updates = SgwVersionMatcher.findUpdates(
+            localRoms = listOf(oldCopy, curCopy),
+            mainEntries = listOf(remote),
+            translationEntries = emptyList(),
+        )
+        assertTrue(updates.isEmpty())
+        assertEquals(
+            SgwEntryStatus.INSTALLED,
+            SgwVersionMatcher.evaluateEntryStatus(remote, listOf(oldCopy, curCopy), emptyMap(), updates),
+        )
+    }
+
+    @Test
+    fun `removing local AlphaBounce copy transitions status to not installed`() {
+        val localCopy = makeRom(fileName = "AlphaBounce (USA) (v1.3).sfc")
+        val remote = makeEntry(
+            id = 5120,
+            title = "AlphaBounce",
+            version = "1.3",
+            hasTranslation = false,
+            regions = listOf("US"),
+        )
+
+        val beforeUpdates = SgwVersionMatcher.findUpdates(
+            localRoms = listOf(localCopy),
+            mainEntries = listOf(remote),
+            translationEntries = emptyList(),
+        )
+        assertEquals(
+            SgwEntryStatus.INSTALLED,
+            SgwVersionMatcher.evaluateEntryStatus(remote, listOf(localCopy), emptyMap(), beforeUpdates),
+        )
+
+        val afterUpdates = SgwVersionMatcher.findUpdates(
+            localRoms = emptyList(),
+            mainEntries = listOf(remote),
+            translationEntries = emptyList(),
+        )
+        assertTrue(afterUpdates.isEmpty())
+        assertEquals(
+            SgwEntryStatus.NOT_INSTALLED,
+            SgwVersionMatcher.evaluateEntryStatus(remote, emptyList(), emptyMap(), afterUpdates),
+        )
+    }
 }

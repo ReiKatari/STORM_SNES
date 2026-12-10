@@ -14,7 +14,11 @@
 #define STORM_SNES_HAS_A64_JIT 1
 #endif
 
-#if defined(__ARM_NEON) || defined(__aarch64__)
+#if defined(__AVX2__)
+#include <immintrin.h>
+#define STORM_HAS_AVX2 1
+#define STORM_HAS_SSE2 1
+#elif defined(__ARM_NEON) || defined(__aarch64__)
 #include <arm_neon.h>
 #define STORM_HAS_NEON 1
 #elif defined(_M_X64) || defined(__x86_64__) || defined(__SSE2__)
@@ -40,7 +44,10 @@ bool FastMemCache::try_read(int slot, uint32_t offset, uint8_t* dst, size_t len,
 }
 
 const char* StormCompiler::detect_simd_backend(bool* out_hw_simd) {
-#if defined(__aarch64__)
+#if defined(__AVX2__)
+    if (out_hw_simd) *out_hw_simd = true;
+    return "x86_64 AVX2";
+#elif defined(__aarch64__)
     if (out_hw_simd) *out_hw_simd = true;
     return "ARM64 NEON";
 #elif defined(STORM_HAS_NEON)
@@ -419,7 +426,17 @@ void StormCompiler::swizzle_rgba_to_bgra(const uint32_t* src, uint32_t* dst, int
     if (!src || !dst || count <= 0) return;
     int x = 0;
     if (use_simd) {
-#if defined(STORM_HAS_NEON)
+#if defined(__AVX2__)
+        const __m256i shuf = _mm256_setr_epi8(
+            2, 1, 0, 3,  6, 5, 4, 7,  10, 9, 8, 11,  14, 13, 12, 15,
+            2, 1, 0, 3,  6, 5, 4, 7,  10, 9, 8, 11,  14, 13, 12, 15);
+        const __m256i mask_a = _mm256_set1_epi32(static_cast<int>(0xFF000000u));
+        for (; x + 8 <= count; x += 8) {
+            const __m256i v = _mm256_loadu_si256(reinterpret_cast<const __m256i*>(src + x));
+            const __m256i out = _mm256_or_si256(_mm256_shuffle_epi8(v, shuf), mask_a);
+            _mm256_storeu_si256(reinterpret_cast<__m256i*>(dst + x), out);
+        }
+#elif defined(__ARM_NEON) || defined(__aarch64__)
         const uint8x16_t opaque = vdupq_n_u8(0xFFu);
         for (; x + 16 <= count; x += 16) {
             uint8x16x4_t px = vld4q_u8(reinterpret_cast<const uint8_t*>(src + x));
@@ -446,6 +463,26 @@ void StormCompiler::swizzle_rgba_to_bgra(const uint32_t* src, uint32_t* dst, int
     }
     if (x < count) {
         swizzle_rgba_to_bgra_scalar(src + x, dst + x, count - x);
+    }
+}
+
+void StormCompiler::blit_xrgb8888_to_rgba_scalar(const uint8_t* src, size_t pitch, uint32_t* dst, int w, int h) {
+    if (!src || !dst || w <= 0 || h <= 0) return;
+    for (int y = 0; y < h; ++y) {
+        const uint32_t* row = reinterpret_cast<const uint32_t*>(src + static_cast<size_t>(y) * pitch);
+        swizzle_rgba_to_bgra_scalar(row, dst + static_cast<size_t>(y) * w, w);
+    }
+}
+
+void StormCompiler::blit_xrgb8888_to_rgba(const uint8_t* src, size_t pitch, uint32_t* dst, int w, int h, bool use_simd) {
+    if (!src || !dst || w <= 0 || h <= 0) return;
+    if (!use_simd) {
+        blit_xrgb8888_to_rgba_scalar(src, pitch, dst, w, h);
+        return;
+    }
+    for (int y = 0; y < h; ++y) {
+        const uint32_t* row = reinterpret_cast<const uint32_t*>(src + static_cast<size_t>(y) * pitch);
+        swizzle_rgba_to_bgra(row, dst + static_cast<size_t>(y) * w, w, true);
     }
 }
 
@@ -588,7 +625,13 @@ bool StormCompiler::diff_segment_64_scalar(const uint8_t* a, const uint8_t* b) {
 
 bool StormCompiler::diff_segment_64(const uint8_t* a, const uint8_t* b, bool use_simd) {
     if (use_simd) {
-#if defined(STORM_HAS_NEON)
+#if defined(__AVX2__)
+        const __m256i d0 = _mm256_xor_si256(_mm256_loadu_si256(reinterpret_cast<const __m256i*>(a + 0)),
+                                            _mm256_loadu_si256(reinterpret_cast<const __m256i*>(b + 0)));
+        const __m256i d1 = _mm256_xor_si256(_mm256_loadu_si256(reinterpret_cast<const __m256i*>(a + 32)),
+                                            _mm256_loadu_si256(reinterpret_cast<const __m256i*>(b + 32)));
+        return _mm256_testz_si256(_mm256_or_si256(d0, d1), _mm256_or_si256(d0, d1)) == 0;
+#elif defined(STORM_HAS_NEON)
         const uint8x16_t d0 = veorq_u8(vld1q_u8(a + 0), vld1q_u8(b + 0));
         const uint8x16_t d1 = veorq_u8(vld1q_u8(a + 16), vld1q_u8(b + 16));
         const uint8x16_t d2 = veorq_u8(vld1q_u8(a + 32), vld1q_u8(b + 32));
@@ -624,7 +667,16 @@ void StormCompiler::xor_update_segment_64_scalar(uint64_t* delta_out, uint8_t* o
 
 void StormCompiler::xor_update_segment_64(uint64_t* delta_out, uint8_t* old_io, const uint8_t* cur, bool use_simd) {
     if (use_simd) {
-#if defined(STORM_HAS_NEON)
+#if defined(__AVX2__)
+        uint8_t* d_bytes = reinterpret_cast<uint8_t*>(delta_out);
+        for (int off = 0; off < 64; off += 32) {
+            const __m256i vc = _mm256_loadu_si256(reinterpret_cast<const __m256i*>(cur + off));
+            const __m256i vo = _mm256_loadu_si256(reinterpret_cast<const __m256i*>(old_io + off));
+            _mm256_storeu_si256(reinterpret_cast<__m256i*>(d_bytes + off), _mm256_xor_si256(vo, vc));
+            _mm256_storeu_si256(reinterpret_cast<__m256i*>(old_io + off), vc);
+        }
+        return;
+#elif defined(STORM_HAS_NEON)
         uint8_t* d_bytes = reinterpret_cast<uint8_t*>(delta_out);
         for (int off = 0; off < 64; off += 16) {
             const uint8x16_t vc = vld1q_u8(cur + off);
@@ -658,7 +710,15 @@ void StormCompiler::xor_restore_segment_64_scalar(uint8_t* cur_io, const uint64_
 
 void StormCompiler::xor_restore_segment_64(uint8_t* cur_io, const uint64_t* delta_in, bool use_simd) {
     if (use_simd) {
-#if defined(STORM_HAS_NEON)
+#if defined(__AVX2__)
+        const uint8_t* d_bytes = reinterpret_cast<const uint8_t*>(delta_in);
+        for (int off = 0; off < 64; off += 32) {
+            const __m256i vc = _mm256_loadu_si256(reinterpret_cast<const __m256i*>(cur_io + off));
+            const __m256i vd = _mm256_loadu_si256(reinterpret_cast<const __m256i*>(d_bytes + off));
+            _mm256_storeu_si256(reinterpret_cast<__m256i*>(cur_io + off), _mm256_xor_si256(vc, vd));
+        }
+        return;
+#elif defined(STORM_HAS_NEON)
         const uint8_t* d_bytes = reinterpret_cast<const uint8_t*>(delta_in);
         for (int off = 0; off < 64; off += 16) {
             const uint8x16_t vc = vld1q_u8(cur_io + off);

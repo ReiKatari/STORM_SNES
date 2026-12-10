@@ -113,6 +113,9 @@ public:
     static void swizzle_rgba_to_bgra_scalar(const uint32_t* src, uint32_t* dst, int count);
     static void swizzle_rgba_to_bgra(const uint32_t* src, uint32_t* dst, int count, bool use_simd);
 
+    static void blit_xrgb8888_to_rgba_scalar(const uint8_t* src, size_t pitch, uint32_t* dst, int w, int h);
+    static void blit_xrgb8888_to_rgba(const uint8_t* src, size_t pitch, uint32_t* dst, int w, int h, bool use_simd);
+
     static void apply_rgb555_lut_row(const uint32_t* src, uint32_t* dst, int count,
                                      const uint32_t* lut, bool use_simd);
 

@@ -1005,6 +1005,101 @@ Java_ru_stormgames_snes_NativeCore_raBuildPingRequest(JNIEnv* env, jclass, jstri
     return make_req_pair(env, rc, url, post);
 }
 
+
+static std::string b2_netplay_jstr(JNIEnv* env, jstring s) {
+    if (!s) return "";
+    const char* c = env->GetStringUTFChars(s, nullptr);
+    if (!c) return "";
+    std::string out(c);
+    env->ReleaseStringUTFChars(s, c);
+    return out;
+}
+
+JNIEXPORT jint JNICALL
+Java_ru_stormgames_snes_NativeCore_nativeNetplayStartLocal(JNIEnv* env, jclass, jlong handle, jstring gameTitle) {
+    auto* ctx = reinterpret_cast<StormSnesContext*>(handle);
+    std::string gt = b2_netplay_jstr(env, gameTitle);
+    return static_cast<jint>(storm_snes_netplay_start_local(ctx, gt.c_str()));
+}
+
+JNIEXPORT jint JNICALL
+Java_ru_stormgames_snes_NativeCore_nativeNetplayStartLanHost(JNIEnv* env, jclass, jlong handle, jstring gameTitle, jstring roomName, jint tcpPort) {
+    auto* ctx = reinterpret_cast<StormSnesContext*>(handle);
+    std::string gt = b2_netplay_jstr(env, gameTitle);
+    std::string rn = b2_netplay_jstr(env, roomName);
+    return static_cast<jint>(storm_snes_netplay_start_lan_host(ctx, gt.c_str(), rn.c_str(), static_cast<uint16_t>(tcpPort)));
+}
+
+JNIEXPORT jint JNICALL
+Java_ru_stormgames_snes_NativeCore_nativeNetplayStartLanClient(JNIEnv* env, jclass, jlong handle, jstring hostIp, jint tcpPort) {
+    auto* ctx = reinterpret_cast<StormSnesContext*>(handle);
+    std::string ip = b2_netplay_jstr(env, hostIp);
+    return static_cast<jint>(storm_snes_netplay_start_lan_client(ctx, ip.c_str(), static_cast<uint16_t>(tcpPort)));
+}
+
+JNIEXPORT jint JNICALL
+Java_ru_stormgames_snes_NativeCore_nativeNetplayStartInternet(JNIEnv* env, jclass, jlong handle, jint mode, jstring roomCode, jint playerSlot, jstring gameTitle) {
+    auto* ctx = reinterpret_cast<StormSnesContext*>(handle);
+    std::string rc = b2_netplay_jstr(env, roomCode);
+    std::string gt = b2_netplay_jstr(env, gameTitle);
+    return static_cast<jint>(storm_snes_netplay_start_internet(ctx, static_cast<int>(mode), rc.c_str(),
+                                                            static_cast<int>(playerSlot), gt.c_str(), nullptr, nullptr));
+}
+
+JNIEXPORT jobjectArray JNICALL
+Java_ru_stormgames_snes_NativeCore_nativeNetplayDiscoverLan(JNIEnv* env, jclass, jint timeoutMs) {
+    StormNetplayLanRoom rooms[16]{};
+    int n = storm_snes_netplay_discover_lan(rooms, 16, static_cast<int>(timeoutMs));
+    jclass strCls = env->FindClass("java/lang/String");
+    jobjectArray arr = env->NewObjectArray(n > 0 ? n : 0, strCls, nullptr);
+    for (int i = 0; i < n; ++i) {
+        char line[512]{};
+        std::snprintf(line, sizeof(line), "%s|%u|%s|%s|%s|%d",
+                      rooms[i].host_ip, static_cast<unsigned>(rooms[i].port),
+                      rooms[i].room_name, rooms[i].emulator, rooms[i].game_title, rooms[i].player_count);
+        env->SetObjectArrayElement(arr, i, safe_new_string_utf(env, line));
+    }
+    return arr;
+}
+
+JNIEXPORT jint JNICALL
+Java_ru_stormgames_snes_NativeCore_nativeNetplayPushRelayPacket(JNIEnv* env, jclass, jlong handle, jint frame, jint channel,
+                               jint playerSlot, jint flags, jbyteArray payload) {
+    auto* ctx = reinterpret_cast<StormSnesContext*>(handle);
+    jbyte* ptr = nullptr;
+    jsize len = 0;
+    if (payload) {
+        len = env->GetArrayLength(payload);
+        if (len > 0) ptr = env->GetByteArrayElements(payload, nullptr);
+    }
+    int rc = storm_snes_netplay_push_relay_packet(ctx, static_cast<uint32_t>(frame), static_cast<uint16_t>(channel),
+                                             static_cast<uint8_t>(playerSlot), static_cast<uint8_t>(flags),
+                                             reinterpret_cast<const uint8_t*>(ptr),
+                                             static_cast<uint16_t>(len > 0 ? len : 0));
+    if (ptr) env->ReleaseByteArrayElements(payload, ptr, JNI_ABORT);
+    return static_cast<jint>(rc);
+}
+
+JNIEXPORT jstring JNICALL
+Java_ru_stormgames_snes_NativeCore_nativeNetplayGetStatus(JNIEnv* env, jclass, jlong handle) {
+    auto* ctx = reinterpret_cast<StormSnesContext*>(handle);
+    StormNetplayStatus st{};
+    if (storm_snes_netplay_get_status(ctx, &st) != 0) return safe_new_string_utf(env, "");
+    char buf[384]{};
+    std::snprintf(buf, sizeof(buf), "%d|%d|%d|%d|%d|%d|%llu|%llu|%s|%s",
+                  st.mode, st.active, st.connected, st.player_slot, st.player_count, st.ping_ms,
+                  static_cast<unsigned long long>(st.tx_packets),
+                  static_cast<unsigned long long>(st.rx_packets),
+                  st.room_code, st.status_text);
+    return safe_new_string_utf(env, buf);
+}
+
+JNIEXPORT void JNICALL
+Java_ru_stormgames_snes_NativeCore_nativeNetplayStop(JNIEnv*, jclass, jlong handle) {
+    auto* ctx = reinterpret_cast<StormSnesContext*>(handle);
+    storm_snes_netplay_stop(ctx);
+}
+
 } // extern "C"
 
 #endif // ANDROID

@@ -923,15 +923,19 @@ public class SettingsView : Grid
             GbcaLoc.T("FsrQuality0"),
             GbcaLoc.T("FsrQuality1"),
             GbcaLoc.T("FsrQuality2"),
-            GbcaLoc.T("FsrQuality3")
+            GbcaLoc.T("FsrQuality3"),
+            GbcaLoc.T("FsrQuality4"),
+            GbcaLoc.T("FsrQuality5")
         ],
         [
             GbcaLoc.T("FsrQuality0Desc"),
             GbcaLoc.T("FsrQuality1Desc"),
             GbcaLoc.T("FsrQuality2Desc"),
-            GbcaLoc.T("FsrQuality3Desc")
+            GbcaLoc.T("FsrQuality3Desc"),
+            GbcaLoc.T("FsrQuality4Desc"),
+            GbcaLoc.T("FsrQuality5Desc")
         ],
-        Math.Clamp(s.FsrQualityMode, 0, 3), i =>
+        Math.Clamp(s.FsrQualityMode, 0, 5), i =>
         {
             s.FsrQualityMode = i;
             if (canTuneFsr && interlockBannerText != null)
@@ -1282,7 +1286,7 @@ public class SettingsView : Grid
         string baseText = s.VideoFilter == StormVideoFilter.Fsr3
             ? GbcaLoc.T("FsrInterlockActiveFsr3")
             : GbcaLoc.T("FsrInterlockActiveFsr1");
-        string qualityLabel = GbcaLoc.T($"FsrQuality{Math.Clamp(s.FsrQualityMode, 0, 3)}");
+        string qualityLabel = GbcaLoc.T($"FsrQuality{Math.Clamp(s.FsrQualityMode, 0, 5)}");
         string summary = $"{baseText} | {qualityLabel} | {s.FsrSharpness}%";
         return s.FrameGeneration
             ? $"{summary} + {GbcaLoc.T("FsrInterlockFrameGenActive")}"
@@ -1642,7 +1646,7 @@ public class SettingsView : Grid
     {
         var s = StormSnesUiState.Instance.Settings;
         p.Children.Add(CreateSectionTitle(GbcaLoc.T("SetSecSkins")));
-        p.Children.Add(CreateCheck(GbcaLoc.T("SetSkinEnable3d"), s.ConsoleSkinEnabled, v => { s.ConsoleSkinEnabled = v; StormSnesUiState.Instance.NotifySkinOrOverlayChanged(); }));
+        p.Children.Add(CreateCheck(GbcaLoc.T("SetSkinEnable3d"), s.ConsoleSkinEnabled, v => { s.ConsoleSkinEnabled = v; if (v) { s.GetOverlayProfileForPlatform(StormPlatform.None).BezelTheme = SystemBezelTheme.None; } StormSnesUiState.Instance.NotifySkinOrOverlayChanged(); }));
         p.Children.Add(CreateCombo(GbcaLoc.T("SetSkinSnesLabel"), Enum.GetNames<SnesConsoleSkin>().Select(n => n == "None" ? GbcaLoc.T("SkinNoneLabel") : n).ToArray(), (int)s.SnesConsoleSkin, i => { s.SnesConsoleSkin = (SnesConsoleSkin)i; if (i != 0) s.ConsoleSkinEnabled = true; StormSnesUiState.Instance.NotifySkinOrOverlayChanged(); }));
         p.Children.Add(CreateCombo(GbcaLoc.T("SetSkinSfcLabel"), Enum.GetNames<SfcConsoleSkin>().Select(n => n == "None" ? GbcaLoc.T("SkinNoneLabel") : n).ToArray(), (int)s.SfcConsoleSkin, i => { s.SfcConsoleSkin = (SfcConsoleSkin)i; if (i != 0) s.ConsoleSkinEnabled = true; StormSnesUiState.Instance.NotifySkinOrOverlayChanged(); }));
         p.Children.Add(CreateCombo(GbcaLoc.T("SetSkinBsxLabel"), Enum.GetNames<BsxConsoleSkin>().Select(n => n == "None" ? GbcaLoc.T("SkinNoneLabel") : n).ToArray(), (int)s.BsxConsoleSkin, i => { s.BsxConsoleSkin = (BsxConsoleSkin)i; if (i != 0) s.ConsoleSkinEnabled = true; StormSnesUiState.Instance.NotifySkinOrOverlayChanged(); }));
@@ -1667,6 +1671,7 @@ public class SettingsView : Grid
         p.Children.Add(CreateCombo(GbcaLoc.T("BezelThemeLabel"), bezelNames, (int)activeProf.BezelTheme, i =>
         {
             var theme = (SystemBezelTheme)i;
+            if (theme != SystemBezelTheme.None) { s.ConsoleSkinEnabled = false; }
             foreach (var plat in new[] { StormPlatform.Snes, StormPlatform.Sfc, StormPlatform.Satellaview, StormPlatform.SufamiTurbo, StormPlatform.Nss, StormPlatform.Msu1 })
             {
                 s.GetOverlayProfileForPlatform(plat).BezelTheme = theme;

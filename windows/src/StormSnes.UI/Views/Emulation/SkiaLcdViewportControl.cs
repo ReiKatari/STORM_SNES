@@ -175,7 +175,7 @@ public sealed class SkiaLcdViewportControl : Control
             _fgProgress = progress;
             _filter = filter;
             _fsrSharpness = Math.Clamp(fsrSharpness, 0, 100);
-            _fsrQualityMode = Math.Clamp(fsrQualityMode, 0, 3);
+            _fsrQualityMode = Math.Clamp(fsrQualityMode, 0, 5);
             _frameGeneration = frameGeneration;
             _depth3dMode = Math.Clamp(depth3dMode, 0, 3);
             _depth3dStrength = Math.Clamp(depth3dStrength, 25, 100);
@@ -444,7 +444,7 @@ public sealed class SkiaLcdViewportControl : Control
             {
                 var fallbackSampling = filter is StormVideoFilter.Nearest or StormVideoFilter.CrtMask or StormVideoFilter.RgbSubpixel
                     ? s_nearestSampling
-                    : s_catmullRomSampling;
+                    : s_nearestSampling; // Crisp nearest fallback (zero unintentional blur)
                 drawCanvas.DrawImage(workingImage, drawRect, fallbackSampling, null);
             }
 
@@ -652,10 +652,13 @@ public sealed class SkiaLcdViewportControl : Control
     {
         float scale = fsrQualityMode switch
         {
-            1 => 0.72f,
-            2 => 0.58f,
-            3 => 0.45f,
-            _ => 0.85f,
+            0 => 1.00f, // Native AA (100%)
+            1 => 0.80f, // Super Quality (80%)
+            2 => 0.67f, // Quality (67%)
+            3 => 0.59f, // Balanced (59%)
+            4 => 0.50f, // Performance (50%)
+            5 => 0.33f, // Ultra Performance (33%)
+            _ => 0.80f,
         };
         // Keep full output resolution when viewport is near native size; scale down smoothly at 1080p/4K
         if (outW <= srcW * 2)

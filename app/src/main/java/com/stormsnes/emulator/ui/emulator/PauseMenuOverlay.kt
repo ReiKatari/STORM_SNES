@@ -1489,11 +1489,13 @@ private fun VideoSettingsDialog(
         NativeCore.FILTER_FSR1 to R.string.filter_fsr1,
         NativeCore.FILTER_FSR3 to R.string.filter_fsr3,
     )
-    val fsrQualities = listOf(
-        NativeCore.FSR_QUALITY_ULTRA to R.string.vid_fsr_q_quality,
-        NativeCore.FSR_QUALITY_QUALITY to R.string.vid_fsr_q_balanced,
-        NativeCore.FSR_QUALITY_BALANCED to R.string.vid_fsr_q_performance,
-        NativeCore.FSR_QUALITY_PERFORMANCE to R.string.vid_fsr_q_ultra,
+val fsrQualities = listOf(
+        NativeCore.FSR_QUALITY_NATIVE to R.string.vid_fsr_q_native,
+        NativeCore.FSR_QUALITY_SUPER_QUALITY to R.string.vid_fsr_q_super,
+        NativeCore.FSR_QUALITY_QUALITY to R.string.vid_fsr_q_quality,
+        NativeCore.FSR_QUALITY_BALANCED to R.string.vid_fsr_q_balanced,
+        NativeCore.FSR_QUALITY_PERFORMANCE to R.string.vid_fsr_q_performance,
+        NativeCore.FSR_QUALITY_ULTRA_PERFORMANCE to R.string.vid_fsr_q_ultra_perf,
     )
     var showFsrQualityChoice by remember { mutableStateOf(false) }
     var showDepth3dModeChoice by remember { mutableStateOf(false) }
@@ -1542,34 +1544,56 @@ private fun VideoSettingsDialog(
                     },
                 )
 
+                val curBezelStyle = com.stormsnes.emulator.ui.emulator.skin.SystemBezelStyle.fromKey(
+                    GbcaPrefs.getOverlayProfile(system).bezelStyle,
+                )
+                val pmBezelActive = curBezelStyle != com.stormsnes.emulator.ui.emulator.skin.SystemBezelStyle.NONE
+                val pmSkinLocked = pmBezelActive || cfg.aspectMode == 2 || cfg.depth3dMode != 0
+                val pmBezelLocked = cfg.consoleSkinEnabled || cfg.aspectMode == 2
+
                 Row(
                     modifier = Modifier
                         .fillMaxWidth()
-                        .clickable {
-                            GbcaPrefs.setConsoleSkinEnabled(!cfg.consoleSkinEnabled)
+                        .clickable(enabled = !pmSkinLocked) {
+                            val nextOn = !cfg.consoleSkinEnabled
+                            GbcaPrefs.setConsoleSkinEnabled(nextOn)
+                            if (nextOn) {
+                                GbcaPrefs.updateOverlayProfile(system) { it.copy(bezelStyle = "none") }
+                            }
                             onConfigApplied()
                         },
                     verticalAlignment = Alignment.CenterVertically,
                 ) {
                     Column(modifier = Modifier.weight(1f).padding(end = 8.dp)) {
-                        Text(stringResource(R.string.ctrl_skin_enabled), color = colors.text, fontSize = 13.sp, fontWeight = FontWeight.SemiBold)
-                        Text(stringResource(R.string.ctrl_skin_enabled_sub), color = colors.text2, fontSize = 10.5.sp)
+                        Text(
+                            stringResource(R.string.ctrl_skin_enabled),
+                            color = if (pmSkinLocked) colors.text2 else colors.text,
+                            fontSize = 13.sp,
+                            fontWeight = FontWeight.SemiBold,
+                        )
+                        Text(
+                            if (pmSkinLocked) stringResource(R.string.video_interlock_locked_by_bezel) else stringResource(R.string.ctrl_skin_enabled_sub),
+                            color = colors.text2,
+                            fontSize = 10.5.sp,
+                        )
                     }
                     StormDsSwitch(
-                        checked = cfg.consoleSkinEnabled,
+                        checked = cfg.consoleSkinEnabled && !pmBezelActive,
+                        enabled = !pmSkinLocked,
                         onCheckedChange = { c ->
                             GbcaPrefs.setConsoleSkinEnabled(c)
+                            if (c) {
+                                GbcaPrefs.updateOverlayProfile(system) { it.copy(bezelStyle = "none") }
+                            }
                             onConfigApplied()
                         },
                     )
                 }
 
-                val curBezelStyle = com.stormsnes.emulator.ui.emulator.skin.SystemBezelStyle.fromKey(
-                    GbcaPrefs.getOverlayProfile(system).bezelStyle,
-                )
                 StormDsPreferenceCard(
                     title = stringResource(R.string.ctrl_bezel_fmt, system.label),
-                    summary = stringResource(curBezelStyle.labelRes),
+                    summary = if (pmBezelLocked) stringResource(R.string.video_interlock_locked_by_skin) else stringResource(curBezelStyle.labelRes),
+                    enabled = !pmBezelLocked,
                     horizontalPadding = 0.dp,
                     onClick = { showBezelPicker = true },
                 )
@@ -1784,7 +1808,7 @@ private fun VideoSettingsDialog(
                     InterlockInlineHint(message = stringResource(R.string.fsr_interlock_requires_fsr))
                 }
                 val activeFsrPill = stringResource(
-                    fsrQualities.getOrElse(cfg.fsrQualityMode.coerceIn(0, 3)) { fsrQualities.first() }.second,
+                    fsrQualities.getOrElse(cfg.fsrQualityMode.coerceIn(0, 5)) { fsrQualities.first() }.second,
                 )
                 StormDsPreferenceCard(
                     title = stringResource(R.string.vid_fsr_quality),
@@ -1900,7 +1924,7 @@ private fun VideoSettingsDialog(
             title = stringResource(R.string.vid_fsr_quality),
             icon = Icons.Filled.GridView,
             options = fsrQualities.map { (_, resId) -> StormChoiceOption(title = stringResource(resId)) },
-            selectedIndex = cfg.fsrQualityMode.coerceIn(0, 3),
+            selectedIndex = cfg.fsrQualityMode.coerceIn(0, 5),
             onSelect = { idx ->
                 GbcaPrefs.updateCoreConfig { it.copy(fsrQualityMode = idx) }
                 onConfigApplied()

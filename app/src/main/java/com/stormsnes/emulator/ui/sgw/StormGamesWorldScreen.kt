@@ -206,14 +206,20 @@ fun StormGamesWorldScreen(
 
     val rawItemsForTab = remember(snapshot, selectedTab, installedRoms, installedMetaByUri) {
         when (selectedTab) {
-            SgwStoreTab.UPDATES -> snapshot.updates.map { upd ->
-                SgwDisplayItem(
-                    key = "upd_${upd.localRom.uriString}_${upd.remoteEntry.entryKey}",
-                    entry = upd.remoteEntry,
-                    installStatus = SgwEntryStatus.UPDATE_AVAILABLE,
-                    updateCandidate = upd,
-                )
-            }
+            SgwStoreTab.UPDATES -> snapshot.updates
+                .distinctBy { upd ->
+                    val r = upd.remoteEntry
+                    val tr = SgwVersionMatcher.isTranslatedCatalogEntry(r)
+                    "${r.platform.name}|${if (r.id > 0) r.id else r.normalizedTitle}|$tr|${if (tr) r.translationReleaseId ?: 0 else 0}"
+                }
+                .map { upd ->
+                    SgwDisplayItem(
+                        key = "upd_${upd.remoteEntry.entryKey}",
+                        entry = upd.remoteEntry,
+                        installStatus = SgwEntryStatus.UPDATE_AVAILABLE,
+                        updateCandidate = upd,
+                    )
+                }
             else -> {
                 val list = when (selectedTab) {
                     SgwStoreTab.SNES -> snapshot.snesGames
@@ -1936,12 +1942,12 @@ private fun platformShortBadge(platform: SgwPlatform, @Suppress("UNUSED_PARAMETE
 }
 
 private fun consoleSystemShortBadge(system: ConsoleSystem): Pair<String, Color> = when (system) {
-    ConsoleSystem.SNES -> "SNES" to Color(0xD97C3AED)
-    ConsoleSystem.SFC -> "SFC" to Color(0xD9DC2626)
-    ConsoleSystem.SATELLAVIEW -> "BS-X" to Color(0xD90284C7)
-    ConsoleSystem.SUFAMI_TURBO -> "SUFAMI" to Color(0xD90891B2)
-    ConsoleSystem.NSS -> "NSS" to Color(0xD9D97706)
-    ConsoleSystem.MSU1 -> "MSU-1" to Color(0xD9059669)
+    ConsoleSystem.SNES -> system.label to Color(0xD97C3AED)
+    ConsoleSystem.SFC -> system.label to Color(0xD9DC2626)
+    ConsoleSystem.SATELLAVIEW -> system.label to Color(0xD90284C7)
+    ConsoleSystem.SUFAMI_TURBO -> system.label to Color(0xD90891B2)
+    ConsoleSystem.NSS -> system.label to Color(0xD9D97706)
+    ConsoleSystem.MSU1 -> system.label to Color(0xD9059669)
 }
 
 @Composable

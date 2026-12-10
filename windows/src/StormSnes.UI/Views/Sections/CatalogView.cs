@@ -186,7 +186,7 @@ public sealed class CatalogView : Grid
         AddFilterChip(CatalogFilterKind.Satellaview, AuroraIconKind.WifiGlobe, "Nintendo Satellaview", Color.Parse("#0EA5E9"));
         AddFilterChip(CatalogFilterKind.SufamiTurbo, AuroraIconKind.ThemePalette, "Bandai Sufami Turbo", Color.Parse("#14B8A6"));
         AddFilterChip(CatalogFilterKind.Nss, AuroraIconKind.TrophyCrown, "Nintendo Super System", Color.Parse("#F59E0B"));
-        AddFilterChip(CatalogFilterKind.Msu1, AuroraIconKind.AudioWaveDsp, "SNES MSU-1", Color.Parse("#EC4899"));
+        AddFilterChip(CatalogFilterKind.Msu1, AuroraIconKind.AudioWaveDsp, "Super Nintendo Entertainment System (MSU-1)", Color.Parse("#EC4899"));
         AddFilterChip(CatalogFilterKind.Translations, AuroraIconKind.AiTranslatorSpark, GbcaLoc.T("CatalogFilterTranslations"), Color.Parse("#EC4899"));
         AddFilterChip(CatalogFilterKind.Updates, AuroraIconKind.UpdateRocket, string.Format(CultureInfo.InvariantCulture, GbcaLoc.T("CatalogFilterUpdatesFmt"), 0), Color.Parse("#10B981"));
         Children.Add(_chipsPanel);
@@ -418,12 +418,12 @@ public sealed class CatalogView : Grid
     private void UpdateChipLabelsAndStyles()
     {
         var allGames = StormSnesUiState.Instance.CatalogGames;
-        int snesCount = allGames.Count(g => g.Platform == StormPlatform.Snes);
-        int sfcCount = allGames.Count(g => g.Platform == StormPlatform.Sfc);
+        int snesCount = allGames.Count(g => StormPlatform.Snes.MatchesLinkedGroup(g.Platform));
+        int sfcCount = allGames.Count(g => StormPlatform.Sfc.MatchesLinkedGroup(g.Platform));
         int bsxCount = allGames.Count(g => g.Platform == StormPlatform.Satellaview);
         int sufamiCount = allGames.Count(g => g.Platform == StormPlatform.SufamiTurbo);
         int nssCount = allGames.Count(g => g.Platform == StormPlatform.Nss);
-        int msu1Count = allGames.Count(g => g.Platform == StormPlatform.Msu1);
+        int msu1Count = allGames.Count(g => StormPlatform.Msu1.MatchesLinkedGroup(g.Platform));
         int transCount = allGames.Count(g => g.IsTranslationRelease || g.HasTranslation || g.IsRussianTranslation);
         int updateCount = StormSnesUiState.Instance.AvailableRomUpdates.Count;
         _headerUpdatesBadge.IsVisible = updateCount > 0;
@@ -439,7 +439,7 @@ public sealed class CatalogView : Grid
                 CatalogFilterKind.Satellaview => $"Nintendo Satellaview ({bsxCount})",
                 CatalogFilterKind.SufamiTurbo => $"Bandai Sufami Turbo ({sufamiCount})",
                 CatalogFilterKind.Nss => $"Nintendo Super System ({nssCount})",
-                CatalogFilterKind.Msu1 => $"SNES MSU-1 ({msu1Count})",
+                CatalogFilterKind.Msu1 => $"Super Nintendo Entertainment System (MSU-1) ({msu1Count})",
                 CatalogFilterKind.Translations => $"{GbcaLoc.T("CatalogFilterTranslations")} ({transCount})",
                 CatalogFilterKind.Updates => string.Format(CultureInfo.InvariantCulture, GbcaLoc.T("CatalogFilterUpdatesFmt"), updateCount),
                 _ => label.Text
@@ -476,14 +476,14 @@ public sealed class CatalogView : Grid
 
         IEnumerable<SgwCatalogGame> filtered = _activeFilter switch
         {
-            CatalogFilterKind.Snes => allGames.Where(g => g.Platform == StormPlatform.Snes),
-            CatalogFilterKind.Sfc => allGames.Where(g => g.Platform == StormPlatform.Sfc),
+            CatalogFilterKind.Snes => allGames.Where(g => StormPlatform.Snes.MatchesLinkedGroup(g.Platform)),
+            CatalogFilterKind.Sfc => allGames.Where(g => StormPlatform.Sfc.MatchesLinkedGroup(g.Platform)),
             CatalogFilterKind.Satellaview => allGames.Where(g => g.Platform == StormPlatform.Satellaview),
             CatalogFilterKind.SufamiTurbo => allGames.Where(g => g.Platform == StormPlatform.SufamiTurbo),
             CatalogFilterKind.Nss => allGames.Where(g => g.Platform == StormPlatform.Nss),
-            CatalogFilterKind.Msu1 => allGames.Where(g => g.Platform == StormPlatform.Msu1),
+            CatalogFilterKind.Msu1 => allGames.Where(g => StormPlatform.Msu1.MatchesLinkedGroup(g.Platform)),
             CatalogFilterKind.Translations => allGames.Where(g => g.IsTranslationRelease || g.HasTranslation || g.IsRussianTranslation),
-            CatalogFilterKind.Updates => updatesList.Select(u => u.RemoteGame).Distinct(),
+            CatalogFilterKind.Updates => updatesList.GroupBy(u => $"{u.RemoteGame.Platform}|{u.RemoteGame.GameId}|{u.RemoteGame.IsTranslationRelease}|{u.RemoteGame.TranslationReleaseId}").Select(g => g.First().RemoteGame),
             _ => allGames
         };
 
@@ -606,7 +606,7 @@ public sealed class CatalogView : Grid
         }
         if (game.HasRetroAchievements)
         {
-            badges.Children.Add(BentoRomCard.CreateTagBadge("RA", Color.Parse("#F59E0B"), true));
+            badges.Children.Add(BentoRomCard.CreateTagBadge("RetroAchievements", Color.Parse("#F59E0B"), true));
         }
         infoCol.Children.Add(badges);
 

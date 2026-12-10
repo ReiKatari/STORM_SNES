@@ -38,6 +38,31 @@ public enum StormPlatform : int
     Msu1 = 6,
 }
 
+public static class StormPlatformExtensions
+{
+    public static string GetDisplayName(this StormPlatform platform) => platform switch
+    {
+        StormPlatform.Sfc => "Nintendo Super Famicom",
+        StormPlatform.Satellaview => "Nintendo Satellaview",
+        StormPlatform.SufamiTurbo => "Bandai Sufami Turbo",
+        StormPlatform.Nss => "Nintendo Super System",
+        StormPlatform.Msu1 => "Super Nintendo Entertainment System (MSU-1)",
+        _ => "Super Nintendo Entertainment System",
+    };
+
+    public static string GetLinkedGroup(this StormPlatform platform) => platform switch
+    {
+        StormPlatform.Snes or StormPlatform.Sfc or StormPlatform.Msu1 => "snes_family",
+        StormPlatform.Satellaview => "satellaview",
+        StormPlatform.SufamiTurbo => "sufami_turbo",
+        StormPlatform.Nss => "nss",
+        _ => "snes_family",
+    };
+
+    public static bool MatchesLinkedGroup(this StormPlatform filter, StormPlatform candidate) =>
+        filter == candidate || filter.GetLinkedGroup() == candidate.GetLinkedGroup();
+}
+
 public enum StormCoreBackend : int
 {
     Unified = 0,
@@ -315,6 +340,91 @@ public unsafe struct StormSnesConfig
         utf8.AsSpan(0, count).CopyTo(new Span<byte>(dst, count));
     }
 }
+
+
+public enum StormNetplayMode : int
+{
+    None = 0,
+    Local = 1,
+    LanHost = 2,
+    LanClient = 3,
+    InternetHost = 4,
+    InternetClient = 5,
+    LocalNetHost = 6,
+    LocalNetClient = 7,
+}
+
+public readonly record struct StormNetplayStatusInfo(
+    StormNetplayMode Mode,
+    bool Active,
+    bool Connected,
+    int PlayerSlot,
+    int PlayerCount,
+    int PingMs,
+    ulong TxPackets,
+    ulong RxPackets,
+    string RoomCode,
+    string StatusText);
+
+public readonly record struct StormNetplayLanRoomInfo(
+    string HostIp,
+    ushort Port,
+    string RoomName,
+    string Emulator,
+    string GameTitle,
+    int PlayerCount);
+
+[StructLayout(LayoutKind.Sequential)]
+public unsafe struct StormNetplayStatus
+{
+    public int mode;
+    public int active;
+    public int connected;
+    public int player_slot;
+    public int player_count;
+    public int ping_ms;
+    public ulong tx_packets;
+    public ulong rx_packets;
+    public fixed byte room_code[64];
+    public fixed byte status_text[64];
+
+    public readonly string GetRoomCode() { fixed (byte* p = room_code) return ReadFixedUtf8(p, 64); }
+    public readonly string GetStatusText() { fixed (byte* p = status_text) return ReadFixedUtf8(p, 64); }
+
+    internal static string ReadFixedUtf8(byte* ptr, int maxLen)
+    {
+        int len = 0;
+        while (len < maxLen && ptr[len] != 0) len++;
+        return len == 0 ? string.Empty : Encoding.UTF8.GetString(ptr, len);
+    }
+}
+
+[StructLayout(LayoutKind.Sequential)]
+public unsafe struct StormNetplayLanRoom
+{
+    public fixed byte host_ip[64];
+    public ushort port;
+    public fixed byte room_name[64];
+    public fixed byte emulator[32];
+    public fixed byte game_title[128];
+    public int player_count;
+
+    public readonly string GetHostIp() { fixed (byte* p = host_ip) return StormNetplayStatus.ReadFixedUtf8(p, 64); }
+    public readonly string GetRoomName() { fixed (byte* p = room_name) return StormNetplayStatus.ReadFixedUtf8(p, 64); }
+    public readonly string GetEmulator() { fixed (byte* p = emulator) return StormNetplayStatus.ReadFixedUtf8(p, 32); }
+    public readonly string GetGameTitle() { fixed (byte* p = game_title) return StormNetplayStatus.ReadFixedUtf8(p, 128); }
+}
+
+[UnmanagedFunctionPointer(CallingConvention.Cdecl)]
+public unsafe delegate int StormNetplayRelaySendCallback(
+    nint roomCodeUtf8,
+    uint frame,
+    ushort channel,
+    byte playerSlot,
+    byte flags,
+    byte* payload,
+    ushort payloadLen,
+    nint userData);
 
 public static unsafe class NativeCoreBindings
 {
@@ -612,5 +722,229 @@ public static unsafe class NativeCoreBindings
             postBody = StormSnesRomInfo.ReadFixedUtf8(pp, pBuf.Length);
             return !string.IsNullOrWhiteSpace(url);
         }
+    }
+
+    // Step 1.3 Part B: Unified Netplay (Local / LAN / Internet / Local-over-Internet)
+    [DllImport(DllName, CallingConvention = CallingConvention.Cdecl)]
+    public static extern int storm_snes_netplay_start_local(
+        nint ctx,
+        [MarshalAs(UnmanagedType.LPUTF8Str)] string game_title);
+
+    [DllImport(DllName, CallingConvention = CallingConvention.Cdecl)]
+    public static extern int storm_snes_netplay_start_lan_host(
+        nint ctx,
+        [MarshalAs(UnmanagedType.LPUTF8Str)] string game_title,
+        [MarshalAs(UnmanagedType.LPUTF8Str)] string room_name,
+        ushort tcp_port);
+
+    [DllImport(DllName, CallingConvention = CallingConvention.Cdecl)]
+    public static extern int storm_snes_netplay_start_lan_client(
+        nint ctx,
+        [MarshalAs(UnmanagedType.LPUTF8Str)] string host_ip,
+        ushort tcp_port);
+
+    [DllImport(DllName, CallingConvention = CallingConvention.Cdecl)]
+    public static extern int storm_snes_netplay_start_internet(
+        nint ctx,
+        int mode,
+        [MarshalAs(UnmanagedType.LPUTF8Str)] string room_code,
+        int player_slot,
+        [MarshalAs(UnmanagedType.LPUTF8Str)] string game_title,
+        nint relay_cb,
+        nint user_data);
+
+    [DllImport(DllName, CallingConvention = CallingConvention.Cdecl)]
+    public static extern unsafe int storm_snes_netplay_discover_lan(
+        StormNetplayLanRoom* out_rooms,
+        int max_rooms,
+        int timeout_ms);
+
+    [DllImport(DllName, CallingConvention = CallingConvention.Cdecl)]
+    public static extern unsafe int storm_snes_netplay_push_relay_packet(
+        nint ctx,
+        uint frame,
+        ushort channel,
+        byte player_slot,
+        byte flags,
+        byte* payload,
+        ushort payload_len);
+
+    [DllImport(DllName, CallingConvention = CallingConvention.Cdecl)]
+    public static extern unsafe int storm_snes_netplay_get_status(
+        nint ctx,
+        StormNetplayStatus* out_status);
+
+    [DllImport(DllName, CallingConvention = CallingConvention.Cdecl)]
+    public static extern void storm_snes_netplay_stop(nint ctx);
+
+    [DllImport(DllName, CallingConvention = CallingConvention.Cdecl)]
+    public static extern int storm_snes_netplay_send_input(
+        nint ctx,
+        uint frame,
+        byte player_slot,
+        uint pad_mask);
+
+    [DllImport(DllName, CallingConvention = CallingConvention.Cdecl)]
+    public static extern unsafe int storm_snes_netplay_poll_input(
+        nint ctx,
+        uint* out_frame,
+        byte* out_player_slot,
+        uint* out_pad_mask);
+
+    [DllImport(DllName, CallingConvention = CallingConvention.Cdecl)]
+    public static extern int storm_snes_netplay_set_relay_info(
+        nint ctx,
+        int player_count,
+        int ping_ms);
+
+    private static StormNetplayRelaySendCallback? _activeRelayCallback;
+
+    public static int NetplayStartLocal(nint ctx, string gameTitle)
+    {
+        if (ctx == nint.Zero || !IsAvailable) return -1;
+        try { return storm_snes_netplay_start_local(ctx, gameTitle ?? string.Empty); }
+        catch (DllNotFoundException) { return -1; }
+        catch (EntryPointNotFoundException) { return -1; }
+    }
+
+    public static int NetplayStartLanHost(nint ctx, string gameTitle, string roomName, ushort tcpPort)
+    {
+        if (ctx == nint.Zero || !IsAvailable) return -1;
+        try { return storm_snes_netplay_start_lan_host(ctx, gameTitle ?? string.Empty, roomName ?? "STORM-LAN", tcpPort); }
+        catch (DllNotFoundException) { return -1; }
+        catch (EntryPointNotFoundException) { return -1; }
+    }
+
+    public static int NetplayStartLanClient(nint ctx, string hostIp, ushort tcpPort)
+    {
+        if (ctx == nint.Zero || !IsAvailable) return -1;
+        try { return storm_snes_netplay_start_lan_client(ctx, hostIp ?? string.Empty, tcpPort); }
+        catch (DllNotFoundException) { return -1; }
+        catch (EntryPointNotFoundException) { return -1; }
+    }
+
+    public static int NetplayStartInternet(nint ctx, StormNetplayMode mode, string roomCode, int playerSlot, string gameTitle, StormNetplayRelaySendCallback? relayCb = null)
+    {
+        if (ctx == nint.Zero || !IsAvailable) return -1;
+        try
+        {
+            _activeRelayCallback = relayCb;
+            nint cbPtr = relayCb != null ? Marshal.GetFunctionPointerForDelegate(relayCb) : nint.Zero;
+            return storm_snes_netplay_start_internet(ctx, (int)mode, roomCode ?? string.Empty, playerSlot, gameTitle ?? string.Empty, cbPtr, nint.Zero);
+        }
+        catch (DllNotFoundException) { return -1; }
+        catch (EntryPointNotFoundException) { return -1; }
+    }
+
+    public static unsafe List<StormNetplayLanRoomInfo> NetplayDiscoverLan(int timeoutMs = 900)
+    {
+        if (!IsAvailable) return [];
+        try
+        {
+            const int maxRooms = 16;
+            var rooms = new StormNetplayLanRoom[maxRooms];
+            int count;
+            fixed (StormNetplayLanRoom* ptr = rooms)
+            {
+                count = storm_snes_netplay_discover_lan(ptr, maxRooms, timeoutMs);
+            }
+            var list = new List<StormNetplayLanRoomInfo>();
+            for (int i = 0; i < count && i < maxRooms; i++)
+            {
+                list.Add(new StormNetplayLanRoomInfo(
+                    rooms[i].GetHostIp(),
+                    rooms[i].port,
+                    rooms[i].GetRoomName(),
+                    rooms[i].GetEmulator(),
+                    rooms[i].GetGameTitle(),
+                    rooms[i].player_count));
+            }
+            return list;
+        }
+        catch (DllNotFoundException) { return []; }
+        catch (EntryPointNotFoundException) { return []; }
+    }
+
+    public static unsafe int NetplayPushRelayPacket(nint ctx, uint frame, ushort channel, byte playerSlot, byte flags, byte[]? payload)
+    {
+        if (ctx == nint.Zero || !IsAvailable) return -1;
+        try
+        {
+            if (payload == null || payload.Length == 0)
+            {
+                return storm_snes_netplay_push_relay_packet(ctx, frame, channel, playerSlot, flags, null, 0);
+            }
+            fixed (byte* p = payload)
+            {
+                return storm_snes_netplay_push_relay_packet(ctx, frame, channel, playerSlot, flags, p, (ushort)Math.Min(payload.Length, ushort.MaxValue));
+            }
+        }
+        catch (DllNotFoundException) { return -1; }
+        catch (EntryPointNotFoundException) { return -1; }
+    }
+
+    public static unsafe bool NetplayGetStatus(nint ctx, out StormNetplayStatusInfo status)
+    {
+        status = new StormNetplayStatusInfo(StormNetplayMode.None, false, false, 0, 1, 0, 0, 0, string.Empty, string.Empty);
+        if (ctx == nint.Zero || !IsAvailable) return false;
+        try
+        {
+            StormNetplayStatus raw = default;
+            if (storm_snes_netplay_get_status(ctx, &raw) != 0) return false;
+            status = new StormNetplayStatusInfo(
+                (StormNetplayMode)raw.mode,
+                raw.active != 0,
+                raw.connected != 0,
+                raw.player_slot,
+                raw.player_count,
+                raw.ping_ms,
+                raw.tx_packets,
+                raw.rx_packets,
+                raw.GetRoomCode(),
+                raw.GetStatusText());
+            return true;
+        }
+        catch (DllNotFoundException) { return false; }
+        catch (EntryPointNotFoundException) { return false; }
+    }
+
+    public static void NetplayStop(nint ctx)
+    {
+        _activeRelayCallback = null;
+        if (ctx == nint.Zero || !IsAvailable) return;
+        try { storm_snes_netplay_stop(ctx); }
+        catch (DllNotFoundException) { }
+        catch (EntryPointNotFoundException) { }
+    }
+
+    public static int NetplaySendInput(nint ctx, uint frame, byte playerSlot, uint padMask)
+    {
+        if (ctx == nint.Zero || !IsAvailable) return -1;
+        try { return storm_snes_netplay_send_input(ctx, frame, playerSlot, padMask); }
+        catch (DllNotFoundException) { return -1; }
+        catch (EntryPointNotFoundException) { return -1; }
+    }
+
+    public static unsafe bool NetplayPollInput(nint ctx, out uint frame, out byte playerSlot, out uint padMask)
+    {
+        frame = 0; playerSlot = 0; padMask = 0;
+        if (ctx == nint.Zero || !IsAvailable) return false;
+        try
+        {
+            uint f = 0; byte slot = 0; uint mask = 0;
+            int rc = storm_snes_netplay_poll_input(ctx, &f, &slot, &mask);
+            frame = f; playerSlot = slot; padMask = mask;
+            return rc > 0;
+        }
+        catch (DllNotFoundException) { return false; }
+        catch (EntryPointNotFoundException) { return false; }
+    }
+
+    public static int NetplaySetRelayInfo(nint ctx, int playerCount, int pingMs)
+    {
+        if (ctx == nint.Zero || !IsAvailable) return -1;
+        try { return storm_snes_netplay_set_relay_info(ctx, playerCount, pingMs); }
+        catch (DllNotFoundException) { return -1; }
+        catch (EntryPointNotFoundException) { return -1; }
     }
 }

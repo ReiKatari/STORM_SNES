@@ -227,7 +227,7 @@ fun RaTrophyBadge(
             )
             Spacer(Modifier.width(2.dp))
             Text(
-                text = "RA",
+                text = "RetroAchievements",
                 color = WatermelonColors.gold,
                 fontSize = fontSize,
                 fontWeight = FontWeight.ExtraBold,

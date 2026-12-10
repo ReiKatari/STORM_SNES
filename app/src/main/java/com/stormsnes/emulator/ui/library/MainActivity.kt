@@ -239,21 +239,16 @@ class MainActivity : AppCompatActivity() {
                     val useHeader = coreCfg.romDisplayNameMode == 1
                     romsState.value
                         .filter { rom ->
-                            val matchesFilter = when (filterState.value) {
+                            val matchesFilter = when (val activeFilter = filterState.value) {
                                 RomFilter.ALL -> true
                                 RomFilter.FAVORITES -> rom.isFavorite
                                 RomFilter.RECENTLY_PLAYED -> rom.lastPlayedEpochMs > 0L
                                 RomFilter.UNPLAYED -> rom.lastPlayedEpochMs == 0L && rom.totalPlaySeconds == 0L
                                 RomFilter.HAS_SAVES -> rom.uriString in romsWithSavesState.value
-                                RomFilter.SNES -> rom.platform == NativeCore.PLATFORM_SNES
-                                RomFilter.SFC -> rom.platform == NativeCore.PLATFORM_SFC
-                                RomFilter.SATELLAVIEW -> rom.platform == NativeCore.PLATFORM_SATELLAVIEW
-                                RomFilter.SUFAMI_TURBO -> rom.platform == NativeCore.PLATFORM_SUFAMI_TURBO
-                                RomFilter.NSS -> rom.platform == NativeCore.PLATFORM_NSS
-                                RomFilter.MSU1 -> rom.platform == NativeCore.PLATFORM_MSU1
                                 RomFilter.RUS_TRANSLATIONS -> SgwVersionMatcher.hasTranslationMarker(rom.fileName) ||
                                     installedMetaByUriState.value[rom.uriString]?.isRussian == true
                                 RomFilter.RETRO_ACHIEVEMENTS -> rom.md5.lowercase() in confirmedRaHashesState.value
+                                else -> activeFilter.matchesPlatform(rom.platform)
                             }
                             val matchesMod = RomModTagExtractor.matchesModFilter(rom, modFilterState.value)
                             val matchesQuery = q.isEmpty() ||
@@ -569,6 +564,8 @@ class MainActivity : AppCompatActivity() {
         if (GbcaPrefs.consumeRomFoldersDirty()) {
             if (!RomRepository.hasAnyScanSource(this)) {
                 GbcaPrefs.saveCachedRoms(emptyList())
+                GbcaPrefs.saveSgwInstalledMetaMap(emptyMap())
+                installedMetaByUriState.value = emptyMap()
                 romsState.value = emptyList()
                 sgwUpdateCheckJob?.cancel()
                 sgwUpdateCheckJob = lifecycleScope.launch { SgwCatalogRepository.recomputeUpdates(emptyList()) }
@@ -576,22 +573,26 @@ class MainActivity : AppCompatActivity() {
                 rescanLibrary()
             }
         } else {
-            val cached = GbcaPrefs.getCachedRoms()
-            romsState.value = cached
-            val cfg = GbcaPrefs.coreConfigState.value
-            preloadCovers(cached, cfg.showLibretroCovers, cfg.showRaCovers)
-            if (cfg.autoCheckGameUpdates && cached.isNotEmpty()) {
-                sgwUpdateCheckJob?.cancel()
-                sgwUpdateCheckJob = lifecycleScope.launch {
+            val cachedInitial = GbcaPrefs.getCachedRoms()
+            romsState.value = cachedInitial
+            sgwUpdateCheckJob?.cancel()
+            sgwUpdateCheckJob = lifecycleScope.launch {
+                val cached = withContext(Dispatchers.IO) {
+                    GbcaPrefs.pruneMissingCachedRoms(this@MainActivity)
+                }
+                romsState.value = cached
+                installedMetaByUriState.value = GbcaPrefs.getSgwInstalledMeta()
+                val cfg = GbcaPrefs.coreConfigState.value
+                preloadCovers(cached, cfg.showLibretroCovers, cfg.showRaCovers)
+                if (cfg.autoCheckGameUpdates && cached.isNotEmpty()) {
                     if (SgwCatalogRepository.snapshot.value.fetchedAtEpochMs == 0L) {
                         SgwCatalogRepository.refreshCatalog(cached, forceRefresh = false)
                     } else {
                         SgwCatalogRepository.recomputeUpdates(cached)
                     }
+                } else if (cfg.autoCheckGameUpdates) {
+                    SgwCatalogRepository.recomputeUpdates(emptyList())
                 }
-            } else if (cfg.autoCheckGameUpdates) {
-                sgwUpdateCheckJob?.cancel()
-                sgwUpdateCheckJob = lifecycleScope.launch { SgwCatalogRepository.recomputeUpdates(emptyList()) }
             }
         }
     }
@@ -646,6 +647,8 @@ class MainActivity : AppCompatActivity() {
     private fun rescanLibrary(forceRescan: Boolean = false) {
         if (!RomRepository.hasAnyScanSource(this)) {
             GbcaPrefs.saveCachedRoms(emptyList())
+            GbcaPrefs.saveSgwInstalledMetaMap(emptyMap())
+            installedMetaByUriState.value = emptyMap()
             romsState.value = emptyList()
             sgwUpdateCheckJob?.cancel()
             sgwUpdateCheckJob = lifecycleScope.launch { SgwCatalogRepository.recomputeUpdates(emptyList()) }
@@ -655,6 +658,10 @@ class MainActivity : AppCompatActivity() {
         lifecycleScope.launch {
             isScanningState.value = true
             val scanned = RomRepository.scanFolders(this@MainActivity, forceRescan = forceRescan)
+            withContext(Dispatchers.IO) {
+                GbcaPrefs.pruneMissingCachedRoms(this@MainActivity)
+            }
+            installedMetaByUriState.value = GbcaPrefs.getSgwInstalledMeta()
             romsState.value = scanned
             isScanningState.value = false
             checkSgwGameUpdates(scanned)
@@ -662,12 +669,16 @@ class MainActivity : AppCompatActivity() {
     }
 
     private fun checkSgwGameUpdates(roms: List<RomEntry>) {
-        if (!GbcaPrefs.coreConfigState.value.autoCheckGameUpdates || roms.isEmpty()) {
+        if (!GbcaPrefs.coreConfigState.value.autoCheckGameUpdates) {
             return
         }
         sgwUpdateCheckJob?.cancel()
         sgwUpdateCheckJob = lifecycleScope.launch {
-            SgwCatalogRepository.refreshCatalog(roms, forceRefresh = false)
+            if (roms.isEmpty()) {
+                SgwCatalogRepository.recomputeUpdates(emptyList())
+            } else {
+                SgwCatalogRepository.refreshCatalog(roms, forceRefresh = false)
+            }
         }
     }
 

@@ -112,6 +112,7 @@ public sealed class StormSnesUiState
                 {
                     SelectRom(Library.AllRoms[0]);
                 }
+                RecomputeLibraryUpdates();
                 StateChanged?.Invoke();
             }
             if (Avalonia.Threading.Dispatcher.UIThread.CheckAccess())

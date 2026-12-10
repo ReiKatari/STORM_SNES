@@ -1,6 +1,10 @@
 package com.stormsnes.emulator.ui.sgw
 
 import android.app.Application
+import kotlinx.coroutines.withContext
+import kotlinx.coroutines.flow.distinctUntilChanged
+import kotlinx.coroutines.flow.combine
+import android.content.Context
 import android.os.SystemClock
 import androidx.lifecycle.AndroidViewModel
 import androidx.lifecycle.viewModelScope
@@ -79,6 +83,18 @@ class StormGamesWorldViewModel(application: Application) : AndroidViewModel(appl
     private val cancelRequested = AtomicBoolean(false)
 
     init {
+        viewModelScope.launch {
+            combine(
+                GbcaPrefs.cachedRomsFlow,
+                GbcaPrefs.sgwInstalledMetaFlow,
+            ) { roms, meta -> roms to meta }
+                .distinctUntilChanged()
+                .collect { (roms, meta) ->
+                    _installedRoms.value = roms
+                    _installedMetaByUri.value = meta
+                    SgwCatalogRepository.recomputeUpdates(roms)
+                }
+        }
         refreshCatalog(force = false)
     }
 
@@ -133,9 +149,30 @@ class StormGamesWorldViewModel(application: Application) : AndroidViewModel(appl
         }
     }
 
+    fun onResume() {
+        viewModelScope.launch {
+            syncLocalLibraryFromDisk(getApplication())
+            if (!isLoading.value) {
+                refreshCatalog(force = false)
+            }
+        }
+    }
+
+    suspend fun syncLocalLibraryFromDisk(context: Context = getApplication()): List<RomEntry> {
+        val existing = withContext(Dispatchers.IO) {
+            GbcaPrefs.pruneMissingCachedRoms(context)
+        }
+        _installedRoms.value = existing
+        _installedMetaByUri.value = GbcaPrefs.getSgwInstalledMeta()
+        SgwCatalogRepository.recomputeUpdates(existing)
+        return existing
+    }
+
     fun refreshCatalog(force: Boolean = true) {
         viewModelScope.launch {
-            val localRoms = GbcaPrefs.getCachedRoms()
+            val localRoms = withContext(Dispatchers.IO) {
+                GbcaPrefs.pruneMissingCachedRoms(getApplication())
+            }
             _installedRoms.value = localRoms
             _installedMetaByUri.value = GbcaPrefs.getSgwInstalledMeta()
             SgwCatalogRepository.refreshCatalog(localRoms, forceRefresh = force)
@@ -197,10 +234,7 @@ class StormGamesWorldViewModel(application: Application) : AndroidViewModel(appl
                     _downloadProgress.value = null
                     _lastReplaceResult.value = result
                     if (result.success) {
-                        val localRoms = GbcaPrefs.getCachedRoms()
-                        _installedRoms.value = localRoms
-                        _installedMetaByUri.value = GbcaPrefs.getSgwInstalledMeta()
-                        SgwCatalogRepository.recomputeUpdates(localRoms)
+                        syncLocalLibraryFromDisk(app)
                     }
                 } finally {
                     _downloadProgress.value = null
@@ -248,10 +282,7 @@ class StormGamesWorldViewModel(application: Application) : AndroidViewModel(appl
                     _downloadProgress.value = null
                     _lastReplaceResult.value = result
                     if (result.success) {
-                        val localRoms = GbcaPrefs.getCachedRoms()
-                        _installedRoms.value = localRoms
-                        _installedMetaByUri.value = GbcaPrefs.getSgwInstalledMeta()
-                        SgwCatalogRepository.recomputeUpdates(localRoms)
+                        syncLocalLibraryFromDisk(app)
                     }
                 } finally {
                     _downloadProgress.value = null

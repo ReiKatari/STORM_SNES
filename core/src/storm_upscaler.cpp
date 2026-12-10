@@ -3,6 +3,14 @@
 #include <cstdint>
 #include <cstring>
 
+#if defined(__AVX2__)
+#include <immintrin.h>
+#elif defined(__ARM_NEON) || defined(__aarch64__)
+#include <arm_neon.h>
+#elif defined(_M_X64) || defined(__x86_64__) || defined(__SSE2__)
+#include <emmintrin.h>
+#endif
+
 namespace storm {
 
 namespace {
@@ -51,14 +59,59 @@ inline uint32_t sample_clamped(const uint32_t* src, int w, int h, int x, int y) 
     return src[y * w + x];
 }
 
-void upscale_nearest(const uint32_t* src, int sw, int sh, int scale, uint32_t* dst, int dst_stride_px) {
+void upscale_nearest_scalar(const uint32_t* src, int sw, int sh, int scale, uint32_t* dst, int dst_stride_px) {
+    const int dw = sw * scale;
+    const size_t row_bytes = static_cast<size_t>(dw) * sizeof(uint32_t);
+    for (int y = 0; y < sh; ++y) {
+        const uint32_t* srow = src + y * sw;
+        uint32_t* drow0 = dst + (y * scale) * dst_stride_px;
+        for (int x = 0; x < sw; ++x) {
+            const uint32_t c = srow[x];
+            uint32_t* block = drow0 + x * scale;
+            for (int sx = 0; sx < scale; ++sx) {
+                block[sx] = c;
+            }
+        }
+        for (int sy = 1; sy < scale; ++sy) {
+            std::memcpy(drow0 + static_cast<size_t>(sy) * dst_stride_px, drow0, row_bytes);
+        }
+    }
+}
+
+void upscale_nearest(const uint32_t* src, int sw, int sh, int scale, uint32_t* dst, int dst_stride_px, bool use_simd = true) {
+    if (!use_simd) {
+        upscale_nearest_scalar(src, sw, sh, scale, dst, dst_stride_px);
+        return;
+    }
     const int dw = sw * scale;
     const size_t row_bytes = static_cast<size_t>(dw) * sizeof(uint32_t);
     for (int y = 0; y < sh; ++y) {
         const uint32_t* srow = src + y * sw;
         uint32_t* drow0 = dst + (y * scale) * dst_stride_px;
         if (scale == 2) {
-            for (int x = 0; x < sw; ++x) {
+            int x = 0;
+#if defined(__AVX2__)
+            for (; x + 8 <= sw; x += 8) {
+                const __m256i v = _mm256_loadu_si256(reinterpret_cast<const __m256i*>(srow + x));
+                const __m256i p = _mm256_permute4x64_epi64(v, 0xD8);
+                _mm256_storeu_si256(reinterpret_cast<__m256i*>(drow0 + x * 2 + 0), _mm256_unpacklo_epi32(p, p));
+                _mm256_storeu_si256(reinterpret_cast<__m256i*>(drow0 + x * 2 + 8), _mm256_unpackhi_epi32(p, p));
+            }
+#elif defined(__ARM_NEON) || defined(__aarch64__)
+            for (; x + 4 <= sw; x += 4) {
+                const uint32x4_t v = vld1q_u32(srow + x);
+                const uint32x4x2_t z = vzipq_u32(v, v);
+                vst1q_u32(drow0 + x * 2 + 0, z.val[0]);
+                vst1q_u32(drow0 + x * 2 + 4, z.val[1]);
+            }
+#elif defined(_M_X64) || defined(__x86_64__) || defined(__SSE2__)
+            for (; x + 4 <= sw; x += 4) {
+                const __m128i v = _mm_loadu_si128(reinterpret_cast<const __m128i*>(srow + x));
+                _mm_storeu_si128(reinterpret_cast<__m128i*>(drow0 + x * 2 + 0), _mm_unpacklo_epi32(v, v));
+                _mm_storeu_si128(reinterpret_cast<__m128i*>(drow0 + x * 2 + 4), _mm_unpackhi_epi32(v, v));
+            }
+#endif
+            for (; x < sw; ++x) {
                 const uint32_t c = srow[x];
                 drow0[x * 2 + 0] = c;
                 drow0[x * 2 + 1] = c;
@@ -74,7 +127,24 @@ void upscale_nearest(const uint32_t* src, int sw, int sh, int scale, uint32_t* d
             std::memcpy(drow0 + dst_stride_px, drow0, row_bytes);
             std::memcpy(drow0 + dst_stride_px * 2, drow0, row_bytes);
         } else if (scale == 4) {
-            for (int x = 0; x < sw; ++x) {
+            int x = 0;
+#if defined(__AVX2__)
+            for (; x + 2 <= sw; x += 2) {
+                const __m256i a = _mm256_set1_epi32(static_cast<int>(srow[x]));
+                const __m256i b = _mm256_set1_epi32(static_cast<int>(srow[x + 1]));
+                const __m256i pair = _mm256_permute2x128_si256(a, b, 0x20);
+                _mm256_storeu_si256(reinterpret_cast<__m256i*>(drow0 + x * 4), pair);
+            }
+#elif defined(__ARM_NEON) || defined(__aarch64__)
+            for (; x < sw; ++x) {
+                vst1q_u32(drow0 + x * 4, vdupq_n_u32(srow[x]));
+            }
+#elif defined(_M_X64) || defined(__x86_64__) || defined(__SSE2__)
+            for (; x < sw; ++x) {
+                _mm_storeu_si128(reinterpret_cast<__m128i*>(drow0 + x * 4), _mm_set1_epi32(static_cast<int>(srow[x])));
+            }
+#endif
+            for (; x < sw; ++x) {
                 const uint32_t c = srow[x];
                 drow0[x * 4 + 0] = c;
                 drow0[x * 4 + 1] = c;
@@ -338,7 +408,7 @@ void upscale_rgba_frame_to(const uint32_t* src, int sw, int sh,
             return;
         }
         if (mode == STORM_UPSCALE_NONE) {
-            upscale_nearest(src, sw, sh, scale, dst, dst_stride_px);
+            upscale_nearest(src, sw, sh, scale, dst, dst_stride_px, use_simd);
             return;
         }
         if (mode == STORM_UPSCALE_LCD_HD) {

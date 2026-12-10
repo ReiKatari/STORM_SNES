@@ -66,6 +66,7 @@ public class NetplayView : ScrollViewer
         Padding = new Thickness(0, 0, 14, 0);
 
         var rootStack = new StackPanel { Spacing = 14 };
+        rootStack.Children.Add(new UnifiedNetplay4ModeCard());
 
         // Card 1: Link Status, Configuration Inputs & Actions
         var card = new AuroraGlassCard { Padding = new Thickness(18), SpotlightEnabled = true };

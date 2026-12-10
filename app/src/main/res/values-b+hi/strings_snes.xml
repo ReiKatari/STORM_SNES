@@ -21,12 +21,12 @@
     <string name="btn_style_sfc_rainbow">SFC क्लासिक रेनबो</string>
     <string name="btn_style_snes_na_purple">SNES NA Purple</string>
     <string name="btn_style_sufami_cyan">Sufami बंदाई सियान</string>
-    <string name="ctrl_section_bsx">कंसोल Satellaview (BS-X)</string>
-    <string name="ctrl_section_msu1">कंसोल SNES MSU-1</string>
+    <string name="ctrl_section_bsx">कंसोल Nintendo Satellaview</string>
+    <string name="ctrl_section_msu1">कंसोल Super Nintendo Entertainment System (MSU-1)</string>
     <string name="ctrl_section_nss">कंसोल Nintendo Super System</string>
-    <string name="ctrl_section_sfc">कंसोल Super Famicom</string>
-    <string name="ctrl_section_snes">कंसोल SNES</string>
-    <string name="ctrl_section_sufami">कंसोल Sufami Turbo</string>
+    <string name="ctrl_section_sfc">कंसोल Nintendo Super Famicom</string>
+    <string name="ctrl_section_snes">कंसोल Super Nintendo Entertainment System</string>
+    <string name="ctrl_section_sufami">कंसोल Bandai Sufami Turbo</string>
     <string name="filter_crt_mask">CRT अपर्चर मास्क</string>
     <string name="filter_crt_mask_desc">16-बिट टेलीविजन फॉस्फर मास्क</string>
     <string name="input_group_nss_arcade">Nintendo Super System आर्केड (COIN, 1P, INST)</string>
@@ -42,7 +42,7 @@
     <string name="mp_snes_ports_title">SNES कंट्रोलर पोर्ट</string>
     <string name="ram_region_apu">APU RAM (64 KB)</string>
     <string name="sgw_tab_bsx">Nintendo Satellaview</string>
-    <string name="sgw_tab_msu1">SNES MSU-1</string>
+    <string name="sgw_tab_msu1">Super Nintendo Entertainment System (MSU-1)</string>
     <string name="sgw_tab_nss">Nintendo Super System</string>
     <string name="sgw_tab_sfc">Nintendo Super Famicom</string>
     <string name="sgw_tab_snes">Super Nintendo Entertainment System</string>

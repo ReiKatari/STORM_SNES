@@ -278,11 +278,11 @@ public static class GbcaConsoleSkinRenderer
 
         double padX = !none
             ? Math.Clamp(width * 0.08, 28, 120)
-            : (hasBezel ? Math.Clamp(width * 0.14, 72, 220) : Math.Clamp(width * 0.06, 28, 110));
+            : (hasBezel ? Math.Clamp(width * 0.14, 72, 220) : 0);
         double padTop = !none
             ? Math.Clamp(height * 0.055, 22, 54)
-            : (hasBezel && width <= height ? Math.Clamp(height * 0.085, 36, 72) : 14);
-        double padBottom = none ? (overlay.ShowControlsDeck ? deckReserve : (hasBezel ? Math.Clamp(height * 0.04, 14, 36) : 12)) : Math.Max(deckReserve, 46);
+            : (hasBezel && width <= height ? Math.Clamp(height * 0.085, 36, 72) : 0);
+        double padBottom = none ? (overlay.ShowControlsDeck ? deckReserve : (hasBezel ? Math.Clamp(height * 0.04, 14, 36) : 0)) : Math.Max(deckReserve, 46);
 
         double availW = Math.Max(80, width - padX * 2);
         double availH = Math.Max(64, height - padTop - padBottom);

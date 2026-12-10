@@ -3,13 +3,20 @@ package com.stormsnes.emulator.model
 import kotlinx.serialization.Serializable
 import ru.stormgames.snes.NativeCore
 
-enum class ConsoleSystem(val label: String, val fullName: String) {
-    SNES("SNES", "Super Nintendo Entertainment System"),
-    SFC("Super Famicom", "Nintendo Super Famicom"),
-    SATELLAVIEW("Satellaview", "Nintendo Satellaview"),
-    SUFAMI_TURBO("Sufami Turbo", "Bandai Sufami Turbo"),
-    NSS("NSS", "Nintendo Super System"),
-    MSU1("MSU-1", "SNES MSU-1 / Enhanced");
+enum class ConsoleSystem(
+    val label: String,
+    val fullName: String,
+    val linkedGroup: String,
+) {
+    SNES("Super Nintendo Entertainment System", "Super Nintendo Entertainment System", "snes_family"),
+    SFC("Nintendo Super Famicom", "Nintendo Super Famicom", "snes_family"),
+    SATELLAVIEW("Nintendo Satellaview", "Nintendo Satellaview", "satellaview"),
+    SUFAMI_TURBO("Bandai Sufami Turbo", "Bandai Sufami Turbo", "sufami_turbo"),
+    NSS("Nintendo Super System", "Nintendo Super System", "nss"),
+    MSU1("Super Nintendo Entertainment System (MSU-1)", "Super Nintendo Entertainment System (MSU-1)", "snes_family");
+
+    fun matchesLinkedGroup(other: ConsoleSystem): Boolean =
+        this == other || linkedGroup == other.linkedGroup
 
     companion object {
         fun fromPlatform(platform: Int): ConsoleSystem = when (platform) {
@@ -36,7 +43,26 @@ enum class RomFilter {
     NSS,
     MSU1,
     RUS_TRANSLATIONS,
-    RETRO_ACHIEVEMENTS,
+    RETRO_ACHIEVEMENTS;
+
+    val targetSystem: ConsoleSystem?
+        get() = when (this) {
+            SNES -> ConsoleSystem.SNES
+            SFC -> ConsoleSystem.SFC
+            SATELLAVIEW -> ConsoleSystem.SATELLAVIEW
+            SUFAMI_TURBO -> ConsoleSystem.SUFAMI_TURBO
+            NSS -> ConsoleSystem.NSS
+            MSU1 -> ConsoleSystem.MSU1
+            else -> null
+        }
+
+    val linkedGroup: String?
+        get() = targetSystem?.linkedGroup
+
+    fun matchesPlatform(platform: Int): Boolean {
+        val group = linkedGroup ?: return true
+        return ConsoleSystem.fromPlatform(platform).linkedGroup == group
+    }
 }
 
 enum class RomSortMode {
@@ -196,7 +222,7 @@ data class SystemOverlayProfile(
     val layoutPreset: String = OverlayLayoutPreset.CLASSIC_HANDHELD.key,
     val buttonStyle: String = "storm_neon",
     val uiThemeKey: String = "",
-    val shaderOverlay: Int = NativeCore.FILTER_CRT_MASK,
+    val shaderOverlay: Int = NativeCore.FILTER_NEAREST,
     val retroArchShaderPath: String = "",
     val bezelStyle: String = "none",
     val customBezelPath: String = "",
@@ -226,7 +252,7 @@ data class SystemOverlayProfile(
         useCustom = false, screenPreset = 0, hideSkinInFullscreen = true, centerX = 0.50f, centerY = 0.30f, widthFraction = 0.94f, heightFraction = 0.43f, aspectMode = 0, rotationDeg = 0,
     ),
     val landscapeScreen: ScreenRectConfig = ScreenRectConfig(
-        useCustom = false, screenPreset = 0, hideSkinInFullscreen = true, centerX = 0.50f, centerY = 0.50f, widthFraction = 0.62f, heightFraction = 0.86f, aspectMode = 0, rotationDeg = 0,
+        useCustom = false, screenPreset = 0, hideSkinInFullscreen = true, centerX = 0.50f, centerY = 0.50f, widthFraction = 1.0f, heightFraction = 1.0f, aspectMode = 0, rotationDeg = 0,
     ),
     val portraitControls: OrientationControlsLayout = OrientationControlsLayout.defaultPortrait(),
     val landscapeControls: OrientationControlsLayout = OrientationControlsLayout.defaultLandscape(),
@@ -264,14 +290,7 @@ data class RomEntry(
 ) {
     val consoleSystem: ConsoleSystem get() = ConsoleSystem.fromPlatform(platform)
 
-    val platformLabel: String get() = when (platform) {
-        NativeCore.PLATFORM_SFC -> "SFC"
-        NativeCore.PLATFORM_SATELLAVIEW -> "BS-X"
-        NativeCore.PLATFORM_SUFAMI_TURBO -> "SUFAMI"
-        NativeCore.PLATFORM_NSS -> "NSS"
-        NativeCore.PLATFORM_MSU1 -> "MSU-1"
-        else -> "SNES"
-    }
+    val platformLabel: String get() = ConsoleSystem.fromPlatform(platform).fullName
 
     val fileExtension: String get() {
         val ext = fileName.substringAfterLast('.', "").trim()
@@ -350,7 +369,7 @@ data class GbcaCoreConfig(
     val resolutionScale: Int = 1,
     val upscaleMode: Int = NativeCore.UPSCALE_NONE,
     val fsrSharpness: Int = 65,
-    val fsrQualityMode: Int = 0,
+    val fsrQualityMode: Int = 1,
     val frameGenerationEnabled: Boolean = false,
     val depth3dMode: Int = 0,
     val depth3dStrength: Int = 50,

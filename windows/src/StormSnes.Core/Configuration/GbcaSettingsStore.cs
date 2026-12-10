@@ -256,7 +256,7 @@ public sealed class GbcaAppSettings
     public StormColorCorrectionMode ColorCorrectionMode { get; set; } = StormColorCorrectionMode.Disabled;
     public StormVideoFilter VideoFilter { get; set; } = StormVideoFilter.CrtMask;
     public int FsrSharpness { get; set; } = 65;
-    public int FsrQualityMode { get; set; } = 0;
+    public int FsrQualityMode { get; set; } = 1;
     public bool FrameGeneration { get; set; } = false;
     public int Depth3dMode { get; set; } = 0;
     public int Depth3dStrength { get; set; } = 50;
@@ -293,7 +293,7 @@ public sealed class GbcaAppSettings
     {
         OverlayLayout = OverlayBezelStyle.ClassicBezel,
         ButtonStyle = OverlayButtonStyle.SnesNaPurple,
-        LcdFilter = StormVideoFilter.CrtMask,
+        LcdFilter = StormVideoFilter.Nearest,
         Opacity = 0.90f,
         Scale = 1.0f,
         ShowControlsDeck = true,
@@ -305,7 +305,7 @@ public sealed class GbcaAppSettings
     {
         OverlayLayout = OverlayBezelStyle.GlassDeck,
         ButtonStyle = OverlayButtonStyle.SfcRainbow,
-        LcdFilter = StormVideoFilter.CrtScanlines,
+        LcdFilter = StormVideoFilter.Nearest,
         Opacity = 0.90f,
         Scale = 1.0f,
         ShowControlsDeck = true,
@@ -317,7 +317,7 @@ public sealed class GbcaAppSettings
     {
         OverlayLayout = OverlayBezelStyle.StormNeonDeck,
         ButtonStyle = OverlayButtonStyle.BsxBroadcast,
-        LcdFilter = StormVideoFilter.CrtMask,
+        LcdFilter = StormVideoFilter.Nearest,
         Opacity = 0.90f,
         Scale = 1.0f,
         ShowControlsDeck = true,
@@ -329,7 +329,7 @@ public sealed class GbcaAppSettings
     {
         OverlayLayout = OverlayBezelStyle.RetroPlastic,
         ButtonStyle = OverlayButtonStyle.SufamiCyan,
-        LcdFilter = StormVideoFilter.CrtMask,
+        LcdFilter = StormVideoFilter.Nearest,
         Opacity = 0.90f,
         Scale = 1.0f,
         ShowControlsDeck = true,
@@ -341,7 +341,7 @@ public sealed class GbcaAppSettings
     {
         OverlayLayout = OverlayBezelStyle.ArcadeCabinet,
         ButtonStyle = OverlayButtonStyle.NssArcade,
-        LcdFilter = StormVideoFilter.CrtScanlines,
+        LcdFilter = StormVideoFilter.Nearest,
         Opacity = 0.90f,
         Scale = 1.0f,
         ShowControlsDeck = true,
@@ -353,7 +353,7 @@ public sealed class GbcaAppSettings
     {
         OverlayLayout = OverlayBezelStyle.StormNeonDeck,
         ButtonStyle = OverlayButtonStyle.Msu1Symphony,
-        LcdFilter = StormVideoFilter.SharpBilinear,
+        LcdFilter = StormVideoFilter.Nearest,
         Opacity = 0.90f,
         Scale = 1.0f,
         ShowControlsDeck = true,
@@ -464,15 +464,7 @@ public sealed class GbcaRomRecord
     public string Crc32Hex => $"{Crc32:X8}";
 
     [JsonIgnore]
-    public string PlatformShortName => Platform switch
-    {
-        StormPlatform.Sfc => "SFC",
-        StormPlatform.Satellaview => "BS-X",
-        StormPlatform.SufamiTurbo => "SUFAMI",
-        StormPlatform.Nss => "NSS",
-        StormPlatform.Msu1 => "MSU-1",
-        _ => "SNES",
-    };
+    public string PlatformShortName => Platform.GetDisplayName();
 
     [JsonIgnore]
     public string RegionBadgeCode => (Region ?? string.Empty).Trim().ToUpperInvariant() switch

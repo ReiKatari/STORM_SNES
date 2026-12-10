@@ -1157,13 +1157,15 @@ private fun SettingsScreen(
                     )
 
                     val fsrQualities = listOf(
-                        NativeCore.FSR_QUALITY_ULTRA to R.string.vid_fsr_q_ultra,
+                        NativeCore.FSR_QUALITY_NATIVE to R.string.vid_fsr_q_native,
+                        NativeCore.FSR_QUALITY_SUPER_QUALITY to R.string.vid_fsr_q_super,
                         NativeCore.FSR_QUALITY_QUALITY to R.string.vid_fsr_q_quality,
                         NativeCore.FSR_QUALITY_BALANCED to R.string.vid_fsr_q_balanced,
                         NativeCore.FSR_QUALITY_PERFORMANCE to R.string.vid_fsr_q_performance,
+                        NativeCore.FSR_QUALITY_ULTRA_PERFORMANCE to R.string.vid_fsr_q_ultra_perf,
                     )
                     val activeFsrQualityLabel = stringResource(
-                        fsrQualities.getOrElse(cfg.fsrQualityMode.coerceIn(0, 3)) { fsrQualities.first() }.second,
+                        fsrQualities.getOrElse(cfg.fsrQualityMode.coerceIn(0, 5)) { fsrQualities.first() }.second,
                     )
                     StormDsPreferenceCard(
                         title = stringResource(R.string.vid_fsr_quality),
@@ -1216,9 +1218,11 @@ private fun SettingsScreen(
                         R.string.vid_depth3d_mode_sbs,
                     )
                     StormDsPreferenceCategory(stringResource(R.string.vid_depth3d_section))
+                    val depthLocked = cfg.consoleSkinEnabled || cfg.aspectMode == 2 || interlock.isMaxPerformance
                     StormDsPreferenceCard(
                         title = stringResource(R.string.vid_depth3d_mode_title),
-                        summary = stringResource(depthModeResList[cfg.depth3dMode.coerceIn(0, 3)]),
+                        summary = if (depthLocked) stringResource(R.string.video_interlock_locked_by_skin) else stringResource(depthModeResList[cfg.depth3dMode.coerceIn(0, 3)]),
+                        enabled = !depthLocked,
                         onClick = { activeChoiceDialog = SettingsChoiceKind.DEPTH3D_MODE },
                     )
                     if (cfg.depth3dMode != 0) {
@@ -1365,11 +1369,38 @@ private fun SettingsScreen(
                     )
 
                     StormDsPreferenceCategory(stringResource(sectionTitleRes))
+                    val bezelIsActive = !ov.bezelStyle.equals("none", ignoreCase = true)
+                    val skinLocked = bezelIsActive || cfg.aspectMode == 2 || cfg.depth3dMode != 0
+                    val bezelLocked = cfg.consoleSkinEnabled || cfg.aspectMode == 2
+                    if (bezelIsActive) {
+                        InterlockInlineHint(
+                            message = stringResource(R.string.video_interlock_locked_by_bezel),
+                            actionLabel = stringResource(R.string.video_interlock_disable_bezel),
+                            isWarning = true,
+                            onAction = { GbcaPrefs.updateOverlayProfile(selectedSys) { it.copy(bezelStyle = "none") } },
+                        )
+                    } else if (cfg.consoleSkinEnabled) {
+                        InterlockInlineHint(
+                            message = stringResource(R.string.video_interlock_locked_by_skin),
+                            actionLabel = stringResource(R.string.video_interlock_disable_skin),
+                            isWarning = false,
+                            onAction = { GbcaPrefs.setConsoleSkinEnabled(false) },
+                        )
+                    }
                     StormDsSwitchPreferenceCard(
                         title = stringResource(R.string.ctrl_skin_enabled),
-                        summary = stringResource(R.string.ctrl_skin_enabled_sub),
-                        checked = cfg.consoleSkinEnabled,
-                        onCheckedChange = { c -> GbcaPrefs.setConsoleSkinEnabled(c) },
+                        summary = if (skinLocked) stringResource(R.string.video_interlock_locked_by_bezel) else stringResource(R.string.ctrl_skin_enabled_sub),
+                        checked = cfg.consoleSkinEnabled && !bezelIsActive,
+                        enabled = !skinLocked,
+                        onCheckedChange = { c ->
+                            GbcaPrefs.setConsoleSkinEnabled(c)
+                            if (c) {
+                                GbcaPrefs.updateOverlayProfile(selectedSys) { it.copy(bezelStyle = "none") }
+                                if (cfg.aspectMode == 2 || cfg.depth3dMode != 0) {
+                                    GbcaPrefs.updateCoreConfig { it.copy(aspectMode = if (it.aspectMode == 2) 0 else it.aspectMode, depth3dMode = 0) }
+                                }
+                            }
+                        },
                     )
                     StormDsPreferenceCard(
                         title = stringResource(R.string.ctrl_screen_fmt, selectedSys.label),
@@ -1378,16 +1409,24 @@ private fun SettingsScreen(
                     )
                     StormDsPreferenceCard(
                         title = stringResource(R.string.ctrl_skin_fmt, selectedSys.label),
-                        summary = if (!cfg.consoleSkinEnabled) {
+                        summary = if (skinLocked) {
+                            stringResource(R.string.video_interlock_locked_by_bezel)
+                        } else if (!cfg.consoleSkinEnabled) {
                             stringResource(R.string.disabled)
                         } else {
                             "${GbcaSkinId.fromKey(GbcaPrefs.getSkinKey(selectedSys), selectedSys).localizedLabel()} (${GbcaPrefs.getSkinDimming(selectedSys)}%)"
                         },
+                        enabled = !skinLocked,
                         onClick = { skinDialogSystem = selectedSys },
                     )
                     StormDsPreferenceCard(
                         title = stringResource(R.string.ctrl_bezel_fmt, selectedSys.label),
-                        summary = stringResource(SystemBezelStyle.fromKey(ov.bezelStyle).labelRes),
+                        summary = if (bezelLocked) {
+                            stringResource(R.string.video_interlock_locked_by_skin)
+                        } else {
+                            stringResource(SystemBezelStyle.fromKey(ov.bezelStyle).labelRes)
+                        },
+                        enabled = !bezelLocked,
                         onClick = { bezelDialogSystem = selectedSys },
                     )
                     StormDsPreferenceCard(
@@ -2350,11 +2389,15 @@ private fun SettingsChoiceDialogHost(
     }
 
     if (kind == SettingsChoiceKind.FSR_QUALITY) {
-        val selIdx = cfg.fsrQualityMode.coerceIn(0, 3)
+        val selIdx = cfg.fsrQualityMode.coerceIn(0, 5)
         val opts = listOf(
             StormChoiceOption(
-                title = stringResource(R.string.vid_fsr_q_ultra),
-                subtitle = stringResource(R.string.vid_fsr_q_ultra_desc),
+                title = stringResource(R.string.vid_fsr_q_native),
+                subtitle = stringResource(R.string.vid_fsr_q_native_desc),
+            ),
+            StormChoiceOption(
+                title = stringResource(R.string.vid_fsr_q_super),
+                subtitle = stringResource(R.string.vid_fsr_q_super_desc),
             ),
             StormChoiceOption(
                 title = stringResource(R.string.vid_fsr_q_quality),
@@ -2367,6 +2410,10 @@ private fun SettingsChoiceDialogHost(
             StormChoiceOption(
                 title = stringResource(R.string.vid_fsr_q_performance),
                 subtitle = stringResource(R.string.vid_fsr_q_performance_desc),
+            ),
+            StormChoiceOption(
+                title = stringResource(R.string.vid_fsr_q_ultra_perf),
+                subtitle = stringResource(R.string.vid_fsr_q_ultra_perf_desc),
             ),
         )
         StormSettingsChoiceDialog(
