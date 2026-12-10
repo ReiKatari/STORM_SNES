@@ -7,7 +7,7 @@
     <ImplicitUsings>enable</ImplicitUsings>
     <RootNamespace>StormSnes.UI</RootNamespace>
     <AssemblyName>StormSnes.UI</AssemblyName>
-    <Version>1.1.1</Version>
+    <Version>1.2.0</Version>
     <AssemblyVersion>1.1.1.0</AssemblyVersion>
     <FileVersion>1.1.1.0</FileVersion>
     <AllowUnsafeBlocks>true</AllowUnsafeBlocks>

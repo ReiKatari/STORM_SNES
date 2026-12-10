@@ -169,7 +169,7 @@ object GbcaPrefs {
             prefs.edit().putString("core_config_json", json.encodeToString(loaded)).apply()
         }
         // Populate optional BS-X / Sufami BIOS paths if present in bundled bios dir
-        if (!prefs.getBoolean("snes_bios_turnkey_seeded_v1", false)) {
+        if (!prefs.getBoolean("snes_bios_turnkey_seeded_v2", false) || loaded.bsxBiosPath.isBlank() || !java.io.File(loaded.bsxBiosPath).isFile || loaded.sufamiBiosPath.isBlank() || !java.io.File(loaded.sufamiBiosPath).isFile) {
             val biosDir = bundledBiosDir(appCtx)
             fun seed(cur: String, vararg names: String): String {
                 if (cur.isNotBlank() && java.io.File(cur).isFile) return cur
@@ -186,6 +186,7 @@ object GbcaPrefs {
             prefs.edit()
                 .putString("core_config_json", json.encodeToString(loaded))
                 .putBoolean("snes_bios_turnkey_seeded_v1", true)
+                .putBoolean("snes_bios_turnkey_seeded_v2", true)
                 .apply()
         }
         // One-time migration: enable informational badges by default (STORM DS parity)

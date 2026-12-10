@@ -843,7 +843,8 @@ static int init_core_with_loaded_rom(StormSnesContext* ctx) {
 
     if (ctx->rom_info.platform == STORM_PLATFORM_SUFAMI_TURBO) {
         std::vector<uint8_t> bios;
-        if (ctx->cfg.sufami_bios_path[0] && read_file_bytes(ctx->cfg.sufami_bios_path, bios) && bios.size() >= 0x40000u) {
+        std::string st_path = ctx->cfg.sufami_bios_path[0] ? std::string(ctx->cfg.sufami_bios_path) : (g_snes_bios_dir + "/STBIOS.bin");
+        if (read_file_bytes(st_path.c_str(), bios) && bios.size() >= 0x40000u) {
             std::vector<uint8_t> slot_b;
             if (ctx->cfg.sufami_slot_b_path[0]) {
                 read_file_bytes(ctx->cfg.sufami_slot_b_path, slot_b);
@@ -855,7 +856,8 @@ static int init_core_with_loaded_rom(StormSnesContext* ctx) {
         }
     } else if (ctx->rom_info.platform == STORM_PLATFORM_SATELLAVIEW) {
         std::vector<uint8_t> bios;
-        if (ctx->cfg.bsx_bios_path[0] && read_file_bytes(ctx->cfg.bsx_bios_path, bios) && bios.size() >= 0x100000u) {
+        std::string bsx_path = ctx->cfg.bsx_bios_path[0] ? std::string(ctx->cfg.bsx_bios_path) : (g_snes_bios_dir + "/BS-X.bin");
+        if (read_file_bytes(bsx_path.c_str(), bios) && bios.size() >= 0x100000u) {
             loaded = Memory.LoadMultiCartMem(bios.data(), 0x100000u,
                                              ptr + skip, static_cast<uint32>(sz - skip),
                                              nullptr, 0) != FALSE;

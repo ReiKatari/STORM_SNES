@@ -17,7 +17,7 @@ enum class SgwPlatform(
     SATELLAVIEW(583, "Nintendo Satellaview", "satellaview"),
     SUFAMI_TURBO(584, "Bandai Sufami Turbo", "sufami_turbo"),
     NSS(522, "Nintendo Super System", "nss"),
-    MSU1(0, "Super Nintendo Entertainment System (MSU-1)", "snes_family", queryApi = false);
+    MSU1(0, "Super Nintendo Entertainment System (MSU-1)", "snes_msu1", queryApi = false);
 
     fun matchesFilter(entry: SgwGameEntry): Boolean =
         entry.platform == this || entry.platform.linkedGroup == linkedGroup

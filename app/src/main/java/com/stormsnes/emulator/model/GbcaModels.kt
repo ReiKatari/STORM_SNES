@@ -13,7 +13,7 @@ enum class ConsoleSystem(
     SATELLAVIEW("Nintendo Satellaview", "Nintendo Satellaview", "satellaview"),
     SUFAMI_TURBO("Bandai Sufami Turbo", "Bandai Sufami Turbo", "sufami_turbo"),
     NSS("Nintendo Super System", "Nintendo Super System", "nss"),
-    MSU1("Super Nintendo Entertainment System (MSU-1)", "Super Nintendo Entertainment System (MSU-1)", "snes_family");
+    MSU1("Super Nintendo Entertainment System (MSU-1)", "Super Nintendo Entertainment System (MSU-1)", "snes_msu1");
 
     fun matchesLinkedGroup(other: ConsoleSystem): Boolean =
         this == other || linkedGroup == other.linkedGroup
@@ -221,6 +221,10 @@ data class SystemOverlayProfile(
     val layoutVersion: Int = 10,
     val layoutPreset: String = OverlayLayoutPreset.CLASSIC_HANDHELD.key,
     val buttonStyle: String = "storm_neon",
+    val customAccentColorHex: String = "",
+    val stickStyle: String = "classic",
+    val hotkeyStyle: String = "circle",
+    val buttonIconOverrides: Map<String, String> = emptyMap(),
     val uiThemeKey: String = "",
     val shaderOverlay: Int = NativeCore.FILTER_NEAREST,
     val retroArchShaderPath: String = "",

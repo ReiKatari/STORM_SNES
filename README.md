@@ -6,12 +6,12 @@
 
 <p align="center">
   <strong>Cross-platform 16-bit emulator for Super Nintendo (SNES), Nintendo Super Famicom, Satellaview (BS-X), Bandai Sufami Turbo, Nintendo Super System (NSS), and Super Nintendo Entertainment System (MSU-1) Enhanced on Android and Windows x64</strong><br />
-  Version <code>1.1.1</code> | Platforms: <code>Android (arm64-v8a, armeabi-v7a, x86_64)</code> &amp; <code>Windows x64</code>
+  Version <code>1.2.0</code> | Platforms: <code>Android (arm64-v8a, armeabi-v7a, x86_64)</code> &amp; <code>Windows x64</code>
 </p>
 
 <p align="center">
   <a href="https://github.com/ReiKatari/STORM_SNES">GitHub Repository</a> -
-  <a href="https://github.com/ReiKatari/STORM_SNES/releases/tag/1.1.1">Release 1.1.1</a> -
+  <a href="https://github.com/ReiKatari/STORM_SNES/releases/tag/1.2.0">Release 1.2.0</a> -
   <a href="https://stormgamesworld.ru/programs?repo=STORM_SNES">STORM GAMES WORLD</a> -
   <a href="PRIVACY_POLICY.md">Privacy Policy</a> -
   <a href="THIRD_PARTY_LICENSES.md">Third-Party Licenses</a>

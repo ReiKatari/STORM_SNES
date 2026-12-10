@@ -333,8 +333,8 @@ static bool test_b2_optimizations_and_netplay() {
 int main() {
     std::setvbuf(stdout, nullptr, _IONBF, 0);
     std::printf("STORM SNES Core Version: %s\n", storm_snes_version());
-    if (std::strcmp(storm_snes_version(), "1.1.1") != 0) {
-        std::printf("[FAIL] Expected version 1.1.1, got %s\n", storm_snes_version());
+    if (std::strcmp(storm_snes_version(), "1.2.0") != 0) {
+        std::printf("[FAIL] Expected version 1.2.0, got %s\n", storm_snes_version());
         return 1;
     }
 

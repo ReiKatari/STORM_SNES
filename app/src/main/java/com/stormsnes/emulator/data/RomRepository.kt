@@ -323,6 +323,28 @@ object RomRepository {
                     }
                 }
             }
+            // Fallback for Nintendo Super System (NSS) MAME archives (e.g. nss-fz-0.ic2, nss-mw-0_prg.ic1)
+            var bestBytes: ByteArray? = null
+            var bestName: String? = null
+            context.contentResolver.openInputStream(uri)?.use { stream ->
+                ZipInputStream(stream).use { zis ->
+                    while (true) {
+                        val entry = zis.nextEntry ?: break
+                        if (entry.isDirectory) continue
+                        val base = entry.name.substringAfterLast('/')
+                        val low = base.lowercase()
+                        if (low.endsWith(".prm") || low.endsWith(".txt") || low.endsWith(".nv")) continue
+                        val data = zis.readBytes()
+                        if (data.size >= 65536 && (bestBytes == null || data.size > bestBytes!!.size)) {
+                            bestBytes = data
+                            bestName = "$name/$base"
+                        }
+                    }
+                }
+            }
+            if (bestBytes != null && bestName != null) {
+                return bestBytes!! to bestName!!
+            }
             return null
         }
 
