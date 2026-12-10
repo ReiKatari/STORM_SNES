@@ -1067,7 +1067,7 @@ public class SettingsView : Grid
         }));
 
         // Interactive Shader Gallery + Categories + Search + Before/After Live Skia Preview + Apply/Cancel
-        p.Children.Add(CreateSectionTitle(GbcaLoc.T("SetVideoFilterLabel")));
+        p.Children.Add(CreateSectionTitle(GbcaLoc.T("ShaderGalleryTitle")));
         var shaderPanel = new StackPanel { Spacing = 8 };
         var shaderAccent = StormThemeBrushes.AccentPrimaryColor;
         StormVideoFilter stagedFilter = s.VideoFilter;

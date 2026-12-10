@@ -244,7 +244,7 @@
     <string name="update_downloading_fmt">डाउनलोड हो रहा है: %1$.0f%% (%2$.2f MB/s)</string>
     <string name="update_error_fmt">डाउनलोड त्रुटि: %s</string>
     <string name="shader_off_name">बंद (अंतर्निर्मित)</string>
-    <string name="shader_off_desc">अंतर्निर्मित STORM / SkyEmu LCD शेडर उपयोग करें</string>
+    <string name="shader_off_desc">अंतर्निर्मित STORM LCD शेडर उपयोग करें</string>
     <string name="shader_custom_desc">कस्टम RetroArch प्रीसेट (.slangp)</string>
     <string name="shader_imported_shader">आयातित RetroArch शेडर</string>
     <string name="shader_imported_preset">आयातित RetroArch प्रीसेट</string>

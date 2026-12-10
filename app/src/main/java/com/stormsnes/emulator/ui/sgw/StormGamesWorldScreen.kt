@@ -201,10 +201,20 @@ fun StormGamesWorldScreen(
         remember { mutableStateOf(0f) }
     }
 
-    val totalCatalogCount = snapshot.allMainGames.size
+    val allCatalogGames = remember(snapshot) {
+        (snapshot.allMainGames + snapshot.translations).distinctBy { entry ->
+            val translated = SgwVersionMatcher.isTranslatedCatalogEntry(entry)
+            Triple(
+                entry.platform,
+                if (entry.id > 0) entry.id else entry.normalizedTitle,
+                if (translated) (entry.translationReleaseId ?: -1) else 0,
+            )
+        }
+    }
+    val totalCatalogCount = allCatalogGames.size
     val q = searchQuery.trim().lowercase(Locale.ROOT)
 
-    val rawItemsForTab = remember(snapshot, selectedTab, installedRoms, installedMetaByUri) {
+    val rawItemsForTab = remember(snapshot, allCatalogGames, selectedTab, installedRoms, installedMetaByUri) {
         when (selectedTab) {
             SgwStoreTab.UPDATES -> snapshot.updates
                 .distinctBy { upd ->
@@ -222,6 +232,7 @@ fun StormGamesWorldScreen(
                 }
             else -> {
                 val list = when (selectedTab) {
+                    SgwStoreTab.ALL -> allCatalogGames
                     SgwStoreTab.SNES -> snapshot.snesGames
                     SgwStoreTab.SFC -> snapshot.sfcGames
                     SgwStoreTab.SATELLAVIEW -> snapshot.satellaviewGames
@@ -487,8 +498,9 @@ fun StormGamesWorldScreen(
                 }
             }
 
-            // Platform & Section Segmented Tabs with Live Counts (4 supported systems with full names)
+            // Platform & Section Segmented Tabs with Live Counts ("All" always first & default)
             val tabs = listOf(
+                SgwStoreTab.ALL to "${stringResource(R.string.sgw_filter_all)} (${allCatalogGames.size})",
                 SgwStoreTab.SNES to "${stringResource(R.string.sgw_tab_snes)} (${snapshot.snesGames.size})",
                 SgwStoreTab.SFC to "${stringResource(R.string.sgw_tab_sfc)} (${snapshot.sfcGames.size})",
                 SgwStoreTab.SATELLAVIEW to "${stringResource(R.string.sgw_tab_bsx)} (${snapshot.satellaviewGames.size})",

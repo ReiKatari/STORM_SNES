@@ -1261,8 +1261,8 @@ private fun SettingsScreen(
                         },
                     )
 
-                    // RetroArch Shaders (clean STORM DS list cards)
-                    StormDsPreferenceCategory(stringResource(R.string.vid_shaders))
+                    // Shader & Filter Gallery (clean STORM DS list cards)
+                    StormDsPreferenceCategory(stringResource(R.string.shader_gallery_title))
                     StormDsPreferenceCard(
                         title = stringResource(R.string.vid_shaders),
                         summary = stringResource(if (librashaderReady) R.string.set_librashader_active else R.string.set_librashader_fallback),

@@ -27,14 +27,15 @@ public sealed class CatalogView : Grid
 {
     private enum CatalogFilterKind
     {
-        Snes = 0,
-        Sfc = 1,
-        Satellaview = 2,
-        SufamiTurbo = 3,
-        Nss = 4,
-        Msu1 = 5,
-        Translations = 6,
-        Updates = 7,
+        All = 0,
+        Snes = 1,
+        Sfc = 2,
+        Satellaview = 3,
+        SufamiTurbo = 4,
+        Nss = 5,
+        Msu1 = 6,
+        Translations = 7,
+        Updates = 8,
     }
 
     private readonly Border _headerIconBox;
@@ -63,7 +64,7 @@ public sealed class CatalogView : Grid
     private readonly List<(CatalogFilterKind Kind, Color Accent, Border Chip, TextBlock Label)> _chips = [];
     private readonly SemaphoreSlim _coverSemaphore = new(4, 4);
     private CancellationTokenSource? _coverCts;
-    private CatalogFilterKind _activeFilter = CatalogFilterKind.Snes;
+    private CatalogFilterKind _activeFilter = CatalogFilterKind.All;
     private string _searchQuery = string.Empty;
     private bool _isLoading;
     private bool _isDownloading;
@@ -179,8 +180,9 @@ public sealed class CatalogView : Grid
 
         Children.Add(topBar);
 
-        // 2. Platform & Section Tabs Row (6 SNES Platforms, Translations, Updates)
+        // 2. Platform & Section Tabs Row ("All" always first & default, then 6 SNES Platforms, Translations, Updates)
         _chipsPanel = new WrapPanel { Orientation = Orientation.Horizontal, Margin = new Thickness(0, 0, 0, 6) };
+        AddFilterChip(CatalogFilterKind.All, AuroraIconKind.WifiGlobe, GbcaLoc.T("CatalogFilterAll"), Color.Parse("#10B981"));
         AddFilterChip(CatalogFilterKind.Snes, AuroraIconKind.GamepadController, "Super Nintendo Entertainment System", Color.Parse("#6D28D9"));
         AddFilterChip(CatalogFilterKind.Sfc, AuroraIconKind.RomCartridge, "Nintendo Super Famicom", Color.Parse("#DC2626"));
         AddFilterChip(CatalogFilterKind.Satellaview, AuroraIconKind.WifiGlobe, "Nintendo Satellaview", Color.Parse("#0EA5E9"));
@@ -434,6 +436,7 @@ public sealed class CatalogView : Grid
             chip.IsVisible = true;
             label.Text = kind switch
             {
+                CatalogFilterKind.All => $"{GbcaLoc.T("CatalogFilterAll")} ({allGames.Count})",
                 CatalogFilterKind.Snes => $"Super Nintendo Entertainment System ({snesCount})",
                 CatalogFilterKind.Sfc => $"Nintendo Super Famicom ({sfcCount})",
                 CatalogFilterKind.Satellaview => $"Nintendo Satellaview ({bsxCount})",
@@ -476,6 +479,7 @@ public sealed class CatalogView : Grid
 
         IEnumerable<SgwCatalogGame> filtered = _activeFilter switch
         {
+            CatalogFilterKind.All => allGames,
             CatalogFilterKind.Snes => allGames.Where(g => StormPlatform.Snes.MatchesLinkedGroup(g.Platform)),
             CatalogFilterKind.Sfc => allGames.Where(g => StormPlatform.Sfc.MatchesLinkedGroup(g.Platform)),
             CatalogFilterKind.Satellaview => allGames.Where(g => g.Platform == StormPlatform.Satellaview),
@@ -606,7 +610,7 @@ public sealed class CatalogView : Grid
         }
         if (game.HasRetroAchievements)
         {
-            badges.Children.Add(BentoRomCard.CreateTagBadge("RetroAchievements", Color.Parse("#F59E0B"), true));
+            badges.Children.Add(BentoRomCard.CreateTagBadge("RA", Color.Parse("#F59E0B"), true));
         }
         infoCol.Children.Add(badges);
 

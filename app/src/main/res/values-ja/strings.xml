@@ -244,7 +244,7 @@
     <string name="update_downloading_fmt">ダウンロード中: %1$.0f%% (%2$.2f MB/s)</string>
     <string name="update_error_fmt">ダウンロードエラー: %s</string>
     <string name="shader_off_name">無効 (内蔵)</string>
-    <string name="shader_off_desc">内蔵のSTORM / SkyEmu LCDシェーダーを使用</string>
+    <string name="shader_off_desc">内蔵のSTORM LCDシェーダーを使用</string>
     <string name="shader_custom_desc">カスタムRetroArchプリセット (.slangp)</string>
     <string name="shader_imported_shader">インポート済みRetroArchシェーダー</string>
     <string name="shader_imported_preset">インポート済みRetroArchプリセット</string>

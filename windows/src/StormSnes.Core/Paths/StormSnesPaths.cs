@@ -12,6 +12,7 @@ public static class StormSnesPaths
     private const string PortableMarkerFileName = "portable.txt";
 
     private static readonly Lazy<string> s_rootDirectory = new(ResolveRootDirectory);
+    private static int s_biosExtracted;
 
     public static string RootDirectory => s_rootDirectory.Value;
     public static string SettingsFilePath => Path.Combine(RootDirectory, "settings.json");
@@ -47,11 +48,72 @@ public static class StormSnesPaths
             Directory.CreateDirectory(CoversDirectory);
             Directory.CreateDirectory(ScreenshotsDirectory);
             Directory.CreateDirectory(LogsDirectory);
+            EnsureBundledBiosExtracted();
         }
         catch (Exception ex)
         {
             Console.Error.WriteLine($"[StormSnesPaths] Warning: Failed to create directories: {ex.Message}");
         }
+    }
+
+    public static void EnsureBundledBiosExtracted()
+    {
+        if (Interlocked.Exchange(ref s_biosExtracted, 1) == 1)
+        {
+            return;
+        }
+        try
+        {
+            Directory.CreateDirectory(BiosDirectory);
+            string[] candidateSourceDirs =
+            [
+                Path.Combine(AppContext.BaseDirectory, "assets", "bios"),
+                Path.Combine(AppContext.BaseDirectory, "bios"),
+            ];
+            foreach (string srcRoot in candidateSourceDirs)
+            {
+                if (!Directory.Exists(srcRoot)) continue;
+                foreach (string srcFile in Directory.EnumerateFiles(srcRoot, "*.*", SearchOption.AllDirectories))
+                {
+                    string rel = Path.GetRelativePath(srcRoot, srcFile);
+                    if (string.IsNullOrWhiteSpace(rel) || rel.StartsWith("..", StringComparison.Ordinal)) continue;
+                    string dstFile = Path.Combine(BiosDirectory, rel);
+                    if (File.Exists(dstFile) && new FileInfo(dstFile).Length > 0) continue;
+                    string? dstParent = Path.GetDirectoryName(dstFile);
+                    if (!string.IsNullOrWhiteSpace(dstParent)) Directory.CreateDirectory(dstParent);
+                    File.Copy(srcFile, dstFile, overwrite: true);
+                }
+            }
+        }
+        catch (Exception ex)
+        {
+            Console.Error.WriteLine($"[StormSnesPaths] Warning: Failed to copy bundled BIOS assets: {ex.Message}");
+        }
+    }
+
+    public static string? ResolveBiosFile(params string[] fileNames)
+    {
+        EnsureBundledBiosExtracted();
+        string[] searchDirs =
+        [
+            BiosDirectory,
+            Path.Combine(AppContext.BaseDirectory, "assets", "bios"),
+            Path.Combine(AppContext.BaseDirectory, "bios"),
+        ];
+        foreach (string dir in searchDirs)
+        {
+            if (!Directory.Exists(dir)) continue;
+            foreach (string name in fileNames)
+            {
+                if (string.IsNullOrWhiteSpace(name)) continue;
+                string candidate = Path.Combine(dir, name);
+                if (File.Exists(candidate) && new FileInfo(candidate).Length > 0)
+                {
+                    return candidate;
+                }
+            }
+        }
+        return null;
     }
 
     public static string GetSaveFilePath(string romPathOrKey)

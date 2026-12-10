@@ -356,7 +356,7 @@ data class GbcaCoreConfig(
     val rumbleEnabled: Boolean = true,
     val showBootSplash: Boolean = false,
 
-    val showLibretroCovers: Boolean = false,
+    val showLibretroCovers: Boolean = true,
     val showRaCovers: Boolean = false,
     val showPlatformBadge: Boolean = true,
     val showRegionBadge: Boolean = true,

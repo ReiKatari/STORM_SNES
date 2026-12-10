@@ -213,7 +213,7 @@ public sealed class GbcaAppSettings
     public bool Show3DBootSplash { get; set; } = false;
     public bool AutoFetchCovers { get; set; } = false;
 
-    public bool ShowLibretroCovers { get; set; } = false;
+    public bool ShowLibretroCovers { get; set; } = true;
     public bool ShowRaCovers { get; set; } = false;
     public bool ShowPlatformBadge { get; set; } = true;
     public bool ShowRegionBadge { get; set; } = true;
@@ -654,8 +654,24 @@ public static class GbcaSettingsStore
         s.RomDirectories ??= [];
         s.FavoriteRoms ??= [];
         s.RecentRoms ??= [];
+        EnsureDefaultBiosPaths(s);
         s.DefaultUpdateSource = string.Equals(s.DefaultUpdateSource, "github", StringComparison.OrdinalIgnoreCase)
             ? "github"
             : (string.Equals(s.DefaultUpdateSource, "ask", StringComparison.OrdinalIgnoreCase) ? "ask" : "storm");
+    }
+
+    private static void EnsureDefaultBiosPaths(GbcaAppSettings s)
+    {
+        static string SeedBios(string current, params string[] names)
+        {
+            if (!string.IsNullOrWhiteSpace(current) && File.Exists(current) && new FileInfo(current).Length > 0)
+            {
+                return current;
+            }
+            return StormSnesPaths.ResolveBiosFile(names) ?? current;
+        }
+
+        s.BsxBiosPath = SeedBios(s.BsxBiosPath, "BS-X.bin", "bsx_bios.bin");
+        s.SufamiBiosPath = SeedBios(s.SufamiBiosPath, "STBIOS.bin", "sufami_bios.bin");
     }
 }

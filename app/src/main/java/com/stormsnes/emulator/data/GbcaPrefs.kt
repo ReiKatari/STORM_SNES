@@ -201,6 +201,13 @@ object GbcaPrefs {
                 .putInt("ui_badge_defaults_version", 1)
                 .apply()
         }
+        if (prefs.getInt("ui_cover_defaults_version", 0) < 1) {
+            loaded = loaded.copy(showLibretroCovers = true)
+            prefs.edit()
+                .putString("core_config_json", json.encodeToString(loaded))
+                .putInt("ui_cover_defaults_version", 1)
+                .apply()
+        }
         coreConfigState.value = loaded
 
         // Apply saved app language immediately

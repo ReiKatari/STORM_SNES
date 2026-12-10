@@ -70,6 +70,7 @@ public sealed partial class GbcaRomLibrary
     private readonly HttpClient _httpClient = new() { Timeout = TimeSpan.FromSeconds(14) };
     private readonly Dictionary<string, List<string>> _indexCache = new(StringComparer.OrdinalIgnoreCase);
     private readonly Dictionary<string, LibretroSystemIndex> _regionalIndexCache = new(StringComparer.OrdinalIgnoreCase);
+    private readonly Dictionary<string, DateTime> _onlineIndexRefreshAttemptUtc = new(StringComparer.OrdinalIgnoreCase);
     private readonly SemaphoreSlim _indexLock = new(1, 1);
     private volatile bool _showLibretroCovers;
     private volatile bool _showRaCovers;
@@ -89,7 +90,7 @@ public sealed partial class GbcaRomLibrary
 
     public GbcaRomLibrary()
     {
-        _httpClient.DefaultRequestHeaders.UserAgent.ParseAdd("STORM-SNES/1.0.2 (Windows)");
+        _httpClient.DefaultRequestHeaders.UserAgent.ParseAdd("STORM-SNES/1.1.1 (Windows)");
         try
         {
             var initial = GbcaSettingsStore.Load();
@@ -695,12 +696,7 @@ public sealed partial class GbcaRomLibrary
 
         if (useLibretro)
         {
-            var systemsToTry = rom.Platform switch
-            {
-                StormPlatform.Satellaview => new[] { "satellaview", "snes" },
-                StormPlatform.SufamiTurbo => new[] { "sufami_turbo", "snes" },
-                _ => new[] { "snes" },
-            };
+            var systemsToTry = SystemsForPlatform(rom.Platform);
 
             string rawName = Path.GetFileNameWithoutExtension(rom.FileName);
             string baseClean = s_parensTagRegex.Replace(rawName, string.Empty).Replace('_', ' ').Trim();
@@ -713,28 +709,26 @@ public sealed partial class GbcaRomLibrary
 
             foreach (string sysKey in systemsToTry)
             {
-                var regionalIndex = await GetOrLoadRegionalIndexAsync(sysKey, ct).ConfigureAwait(false);
+                var regionalIndex = await GetOrLoadRegionalIndexAsync(sysKey, forceOnlineRefresh: false, ct).ConfigureAwait(false);
                 var matchedEntry = FindBestIndexEntry(regionalIndex, titleCandidates, preferredRegions);
+                if (matchedEntry == null && CanAttemptOnlineIndexRefresh(sysKey))
+                {
+                    regionalIndex = await GetOrLoadRegionalIndexAsync(sysKey, forceOnlineRefresh: true, ct).ConfigureAwait(false);
+                    matchedEntry = FindBestIndexEntry(regionalIndex, titleCandidates, preferredRegions);
+                }
                 if (matchedEntry != null)
                 {
-                    foreach (string url in BuildLibretroImageUrls(sysKey, matchedEntry.FileName, "Named_Boxarts"))
+                    foreach (string folder in new[] { "Named_Boxarts", "Named_Titles", "Named_Snaps" })
                     {
-                        if (await TryDownloadCoverAsync(url, localPath, ct).ConfigureAwait(false))
+                        foreach (string url in BuildLibretroImageUrls(sysKey, matchedEntry.FileName, folder))
                         {
-                            rom.CoverLocalPath = localPath;
-                            SaveCache();
-                            CoverArtUpdated?.Invoke(rom);
-                            return localPath;
-                        }
-                    }
-                    foreach (string url in BuildLibretroImageUrls(sysKey, matchedEntry.FileName, "Named_Titles"))
-                    {
-                        if (await TryDownloadCoverAsync(url, localPath, ct).ConfigureAwait(false))
-                        {
-                            rom.CoverLocalPath = localPath;
-                            SaveCache();
-                            CoverArtUpdated?.Invoke(rom);
-                            return localPath;
+                            if (await TryDownloadCoverAsync(url, localPath, ct).ConfigureAwait(false))
+                            {
+                                rom.CoverLocalPath = localPath;
+                                SaveCache();
+                                CoverArtUpdated?.Invoke(rom);
+                                return localPath;
+                            }
                         }
                     }
                 }
@@ -887,7 +881,15 @@ public sealed partial class GbcaRomLibrary
         return string.Empty;
     }
 
-    private static string RepoNameForKey(string sysKey) => sysKey switch
+    private static string[] SystemsForPlatform(StormPlatform platform) => platform switch
+    {
+        StormPlatform.Satellaview => ["satellaview", "snes"],
+        StormPlatform.SufamiTurbo => ["sufami_turbo", "snes"],
+        StormPlatform.Snes or StormPlatform.Sfc or StormPlatform.Msu1 or StormPlatform.Nss => ["snes"],
+        _ => ["snes"],
+    };
+
+    private static string RepoNameForKey(string sysKey) => sysKey.ToLowerInvariant() switch
     {
         "satellaview" => "Nintendo_-_Satellaview",
         "sufami_turbo" => "Nintendo_-_Sufami_Turbo",
@@ -900,9 +902,9 @@ public sealed partial class GbcaRomLibrary
         string encoded = Uri.EscapeDataString(fileName);
         return
         [
-            $"https://cdn.jsdelivr.net/gh/libretro-thumbnails/{repo}@master/{folder}/{encoded}",
-            $"https://fastly.jsdelivr.net/gh/libretro-thumbnails/{repo}@master/{folder}/{encoded}",
             $"https://raw.githubusercontent.com/libretro-thumbnails/{repo}/master/{folder}/{encoded}",
+            $"https://cdn.jsdelivr.net/gh/libretro-thumbnails/{repo}@master/{folder}/{encoded}",
+            $"https://fastly.jsdelivr.net/gh/libretro-thumbnails/{repo}@master/{folder}/{encoded}"
         ];
     }
 
@@ -944,12 +946,7 @@ public sealed partial class GbcaRomLibrary
         IEnumerable<string> preferredRegions,
         CancellationToken ct = default)
     {
-        var systemsToTry = platform switch
-        {
-            StormPlatform.Satellaview => new[] { "satellaview", "snes" },
-            StormPlatform.SufamiTurbo => new[] { "sufami_turbo", "snes" },
-            _ => new[] { "snes" },
-        };
+        var systemsToTry = SystemsForPlatform(platform);
 
         var normPreferred = NormalizeRegionList(preferredRegions);
         var cleanCandidates = titleCandidates
@@ -963,7 +960,7 @@ public sealed partial class GbcaRomLibrary
         var urls = new List<string>();
         foreach (string sysKey in systemsToTry)
         {
-            var idx = await GetOrLoadRegionalIndexAsync(sysKey, ct).ConfigureAwait(false);
+            var idx = await GetOrLoadRegionalIndexAsync(sysKey, forceOnlineRefresh: false, ct).ConfigureAwait(false);
             var matched = FindBestIndexEntry(idx, cleanCandidates, normPreferred);
             if (matched != null)
             {
@@ -1107,15 +1104,30 @@ public sealed partial class GbcaRomLibrary
         }
     }
 
-    private async Task<LibretroSystemIndex> GetOrLoadRegionalIndexAsync(string sysKey, CancellationToken ct)
+    private bool CanAttemptOnlineIndexRefresh(string sysKey)
+    {
+        lock (_syncLock)
+        {
+            if (_onlineIndexRefreshAttemptUtc.TryGetValue(sysKey, out var last) &&
+                (DateTime.UtcNow - last) < TimeSpan.FromMinutes(30))
+            {
+                return false;
+            }
+            _onlineIndexRefreshAttemptUtc[sysKey] = DateTime.UtcNow;
+            return true;
+        }
+    }
+
+    private async Task<LibretroSystemIndex> GetOrLoadRegionalIndexAsync(string sysKey, bool forceOnlineRefresh, CancellationToken ct)
     {
         await _indexLock.WaitAsync(ct).ConfigureAwait(false);
         try
         {
-            if (_regionalIndexCache.TryGetValue(sysKey, out var regCached)) return regCached;
+            if (!forceOnlineRefresh && _regionalIndexCache.TryGetValue(sysKey, out var regCached)) return regCached;
 
-            List<string>? lines = _indexCache.TryGetValue(sysKey, out var cached) ? cached : null;
-            if (lines == null)
+            int minLines = sysKey is "satellaview" or "sufami_turbo" ? 5 : 50;
+            List<string>? lines = !forceOnlineRefresh && _indexCache.TryGetValue(sysKey, out var cached) ? cached : null;
+            if (lines == null && !forceOnlineRefresh)
             {
                 string[] bundledCandidates =
                 [
@@ -1126,12 +1138,12 @@ public sealed partial class GbcaRomLibrary
 
                 foreach (string path in bundledCandidates)
                 {
-                    if (File.Exists(path) && new FileInfo(path).Length > 1024)
+                    if (File.Exists(path) && new FileInfo(path).Length > 32)
                     {
                         var readLines = (await File.ReadAllLinesAsync(path, ct).ConfigureAwait(false))
                             .Where(l => l.EndsWith(".png", StringComparison.OrdinalIgnoreCase))
                             .ToList();
-                        if (readLines.Count > 50)
+                        if (readLines.Count >= minLines)
                         {
                             lines = readLines;
                             _indexCache[sysKey] = lines;
@@ -1165,7 +1177,7 @@ public sealed partial class GbcaRomLibrary
                             }
                         }
                     }
-                    if (names.Count > 50)
+                    if (names.Count >= minLines)
                     {
                         Directory.CreateDirectory(StormSnesPaths.CacheDirectory);
                         string cacheFile = Path.Combine(StormSnesPaths.CacheDirectory, $"gh_idx_{sysKey}_v2.txt");
@@ -1177,6 +1189,11 @@ public sealed partial class GbcaRomLibrary
                 catch
                 {
                 }
+            }
+
+            if (lines == null && _indexCache.TryGetValue(sysKey, out var prevLines))
+            {
+                lines = prevLines;
             }
 
             var built = BuildRegionalIndex(lines ?? []);

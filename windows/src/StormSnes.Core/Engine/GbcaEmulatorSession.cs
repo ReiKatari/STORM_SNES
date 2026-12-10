@@ -187,8 +187,15 @@ public sealed unsafe class GbcaEmulatorSession : IDisposable
         cfg.dynamic_rate_control = settings.DynamicRateControl ? 1 : 0;
         cfg.drc_max_skew = Math.Clamp(settings.DrcMaxSkew, 0.001f, 0.05f);
 
-        if (File.Exists(settings.BsxBiosPath)) cfg.SetBsxBiosPath(settings.BsxBiosPath);
-        if (File.Exists(settings.SufamiBiosPath)) cfg.SetSufamiBiosPath(settings.SufamiBiosPath);
+        string bsxBios = File.Exists(settings.BsxBiosPath)
+            ? settings.BsxBiosPath
+            : (StormSnesPaths.ResolveBiosFile("BS-X.bin", "bsx_bios.bin") ?? string.Empty);
+        string sufamiBios = File.Exists(settings.SufamiBiosPath)
+            ? settings.SufamiBiosPath
+            : (StormSnesPaths.ResolveBiosFile("STBIOS.bin", "sufami_bios.bin") ?? string.Empty);
+
+        if (File.Exists(bsxBios)) cfg.SetBsxBiosPath(bsxBios);
+        if (File.Exists(sufamiBios)) cfg.SetSufamiBiosPath(sufamiBios);
         if (File.Exists(settings.SufamiSlotBPath)) cfg.SetSufamiSlotBPath(settings.SufamiSlotBPath);
 
         int effectiveOverclock = effHardcore ? 100 : Math.Clamp(settings.CpuOverclockPct, 50, 400);

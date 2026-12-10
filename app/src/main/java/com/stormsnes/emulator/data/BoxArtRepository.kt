@@ -6,6 +6,9 @@ import android.util.Log
 import com.stormsnes.emulator.model.ConsoleSystem
 import com.stormsnes.emulator.model.RomEntry
 import com.stormsnes.emulator.sgw.SgwApiClient
+import com.stormsnes.emulator.sgw.SgwCatalogRepository
+import com.stormsnes.emulator.sgw.SgwGameEntry
+import com.stormsnes.emulator.sgw.SgwPlatform
 import com.stormsnes.emulator.sgw.SgwSmartDns
 import com.stormsnes.emulator.sgw.SgwVersionMatcher
 import kotlinx.coroutines.CancellationException
@@ -41,7 +44,7 @@ import java.util.concurrent.TimeUnit
  */
 object BoxArtRepository {
     private const val TAG = "BoxArtRepository"
-    private const val USER_AGENT = "STORM-SNES/1.0.2 (Android)"
+    private const val USER_AGENT = "STORM-SNES/1.1.1 (Android)"
     private const val FUZZY_MATCH_THRESHOLD = 0.58
 
     private const val REPO_SNES = "Nintendo_-_Super_Nintendo_Entertainment_System"
@@ -82,6 +85,8 @@ object BoxArtRepository {
     private val exactIndexMultiMap = ConcurrentHashMap<ConsoleSystem, Map<String, MutableList<IndexEntry>>>()
     private val failedLibretro = ConcurrentHashMap<String, Long>()
     private val failedRa = ConcurrentHashMap<String, Long>()
+    private val onlineIndexRefreshedAt = ConcurrentHashMap<ConsoleSystem, Long>()
+    private val failedSgwFallback = ConcurrentHashMap<String, Long>()
 
     private fun libretroCacheDir(context: Context): File =
         File(context.filesDir, "boxart").apply { mkdirs() }
@@ -126,10 +131,10 @@ object BoxArtRepository {
         val libretroDir = encodePathSegment(repo.replace('_', ' '))
         val encoded = encodePathSegment(fileName)
         return listOf(
+            "https://raw.githubusercontent.com/libretro-thumbnails/$repo/master/$folder/$encoded",
+            "https://thumbnails.libretro.com/$libretroDir/$folder/$encoded",
             "https://cdn.jsdelivr.net/gh/libretro-thumbnails/$repo@master/$folder/$encoded",
             "https://fastly.jsdelivr.net/gh/libretro-thumbnails/$repo@master/$folder/$encoded",
-            "https://thumbnails.libretro.com/$libretroDir/$folder/$encoded",
-            "https://raw.githubusercontent.com/libretro-thumbnails/$repo/master/$folder/$encoded",
         )
     }
 
@@ -270,9 +275,9 @@ object BoxArtRepository {
     private fun systemsWithFallback(platform: ConsoleSystem): List<ConsoleSystem> = when (platform) {
         ConsoleSystem.SATELLAVIEW -> listOf(ConsoleSystem.SATELLAVIEW, ConsoleSystem.SNES)
         ConsoleSystem.SUFAMI_TURBO -> listOf(ConsoleSystem.SUFAMI_TURBO, ConsoleSystem.SNES)
-        ConsoleSystem.SFC -> listOf(ConsoleSystem.SFC)
-        ConsoleSystem.NSS -> listOf(ConsoleSystem.NSS)
-        ConsoleSystem.MSU1 -> listOf(ConsoleSystem.MSU1)
+        ConsoleSystem.SFC,
+        ConsoleSystem.NSS,
+        ConsoleSystem.MSU1,
         ConsoleSystem.SNES -> listOf(ConsoleSystem.SNES)
     }
 
@@ -335,6 +340,7 @@ object BoxArtRepository {
     fun clearAllCachedCovers(context: Context): Int {
         failedLibretro.clear()
         failedRa.clear()
+        failedSgwFallback.clear()
         var removed = 0
         libretroCacheDir(context).listFiles()?.forEach { f ->
             if (f.name.endsWith(".png") && f.delete()) removed++
@@ -379,6 +385,7 @@ object BoxArtRepository {
             fetchRaBoxArt(context, rom, key, forceRefresh)?.let { return@withContext it }
             fetchLibretroBoxArt(context, rom, key, forceRefresh)?.let { return@withContext it }
         }
+        fetchSgwCoverFallback(context, rom, key, forceRefresh)?.let { return@withContext it }
         null
     }
 
@@ -410,12 +417,13 @@ object BoxArtRepository {
         val candidates = buildCandidates(rom, preferredRegions)
         val outFile = File(libretroCacheDir(context), "$key.png")
 
+        val folders = listOf("Named_Boxarts", "Named_Titles", "Named_Snaps")
         for (sys in systemsToTry) {
             val entries = ensureIndex(context, sys, forceRefresh)
             if (entries.isNotEmpty()) {
                 val match = findBestMatch(candidates, sys, entries, preferredRegions)
                 if (match != null) {
-                    for (folder in listOf("Named_Boxarts", "Named_Titles", "Named_Snaps")) {
+                    for (folder in folders) {
                         for (url in buildImageUrls(sys, match.fileName, folder)) {
                             val saved = downloadImageToFile(url, outFile)
                             if (saved != null) return saved
@@ -425,8 +433,30 @@ object BoxArtRepository {
             }
         }
 
+        // Online Libretro thumbnails index refresh fallback when local boxart_index doesn't have a match
+        if (!forceRefresh) {
+            val now = System.currentTimeMillis()
+            for (sys in systemsToTry) {
+                val lastOnlineAt = onlineIndexRefreshedAt[sys]
+                if (lastOnlineAt != null && (now - lastOnlineAt) < 30L * 60 * 1000) continue
+                onlineIndexRefreshedAt[sys] = now
+                val onlineEntries = ensureIndex(context, sys, forceRefresh = true)
+                if (onlineEntries.isNotEmpty()) {
+                    val match = findBestMatch(candidates, sys, onlineEntries, preferredRegions)
+                    if (match != null) {
+                        for (folder in folders) {
+                            for (url in buildImageUrls(sys, match.fileName, folder)) {
+                                val saved = downloadImageToFile(url, outFile)
+                                if (saved != null) return saved
+                            }
+                        }
+                    }
+                }
+            }
+        }
+
         for (sys in systemsToTry) {
-            for (folder in listOf("Named_Boxarts", "Named_Titles")) {
+            for (folder in folders) {
                 for (name in directProbeNames(rom, preferredRegions)) {
                     val sanitized = sanitizeLibretroFileName(name)
                     for (url in buildImageUrls(sys, "$sanitized.png", folder)) {
@@ -439,6 +469,83 @@ object BoxArtRepository {
 
         failedLibretro[key] = System.currentTimeMillis()
         return null
+    }
+
+    private suspend fun fetchSgwCoverFallback(
+        context: Context,
+        rom: RomEntry,
+        key: String,
+        forceRefresh: Boolean,
+    ): String? {
+        if (!forceRefresh) {
+            val lastFail = failedSgwFallback[key]
+            if (lastFail != null && (System.currentTimeMillis() - lastFail) < 5L * 60 * 1000) {
+                return null
+            }
+        }
+        val snapshot = SgwCatalogRepository.ensureCatalogForCoverFallback()
+        val allEntries = (snapshot.allMainGames + snapshot.translations)
+            .filter { !it.coverUrl.isNullOrBlank() }
+        if (allEntries.isEmpty()) return null
+
+        val meta = GbcaPrefs.getSgwInstalledMeta()[rom.uriString]
+        val romPlatform = SgwPlatform.fromNativePlatform(rom.platform)
+        val compatible = allEntries.filter { it.platform == romPlatform || it.platform.matchesPlatform(romPlatform) }
+        val pool = if (compatible.isNotEmpty()) compatible else allEntries
+
+        var bestEntry: SgwGameEntry? = null
+        if (meta != null && meta.gameId > 0) {
+            bestEntry = pool.firstOrNull { it.id == meta.gameId }
+        }
+        if (bestEntry == null) {
+            val romMd5 = rom.md5.trim().lowercase(Locale.ROOT)
+            val romCrc = rom.crc32.takeIf { it != 0L }?.let { "%08x".format(it) }.orEmpty()
+            if (romMd5.isNotBlank() || romCrc.isNotBlank()) {
+                bestEntry = pool.firstOrNull { entry ->
+                    (romMd5.isNotBlank() && entry.md5?.trim()?.lowercase(Locale.ROOT) == romMd5) ||
+                        (romCrc.isNotBlank() && entry.crc?.trim()?.lowercase(Locale.ROOT)?.trimStart('0')?.padStart(8, '0') == romCrc)
+                }
+            }
+        }
+        if (bestEntry == null) {
+            val titleKeys = listOf(
+                rom.fileName,
+                rom.displayTitle,
+                rom.cleanTitleBeforeYear,
+                rom.internalTitle,
+            ).map { SgwVersionMatcher.normalizeTitle(it) }
+                .filter { it.length >= 2 }
+                .distinct()
+            val preferredRegs = extractPreferredRegionsForRom(rom)
+            val candidates = pool.filter { entry ->
+                val eNorm = entry.normalizedTitle.ifBlank { SgwVersionMatcher.normalizeTitle(entry.title) }
+                eNorm.isNotBlank() && titleKeys.any { it == eNorm }
+            }
+            bestEntry = if (candidates.size <= 1) {
+                candidates.firstOrNull()
+            } else {
+                candidates.maxByOrNull { entry ->
+                    val entryRegs = mapRegionsToLibretro(entry.regions)
+                    val regScore = when {
+                        preferredRegs.isNotEmpty() && entryRegs.any { it in preferredRegs } -> 10
+                        "WORLD" in entryRegs -> 4
+                        else -> 0
+                    }
+                    regScore + (if (entry.platform == romPlatform) 5 else 0)
+                }
+            }
+        }
+
+        val url = bestEntry?.coverUrl?.trim()?.takeIf { it.isNotBlank() } ?: run {
+            failedSgwFallback[key] = System.currentTimeMillis()
+            return null
+        }
+        val outFile = File(libretroCacheDir(context), "$key.png")
+        val saved = downloadImageToFile(url, outFile, httpClientOverride = SgwApiClient.imageHttpClient)
+        if (saved == null) {
+            failedSgwFallback[key] = System.currentTimeMillis()
+        }
+        return saved
     }
 
     private suspend fun fetchRaBoxArt(
@@ -494,7 +601,7 @@ object BoxArtRepository {
                 context.assets.open(assetNameFor(system)).bufferedReader(Charsets.UTF_8).use { it.readText() }
             }.onFailure { Log.w(TAG, "Bundled index missing for $system: ${it.message}") }.getOrNull()
 
-            val liveText = if (liveFile.isFile && liveFile.length() > 1024L) {
+            val liveText = if (liveFile.isFile && liveFile.length() > 64L) {
                 runCatching { liveFile.readText() }.getOrNull()?.takeIf { it.isNotBlank() }
             } else null
 
@@ -840,7 +947,7 @@ object BoxArtRepository {
                 res.add(stripped.substringBefore(" - ").trim())
             }
             val noVer = stripped.replace(
-                Regex("""\b(v\d[\d.]*|rev\s*\d+|rus|eng|mod|m\.\s*rus|hack|patched|gb|gbc|gba)\b""", RegexOption.IGNORE_CASE),
+                Regex("""\b(v\d[\d.]*|rev\s*\d+|rus|eng|mod|m\.\s*rus|hack|patched|gb|gbc|gba|msu-?1|nss|bs-?x|sufami)\b""", RegexOption.IGNORE_CASE),
                 " ",
             ).replace(Regex("""\s+"""), " ").trim()
             if (noVer.isNotBlank()) res.add(noVer)

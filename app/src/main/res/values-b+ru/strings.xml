@@ -244,7 +244,7 @@
     <string name="update_downloading_fmt">Загрузка: %1$.0f%% (%2$.2f МБ/с)</string>
     <string name="update_error_fmt">Ошибка загрузки: %s</string>
     <string name="shader_off_name">Отключен (Встроенный)</string>
-    <string name="shader_off_desc">Использовать встроенный шейдер STORM / SkyEmu LCD</string>
+    <string name="shader_off_desc">Использовать встроенный шейдер STORM LCD</string>
     <string name="shader_custom_desc">Пользовательский пресет RetroArch (.slangp)</string>
     <string name="shader_imported_shader">Импортированный шейдер RetroArch</string>
     <string name="shader_imported_preset">Импортированный пресет RetroArch</string>

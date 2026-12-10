@@ -244,7 +244,7 @@
     <string name="update_downloading_fmt">Baixando: %1$.0f%% (%2$.2f MB/s)</string>
     <string name="update_error_fmt">Erro no download: %s</string>
     <string name="shader_off_name">Desativado (Integrado)</string>
-    <string name="shader_off_desc">Usar shader interno STORM / SkyEmu LCD</string>
+    <string name="shader_off_desc">Usar shader interno STORM LCD</string>
     <string name="shader_custom_desc">Predefinição RetroArch personalizada (.slangp)</string>
     <string name="shader_imported_shader">Shader RetroArch importado</string>
     <string name="shader_imported_preset">Predefinição RetroArch importada</string>

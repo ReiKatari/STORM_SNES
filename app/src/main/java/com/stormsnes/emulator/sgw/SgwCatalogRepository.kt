@@ -22,6 +22,23 @@ object SgwCatalogRepository {
     val isLoading: StateFlow<Boolean> = _isLoading.asStateFlow()
 
     private val refreshMutex = Mutex()
+    @Volatile
+    private var lastCoverCatalogAttemptMs: Long = 0L
+
+    suspend fun ensureCatalogForCoverFallback(): SgwCatalogSnapshot {
+        val current = _snapshot.value
+        if (current.allMainGames.isNotEmpty() || current.translations.isNotEmpty()) {
+            return current
+        }
+        val now = System.currentTimeMillis()
+        if (now - lastCoverCatalogAttemptMs < 5 * 60_000L) {
+            return current
+        }
+        lastCoverCatalogAttemptMs = now
+        return runCatching {
+            refreshCatalog(localRoms = emptyList(), forceRefresh = false)
+        }.getOrDefault(_snapshot.value)
+    }
 
     suspend fun refreshCatalog(localRoms: List<RomEntry>, forceRefresh: Boolean = false): SgwCatalogSnapshot {
         return refreshMutex.withLock {

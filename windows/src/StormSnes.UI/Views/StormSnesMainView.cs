@@ -479,7 +479,7 @@ public class StormSnesMainView : Grid
 
         try
         {
-            var curVer = AuroraDualMirrorUpdater.TryParseSemanticVersion(GbcaLoc.AppVersion, out var parsed) ? parsed : new Version(1, 9, 3);
+            var curVer = AuroraDualMirrorUpdater.TryParseSemanticVersion(GbcaLoc.AppVersion, out var parsed) ? parsed : new Version(1, 1, 1);
             var updater = new AuroraDualMirrorUpdater();
             var res = await updater.CheckStormSnesUpdateAsync(curVer, StormSnesUiState.Instance.Settings.DefaultUpdateSource);
 

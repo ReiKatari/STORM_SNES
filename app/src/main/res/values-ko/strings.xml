@@ -244,7 +244,7 @@
     <string name="update_downloading_fmt">다운로드 중: %1$.0f%% (%2$.2f MB/s)</string>
     <string name="update_error_fmt">다운로드 오류: %s</string>
     <string name="shader_off_name">사용 안 함 (내장)</string>
-    <string name="shader_off_desc">내장 STORM / SkyEmu LCD 셰이더 사용</string>
+    <string name="shader_off_desc">내장 STORM LCD 셰이더 사용</string>
     <string name="shader_custom_desc">사용자 지정 RetroArch 프리셋 (.slangp)</string>
     <string name="shader_imported_shader">가져온 RetroArch 셰이더</string>
     <string name="shader_imported_preset">가져온 RetroArch 프리셋</string>
