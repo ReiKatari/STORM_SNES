@@ -121,158 +121,242 @@ fun Console3DBootScreen(
             verticalArrangement = Arrangement.Center,
             modifier = Modifier.padding(24.dp),
         ) {
-            // 3D Rotating GBA + GB/GBC Console Silhouette
+            // 3D Rotating 4-Button SNES / Super Famicom Console Silhouette
             Box(
                 modifier = Modifier
-                    .width(304.dp)
-                    .height(178.dp)
+                    .width(322.dp)
+                    .height(184.dp)
                     .graphicsLayer {
                         rotationY = spinY
                         rotationX = tiltX
                         scaleX = 0.85f + 0.15f * revealAnim.value
                         scaleY = 0.85f + 0.15f * revealAnim.value
                         cameraDistance = 14f * density
-                    }
-                    .shadow(28.dp, RoundedCornerShape(38.dp), spotColor = Color(0xFF00E5FF))
-                    .clip(RoundedCornerShape(38.dp))
-                    .background(
-                        Brush.linearGradient(
-                            colors = listOf(Color(0xFF312E81), Color(0xFF1E1B4B), Color(0xFF0F172A)),
-                            start = Offset(0f, 0f),
-                            end = Offset(304f, 178f),
-                        )
-                    )
-                    .border(
-                        width = 1.8.dp,
-                        brush = Brush.linearGradient(
-                            colors = listOf(Color(0xFF00E5FF), Color(0xFF7B2CBF), Color(0xFF38BDF8)),
-                        ),
-                        shape = RoundedCornerShape(38.dp),
-                    )
-                    .padding(16.dp),
+                    },
                 contentAlignment = Alignment.Center,
             ) {
+                // Top L / R Shoulder Triggers
                 Row(
-                    modifier = Modifier.fillMaxSize(),
-                    verticalAlignment = Alignment.CenterVertically,
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .padding(horizontal = 28.dp)
+                        .align(Alignment.TopCenter),
                     horizontalArrangement = Arrangement.SpaceBetween,
                 ) {
-                    // Left D-Pad + Start/Select
-                    Column(
-                        horizontalAlignment = Alignment.CenterHorizontally,
-                        verticalArrangement = Arrangement.Center,
-                        modifier = Modifier.width(52.dp),
-                    ) {
-                        Box(
-                            modifier = Modifier
-                                .size(38.dp)
-                                .clip(CircleShape)
-                                .background(Color(0xFF0B0E17))
-                                .border(1.dp, Color(0x5500E5FF), CircleShape),
-                            contentAlignment = Alignment.Center,
-                        ) {
-                            Canvas(modifier = Modifier.size(26.dp)) {
-                                val arm = size.width * 0.34f
-                                val cx = size.width / 2f
-                                val cy = size.height / 2f
-                                drawRoundRect(Color(0xFF94A3B8), Offset(cx - arm / 2f, 0f), Size(arm, size.height), CornerRadius(3f, 3f))
-                                drawRoundRect(Color(0xFF94A3B8), Offset(0f, cy - arm / 2f), Size(size.width, arm), CornerRadius(3f, 3f))
-                            }
-                        }
-                        Spacer(Modifier.height(10.dp))
-                        Box(Modifier.size(width = 20.dp, height = 5.dp).clip(RoundedCornerShape(3.dp)).background(Color(0xFF475569)))
-                        Spacer(Modifier.height(4.dp))
-                        Box(Modifier.size(width = 20.dp, height = 5.dp).clip(RoundedCornerShape(3.dp)).background(Color(0xFF475569)))
-                    }
-
-                    // Center Recessed LCD Screen with STORM Lightning Glow
                     Box(
                         modifier = Modifier
-                            .weight(1f)
-                            .height(132.dp)
-                            .padding(horizontal = 10.dp)
-                            .clip(RoundedCornerShape(14.dp))
-                            .background(Color(0xFF06080F))
-                            .border(1.4.dp, Color(0xFF00E5FF).copy(alpha = 0.65f), RoundedCornerShape(14.dp)),
+                            .width(56.dp)
+                            .height(14.dp)
+                            .clip(RoundedCornerShape(topStart = 10.dp, topEnd = 10.dp, bottomStart = 4.dp, bottomEnd = 4.dp))
+                            .background(Color(0xFF1E293B))
+                            .border(
+                                1.dp,
+                                Color(0xFF00E5FF).copy(alpha = 0.5f),
+                                RoundedCornerShape(topStart = 10.dp, topEnd = 10.dp, bottomStart = 4.dp, bottomEnd = 4.dp),
+                            ),
                         contentAlignment = Alignment.Center,
                     ) {
-                        Canvas(modifier = Modifier.fillMaxSize()) {
-                            val w = size.width
-                            val h = size.height
-                            drawRect(
-                                brush = Brush.linearGradient(
-                                    colors = listOf(Color(0xFF091B34), Color(0xFF141132), Color(0xFF050A14)),
-                                )
-                            )
-                            val cx = w / 2f
-                            val cy = h / 2f
-                            val bolt = Path().apply {
-                                moveTo(cx + 8f, cy - 30f)
-                                lineTo(cx - 18f, cy + 2f)
-                                lineTo(cx - 2f, cy + 2f)
-                                lineTo(cx - 9f, cy + 30f)
-                                lineTo(cx + 18f, cy - 3f)
-                                lineTo(cx + 2f, cy - 3f)
-                                close()
-                            }
-                            drawPath(
-                                path = bolt,
-                                brush = Brush.linearGradient(
-                                    colors = listOf(Color(0xFF00E5FF), Color(0xFFFFFFFF), Color(0xFFA855F7)),
-                                ),
-                            )
-                            drawPath(
-                                path = bolt,
-                                color = Color(0xFF00E5FF).copy(alpha = 0.55f * pulse),
-                                style = Stroke(width = 2.5f),
-                            )
-                        }
-                        Text(
-                            text = "SNES  |  SUPER FAMICOM  |  MSU-1",
-                            color = Color(0xFF94A3B8),
-                            fontFamily = WatermelonMono,
-                            fontSize = 8.sp,
-                            letterSpacing = 0.9.sp,
-                            modifier = Modifier
-                                .align(Alignment.BottomCenter)
-                                .padding(bottom = 6.dp),
-                        )
+                        Text("L", color = Color(0xFF94A3B8), fontFamily = WatermelonMono, fontSize = 8.sp, fontWeight = FontWeight.Bold)
                     }
-
-                    // Right A/B + Power LED
-                    Column(
-                        horizontalAlignment = Alignment.CenterHorizontally,
-                        verticalArrangement = Arrangement.Center,
-                        modifier = Modifier.width(52.dp),
+                    Box(
+                        modifier = Modifier
+                            .width(56.dp)
+                            .height(14.dp)
+                            .clip(RoundedCornerShape(topStart = 10.dp, topEnd = 10.dp, bottomStart = 4.dp, bottomEnd = 4.dp))
+                            .background(Color(0xFF1E293B))
+                            .border(
+                                1.dp,
+                                Color(0xFFA855F7).copy(alpha = 0.55f),
+                                RoundedCornerShape(topStart = 10.dp, topEnd = 10.dp, bottomStart = 4.dp, bottomEnd = 4.dp),
+                            ),
+                        contentAlignment = Alignment.Center,
                     ) {
+                        Text("R", color = Color(0xFF94A3B8), fontFamily = WatermelonMono, fontSize = 8.sp, fontWeight = FontWeight.Bold)
+                    }
+                }
+
+                // Main Contoured SNES / Super Famicom Body
+                Box(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .height(172.dp)
+                        .align(Alignment.BottomCenter)
+                        .shadow(28.dp, RoundedCornerShape(42.dp), spotColor = Color(0xFF00E5FF))
+                        .clip(RoundedCornerShape(42.dp))
+                        .background(
+                            Brush.linearGradient(
+                                colors = listOf(Color(0xFF2E2A5E), Color(0xFF1A1838), Color(0xFF0F172A)),
+                                start = Offset(0f, 0f),
+                                end = Offset(322f, 172f),
+                            )
+                        )
+                        .border(
+                            width = 1.8.dp,
+                            brush = Brush.linearGradient(
+                                colors = listOf(Color(0xFF00E5FF), Color(0xFF8B5CF6), Color(0xFF38BDF8)),
+                            ),
+                            shape = RoundedCornerShape(42.dp),
+                        )
+                        .padding(horizontal = 14.dp, vertical = 14.dp),
+                    contentAlignment = Alignment.Center,
+                ) {
+                    Row(
+                        modifier = Modifier.fillMaxSize(),
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.SpaceBetween,
+                    ) {
+                        // Left Sculpted Cross D-Pad + Angled Select/Start Pills
+                        Column(
+                            horizontalAlignment = Alignment.CenterHorizontally,
+                            verticalArrangement = Arrangement.Center,
+                            modifier = Modifier.width(62.dp),
+                        ) {
+                            Box(
+                                modifier = Modifier
+                                    .size(44.dp)
+                                    .clip(CircleShape)
+                                    .background(Color(0xFF0B0E17))
+                                    .border(1.2.dp, Color(0x5500E5FF), CircleShape),
+                                contentAlignment = Alignment.Center,
+                            ) {
+                                Canvas(modifier = Modifier.size(30.dp)) {
+                                    val arm = size.width * 0.34f
+                                    val cx = size.width / 2f
+                                    val cy = size.height / 2f
+                                    drawRoundRect(
+                                        Color(0xFF94A3B8),
+                                        Offset(cx - arm / 2f, 0f),
+                                        Size(arm, size.height),
+                                        CornerRadius(3f, 3f),
+                                    )
+                                    drawRoundRect(
+                                        Color(0xFF94A3B8),
+                                        Offset(0f, cy - arm / 2f),
+                                        Size(size.width, arm),
+                                        CornerRadius(3f, 3f),
+                                    )
+                                    drawCircle(Color(0xFF475569), radius = arm * 0.34f, center = Offset(cx, cy))
+                                }
+                            }
+                            Spacer(Modifier.height(12.dp))
+                            Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                                Box(
+                                    Modifier
+                                        .size(width = 18.dp, height = 5.dp)
+                                        .graphicsLayer { rotationZ = -26f }
+                                        .clip(RoundedCornerShape(3.dp))
+                                        .background(Color(0xFF64748B)),
+                                )
+                                Box(
+                                    Modifier
+                                        .size(width = 18.dp, height = 5.dp)
+                                        .graphicsLayer { rotationZ = -26f }
+                                        .clip(RoundedCornerShape(3.dp))
+                                        .background(Color(0xFF64748B)),
+                                )
+                            }
+                        }
+
+                        // Center Recessed CRT / Wide Display with STORM Lightning Glow
                         Box(
                             modifier = Modifier
-                                .size(7.dp)
-                                .clip(CircleShape)
-                                .background(Color(0xFF00E676).copy(alpha = pulse))
-                                .shadow(6.dp, CircleShape, spotColor = Color(0xFF00E676)),
-                        )
-                        Spacer(Modifier.height(16.dp))
-                        Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-                            Box(
-                                modifier = Modifier
-                                    .size(20.dp)
-                                    .clip(CircleShape)
-                                    .background(Color(0xFF00E5FF).copy(alpha = 0.25f))
-                                    .border(1.2.dp, Color(0xFF00E5FF), CircleShape),
-                                contentAlignment = Alignment.Center,
-                            ) {
-                                Text("B", color = Color.White, fontSize = 9.sp, fontWeight = FontWeight.Bold)
+                                .weight(1f)
+                                .height(128.dp)
+                                .padding(horizontal = 8.dp)
+                                .clip(RoundedCornerShape(14.dp))
+                                .background(Color(0xFF06080F))
+                                .border(1.4.dp, Color(0xFF00E5FF).copy(alpha = 0.65f), RoundedCornerShape(14.dp)),
+                            contentAlignment = Alignment.Center,
+                        ) {
+                            Canvas(modifier = Modifier.fillMaxSize()) {
+                                val w = size.width
+                                val h = size.height
+                                drawRect(
+                                    brush = Brush.linearGradient(
+                                        colors = listOf(Color(0xFF091B34), Color(0xFF141132), Color(0xFF050A14)),
+                                    )
+                                )
+                                val cx = w / 2f
+                                val cy = h / 2f
+                                val bolt = Path().apply {
+                                    moveTo(cx + 8f, cy - 30f)
+                                    lineTo(cx - 18f, cy + 2f)
+                                    lineTo(cx - 2f, cy + 2f)
+                                    lineTo(cx - 9f, cy + 30f)
+                                    lineTo(cx + 18f, cy - 3f)
+                                    lineTo(cx + 2f, cy - 3f)
+                                    close()
+                                }
+                                drawPath(
+                                    path = bolt,
+                                    brush = Brush.linearGradient(
+                                        colors = listOf(Color(0xFF00E5FF), Color(0xFFFFFFFF), Color(0xFFA855F7)),
+                                    ),
+                                )
+                                drawPath(
+                                    path = bolt,
+                                    color = Color(0xFF00E5FF).copy(alpha = 0.55f * pulse),
+                                    style = Stroke(width = 2.5f),
+                                )
                             }
+                            Text(
+                                text = "SNES  |  SUPER FAMICOM  |  MSU-1",
+                                color = Color(0xFF94A3B8),
+                                fontFamily = WatermelonMono,
+                                fontSize = 7.5.sp,
+                                letterSpacing = 0.8.sp,
+                                modifier = Modifier
+                                    .align(Alignment.BottomCenter)
+                                    .padding(bottom = 6.dp),
+                            )
+                        }
+
+                        // Right Power LED + Authentic 4-Button SNES Diamond (X / Y / A / B)
+                        Column(
+                            horizontalAlignment = Alignment.CenterHorizontally,
+                            verticalArrangement = Arrangement.Center,
+                            modifier = Modifier.width(64.dp),
+                        ) {
                             Box(
                                 modifier = Modifier
-                                    .size(20.dp)
+                                    .size(7.dp)
                                     .clip(CircleShape)
-                                    .background(Color(0xFFA855F7).copy(alpha = 0.30f))
-                                    .border(1.2.dp, Color(0xFFA855F7), CircleShape),
-                                contentAlignment = Alignment.Center,
+                                    .background(Color(0xFF00E676).copy(alpha = pulse))
+                                    .shadow(6.dp, CircleShape, spotColor = Color(0xFF00E676)),
+                            )
+                            Spacer(Modifier.height(10.dp))
+                            Box(
+                                modifier = Modifier
+                                    .size(56.dp)
+                                    .clip(CircleShape)
+                                    .background(Color(0xFF0B0E17).copy(alpha = 0.72f))
+                                    .border(1.dp, Color(0x3394A3B8), CircleShape)
+                                    .padding(3.dp),
                             ) {
-                                Text("A", color = Color.White, fontSize = 9.sp, fontWeight = FontWeight.Bold)
+                                // Top: X
+                                SnesDiamondKeyCap(
+                                    label = "X",
+                                    accent = Color(0xFF3B82F6),
+                                    modifier = Modifier.align(Alignment.TopCenter),
+                                )
+                                // Left: Y
+                                SnesDiamondKeyCap(
+                                    label = "Y",
+                                    accent = Color(0xFF10B981),
+                                    modifier = Modifier.align(Alignment.CenterStart),
+                                )
+                                // Right: A
+                                SnesDiamondKeyCap(
+                                    label = "A",
+                                    accent = Color(0xFFFF2E55),
+                                    modifier = Modifier.align(Alignment.CenterEnd),
+                                )
+                                // Bottom: B
+                                SnesDiamondKeyCap(
+                                    label = "B",
+                                    accent = Color(0xFFFACC15),
+                                    modifier = Modifier.align(Alignment.BottomCenter),
+                                )
                             }
                         }
                     }
@@ -311,5 +395,28 @@ fun Console3DBootScreen(
                     .clip(RoundedCornerShape(2.dp)),
             )
         }
+    }
+}
+
+@Composable
+private fun SnesDiamondKeyCap(
+    label: String,
+    accent: Color,
+    modifier: Modifier = Modifier,
+) {
+    Box(
+        modifier = modifier
+            .size(16.dp)
+            .clip(CircleShape)
+            .background(accent.copy(alpha = 0.28f))
+            .border(1.1.dp, accent, CircleShape),
+        contentAlignment = Alignment.Center,
+    ) {
+        Text(
+            text = label,
+            color = Color.White,
+            fontSize = 8.sp,
+            fontWeight = FontWeight.Bold,
+        )
     }
 }

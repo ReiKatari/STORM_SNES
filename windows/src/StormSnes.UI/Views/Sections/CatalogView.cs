@@ -48,7 +48,11 @@ public sealed class CatalogView : Grid
     private readonly TextBlock _refreshLabel;
     private readonly Border _folderBtn;
     private readonly TextBlock _folderLabel;
-    private readonly WrapPanel _chipsPanel;
+    private readonly WrapPanel _filterBar;
+    private readonly TextBlock _platformLabel;
+    private readonly ComboBox _platformCombo;
+    private readonly ComboBox _sourceCombo;
+    private readonly ComboBox _regionCombo;
     private readonly Border _downloadBanner;
     private readonly TextBlock _dlTitleText;
     private readonly ProgressBar _dlProgressBar;
@@ -61,10 +65,24 @@ public sealed class CatalogView : Grid
     private readonly TextBlock _emptyLabel;
     private readonly ScrollViewer _scrollViewer;
 
-    private readonly List<(CatalogFilterKind Kind, Color Accent, Border Chip, TextBlock Label)> _chips = [];
+    private readonly List<CatalogFilterKind> _filterOrder =
+    [
+        CatalogFilterKind.All,
+        CatalogFilterKind.Snes,
+        CatalogFilterKind.Sfc,
+        CatalogFilterKind.Satellaview,
+        CatalogFilterKind.SufamiTurbo,
+        CatalogFilterKind.Nss,
+        CatalogFilterKind.Msu1,
+        CatalogFilterKind.Translations,
+        CatalogFilterKind.Updates,
+    ];
+    private bool _suppressFilterEvents;
     private readonly SemaphoreSlim _coverSemaphore = new(4, 4);
     private CancellationTokenSource? _coverCts;
     private CatalogFilterKind _activeFilter = CatalogFilterKind.All;
+    private string _activeSourceKey = "ALL";
+    private string _activeRegionKey = "ALL";
     private string _searchQuery = string.Empty;
     private bool _isLoading;
     private bool _isDownloading;
@@ -111,7 +129,7 @@ public sealed class CatalogView : Grid
         var titleRow = new StackPanel { Orientation = Orientation.Horizontal, Spacing = 8, VerticalAlignment = VerticalAlignment.Center };
         _titleText = new TextBlock
         {
-            Text = GbcaLoc.T("CatalogTitle"),
+            Text = SnesLoc.T("CatalogTitle"),
             FontSize = 18,
             FontWeight = FontWeight.Black,
             Foreground = StormThemeBrushes.PrimaryText,
@@ -147,7 +165,7 @@ public sealed class CatalogView : Grid
 
         _subtitleText = new TextBlock
         {
-            Text = GbcaLoc.T("CatalogSubtitle"),
+            Text = SnesLoc.T("CatalogSubtitle"),
             FontSize = 11.5,
             Foreground = StormThemeBrushes.SecondaryText,
             TextTrimming = TextTrimming.CharacterEllipsis
@@ -158,7 +176,7 @@ public sealed class CatalogView : Grid
 
         _searchBox = new AuroraSearchBox
         {
-            PlaceholderText = GbcaLoc.T("CatalogSearchPlaceholder"),
+            PlaceholderText = SnesLoc.T("CatalogSearchPlaceholder"),
             Width = 250,
             VerticalAlignment = VerticalAlignment.Center
         };
@@ -174,25 +192,89 @@ public sealed class CatalogView : Grid
         topBar.Children.Add(_folderBtn);
         Grid.SetColumn(_folderBtn, 2);
 
-        (_refreshBtn, _refreshLabel) = CreateHeaderButton(AuroraIconKind.ResetCycle, GbcaLoc.T("CatalogRefreshBtn"), () => _ = LoadCatalogAsync(forceRefresh: true));
+        (_refreshBtn, _refreshLabel) = CreateHeaderButton(AuroraIconKind.ResetCycle, SnesLoc.T("CatalogRefreshBtn"), () => _ = LoadCatalogAsync(forceRefresh: true));
         topBar.Children.Add(_refreshBtn);
         Grid.SetColumn(_refreshBtn, 3);
 
         Children.Add(topBar);
 
-        // 2. Platform & Section Tabs Row ("All" always first & default, then 6 SNES Platforms, Translations, Updates)
-        _chipsPanel = new WrapPanel { Orientation = Orientation.Horizontal, Margin = new Thickness(0, 0, 0, 6) };
-        AddFilterChip(CatalogFilterKind.All, AuroraIconKind.WifiGlobe, GbcaLoc.T("CatalogFilterAll"), Color.Parse("#10B981"));
-        AddFilterChip(CatalogFilterKind.Snes, AuroraIconKind.GamepadController, "Super Nintendo Entertainment System", Color.Parse("#6D28D9"));
-        AddFilterChip(CatalogFilterKind.Sfc, AuroraIconKind.RomCartridge, "Nintendo Super Famicom", Color.Parse("#DC2626"));
-        AddFilterChip(CatalogFilterKind.Satellaview, AuroraIconKind.WifiGlobe, "Nintendo Satellaview", Color.Parse("#0EA5E9"));
-        AddFilterChip(CatalogFilterKind.SufamiTurbo, AuroraIconKind.ThemePalette, "Bandai Sufami Turbo", Color.Parse("#14B8A6"));
-        AddFilterChip(CatalogFilterKind.Nss, AuroraIconKind.TrophyCrown, "Nintendo Super System", Color.Parse("#F59E0B"));
-        AddFilterChip(CatalogFilterKind.Msu1, AuroraIconKind.AudioWaveDsp, "Super Nintendo Entertainment System (MSU-1)", Color.Parse("#EC4899"));
-        AddFilterChip(CatalogFilterKind.Translations, AuroraIconKind.AiTranslatorSpark, GbcaLoc.T("CatalogFilterTranslations"), Color.Parse("#EC4899"));
-        AddFilterChip(CatalogFilterKind.Updates, AuroraIconKind.UpdateRocket, string.Format(CultureInfo.InvariantCulture, GbcaLoc.T("CatalogFilterUpdatesFmt"), 0), Color.Parse("#10B981"));
-        Children.Add(_chipsPanel);
-        Grid.SetRow(_chipsPanel, 1);
+        // 2. Platform & Section Dropdown Selector ("All" always first & default, then 6 SNES Platforms, Translations, Updates)
+        _platformLabel = new TextBlock
+        {
+            Text = SnesLoc.T("CatalogPlatformLabel"),
+            FontSize = 12,
+            FontWeight = FontWeight.SemiBold,
+            Foreground = StormThemeBrushes.SecondaryText,
+            VerticalAlignment = VerticalAlignment.Center
+        };
+        _platformCombo = new ComboBox
+        {
+            MinWidth = 260,
+            MaxWidth = 360,
+            Margin = new Thickness(0, 0, 10, 4),
+            ItemTemplate = StormDropdownIcons.ItemTemplate,
+            VerticalAlignment = VerticalAlignment.Center
+        };
+        _platformCombo.SelectionChanged += (_, _) =>
+        {
+            if (_suppressFilterEvents) return;
+            int idx = _platformCombo.SelectedIndex;
+            if (idx >= 0 && idx < _filterOrder.Count)
+            {
+                AuroraTactileFeedbackService.Instance.PlayClick();
+                _activeFilter = _filterOrder[idx];
+                RebuildCards();
+            }
+        };
+        _sourceCombo = new ComboBox
+        {
+            MinWidth = 170,
+            MaxWidth = 240,
+            Margin = new Thickness(0, 0, 10, 4),
+            ItemTemplate = StormDropdownIcons.ItemTemplate,
+            VerticalAlignment = VerticalAlignment.Center
+        };
+        _sourceCombo.SelectionChanged += (_, _) =>
+        {
+            if (_suppressFilterEvents) return;
+            if (_sourceCombo.SelectedItem is DropdownOptionItem opt)
+            {
+                AuroraTactileFeedbackService.Instance.PlayClick();
+                _activeSourceKey = string.IsNullOrWhiteSpace(opt.Key) ? "ALL" : opt.Key;
+                RebuildCards();
+            }
+        };
+        _regionCombo = new ComboBox
+        {
+            MinWidth = 150,
+            MaxWidth = 210,
+            Margin = new Thickness(0, 0, 0, 4),
+            ItemTemplate = StormDropdownIcons.ItemTemplate,
+            VerticalAlignment = VerticalAlignment.Center
+        };
+        _regionCombo.SelectionChanged += (_, _) =>
+        {
+            if (_suppressFilterEvents) return;
+            if (_regionCombo.SelectedItem is DropdownOptionItem opt)
+            {
+                AuroraTactileFeedbackService.Instance.PlayClick();
+                _activeRegionKey = string.IsNullOrWhiteSpace(opt.Key) ? "ALL" : opt.Key;
+                RebuildCards();
+            }
+        };
+        _filterBar = new WrapPanel
+        {
+            Orientation = Orientation.Horizontal,
+            Margin = new Thickness(0, 0, 0, 6),
+            VerticalAlignment = VerticalAlignment.Center
+        };
+        _platformLabel.Margin = new Thickness(0, 0, 8, 4);
+        _filterBar.Children.Add(_platformLabel);
+        _filterBar.Children.Add(_platformCombo);
+        _filterBar.Children.Add(_sourceCombo);
+        _filterBar.Children.Add(_regionCombo);
+        Children.Add(_filterBar);
+        Grid.SetRow(_filterBar, 1);
 
         // 3. Active Download Banner
         _downloadBanner = new Border
@@ -207,7 +289,7 @@ public sealed class CatalogView : Grid
         _dlTitleText = new TextBlock { FontSize = 12.5, FontWeight = FontWeight.Bold, Foreground = StormThemeBrushes.PrimaryText, TextTrimming = TextTrimming.CharacterEllipsis };
         dlGrid.Children.Add(_dlTitleText);
 
-        (_dlCancelBtn, _dlCancelLabel) = CreateHeaderButton(AuroraIconKind.WindowClose, GbcaLoc.T("CatalogCancelBtn"), () => _downloadCts?.Cancel());
+        (_dlCancelBtn, _dlCancelLabel) = CreateHeaderButton(AuroraIconKind.WindowClose, SnesLoc.T("CatalogCancelBtn"), () => _downloadCts?.Cancel());
         _dlCancelBtn.Height = 28;
         dlGrid.Children.Add(_dlCancelBtn);
         Grid.SetColumn(_dlCancelBtn, 1);
@@ -237,7 +319,7 @@ public sealed class CatalogView : Grid
         _cardsWrap = new WrapPanel { Orientation = Orientation.Horizontal, HorizontalAlignment = HorizontalAlignment.Left };
         _emptyLabel = new TextBlock
         {
-            Text = GbcaLoc.T("CatalogEmptyMsg"),
+            Text = SnesLoc.T("CatalogEmptyMsg"),
             FontSize = 13,
             Foreground = StormThemeBrushes.SecondaryText,
             Margin = new Thickness(4, 20, 4, 20),
@@ -267,7 +349,7 @@ public sealed class CatalogView : Grid
         {
             _folderLabel.Text = BuildFolderButtonText();
         });
-        GbcaLoc.LanguageChanged += _ => Dispatcher.UIThread.Post(ApplyLocalization);
+        SnesLoc.LanguageChanged += _ => Dispatcher.UIThread.Post(ApplyLocalization);
         StormThemeBrushes.BindTheme(this, ApplyThemeStyles);
 
         ApplyLocalization();
@@ -299,7 +381,7 @@ public sealed class CatalogView : Grid
         _isLoading = true;
         Dispatcher.UIThread.Post(() =>
         {
-            _emptyLabel.Text = GbcaLoc.T("CatalogLoadingMsg");
+            _emptyLabel.Text = SnesLoc.T("CatalogLoadingMsg");
             _emptyLabel.IsVisible = StormSnesUiState.Instance.CatalogGames.Count == 0;
         });
 
@@ -324,12 +406,13 @@ public sealed class CatalogView : Grid
 
     private void ApplyLocalization()
     {
-        _titleText.Text = GbcaLoc.T("CatalogTitle");
-        _subtitleText.Text = GbcaLoc.T("CatalogSubtitle");
-        _searchBox.PlaceholderText = GbcaLoc.T("CatalogSearchPlaceholder");
-        _refreshLabel.Text = GbcaLoc.T("CatalogRefreshBtn");
+        _titleText.Text = SnesLoc.T("CatalogTitle");
+        _subtitleText.Text = SnesLoc.T("CatalogSubtitle");
+        _searchBox.PlaceholderText = SnesLoc.T("CatalogSearchPlaceholder");
+        _refreshLabel.Text = SnesLoc.T("CatalogRefreshBtn");
         _folderLabel.Text = BuildFolderButtonText();
-        _dlCancelLabel.Text = GbcaLoc.T("CatalogCancelBtn");
+        _dlCancelLabel.Text = SnesLoc.T("CatalogCancelBtn");
+        _platformLabel.Text = SnesLoc.T("CatalogPlatformLabel");
         UpdateChipLabelsAndStyles();
         RebuildCards();
     }
@@ -357,6 +440,7 @@ public sealed class CatalogView : Grid
         _dlCancelBtn.Background = StormThemeBrushes.RowSurface;
         _dlCancelBtn.BorderBrush = StormThemeBrushes.SubtleBorder;
         _dlCancelLabel.Foreground = StormThemeBrushes.PrimaryText;
+        _platformLabel.Foreground = StormThemeBrushes.SecondaryText;
         UpdateChipLabelsAndStyles();
         RebuildCards();
     }
@@ -366,7 +450,7 @@ public sealed class CatalogView : Grid
         string dir = SgwCatalogService.ResolveTargetDirectory(StormSnesUiState.Instance.Settings);
         string leaf = Path.GetFileName(dir.TrimEnd(Path.DirectorySeparatorChar, Path.AltDirectorySeparatorChar));
         if (string.IsNullOrWhiteSpace(leaf)) leaf = dir;
-        return $"{GbcaLoc.T("CatalogFolderLabel")} {leaf}";
+        return $"{SnesLoc.T("CatalogFolderLabel")} {leaf}";
     }
 
     private async Task PickDownloadFolderAsync()
@@ -376,7 +460,7 @@ public sealed class CatalogView : Grid
 
         var folders = await top.StorageProvider.OpenFolderPickerAsync(new FolderPickerOpenOptions
         {
-            Title = GbcaLoc.T("MenuScanFolder"),
+            Title = SnesLoc.T("MenuScanFolder"),
             AllowMultiple = false
         });
         string? folder = folders.Count > 0 ? folders[0].TryGetLocalPath() : null;
@@ -388,33 +472,6 @@ public sealed class CatalogView : Grid
             StormSnesUiState.Instance.SaveSettings(notify: true);
             _folderLabel.Text = BuildFolderButtonText();
         }
-    }
-
-    private void AddFilterChip(CatalogFilterKind kind, AuroraIconKind icon, string text, Color accent)
-    {
-        var chip = new Border
-        {
-            Height = 32,
-            Padding = new Thickness(12, 4),
-            Margin = new Thickness(0, 0, 8, 6),
-            CornerRadius = new CornerRadius(16),
-            BorderThickness = new Thickness(1),
-            Cursor = new Cursor(StandardCursorType.Hand)
-        };
-        var row = new StackPanel { Orientation = Orientation.Horizontal, Spacing = 6, VerticalAlignment = VerticalAlignment.Center };
-        row.Children.Add(new AuroraVectorIcon { Kind = icon, Size = 14, VerticalAlignment = VerticalAlignment.Center });
-        var tb = new TextBlock { Text = text, FontSize = 11.5, FontWeight = FontWeight.SemiBold, VerticalAlignment = VerticalAlignment.Center };
-        row.Children.Add(tb);
-        chip.Child = row;
-        chip.PointerPressed += (_, _) =>
-        {
-            AuroraTactileFeedbackService.Instance.PlayClick();
-            _activeFilter = kind;
-            UpdateChipLabelsAndStyles();
-            RebuildCards();
-        };
-        _chipsPanel.Children.Add(chip);
-        _chips.Add((kind, accent, chip, tb));
     }
 
     private void UpdateChipLabelsAndStyles()
@@ -431,30 +488,57 @@ public sealed class CatalogView : Grid
         _headerUpdatesBadge.IsVisible = updateCount > 0;
         _headerUpdatesBadgeText.Text = updateCount > 99 ? "99+" : updateCount.ToString(CultureInfo.InvariantCulture);
 
-        foreach (var (kind, accent, chip, label) in _chips)
-        {
-            chip.IsVisible = true;
-            label.Text = kind switch
-            {
-                CatalogFilterKind.All => $"{GbcaLoc.T("CatalogFilterAll")} ({allGames.Count})",
-                CatalogFilterKind.Snes => $"Super Nintendo Entertainment System ({snesCount})",
-                CatalogFilterKind.Sfc => $"Nintendo Super Famicom ({sfcCount})",
-                CatalogFilterKind.Satellaview => $"Nintendo Satellaview ({bsxCount})",
-                CatalogFilterKind.SufamiTurbo => $"Bandai Sufami Turbo ({sufamiCount})",
-                CatalogFilterKind.Nss => $"Nintendo Super System ({nssCount})",
-                CatalogFilterKind.Msu1 => $"Super Nintendo Entertainment System (MSU-1) ({msu1Count})",
-                CatalogFilterKind.Translations => $"{GbcaLoc.T("CatalogFilterTranslations")} ({transCount})",
-                CatalogFilterKind.Updates => string.Format(CultureInfo.InvariantCulture, GbcaLoc.T("CatalogFilterUpdatesFmt"), updateCount),
-                _ => label.Text
-            };
+        DropdownOptionItem[] options =
+        [
+            new($"{SnesLoc.T("CatalogFilterAll")} ({allGames.Count})", "ic_plat_all.png"),
+            new($"Super Nintendo Entertainment System ({snesCount})", "ic_plat_snes.png"),
+            new($"Nintendo Super Famicom ({sfcCount})", "ic_plat_sfc.png"),
+            new($"Nintendo Satellaview ({bsxCount})", "ic_plat_satellaview.png"),
+            new($"Bandai Sufami Turbo ({sufamiCount})", "ic_plat_sufami_turbo.png"),
+            new($"Nintendo Super System ({nssCount})", "ic_plat_nss.png"),
+            new($"Super Nintendo Entertainment System (MSU-1) ({msu1Count})", "ic_plat_msu1.png"),
+            new($"{SnesLoc.T("CatalogFilterTranslations")} ({transCount})", "ic_cat_translations.png"),
+            new(string.Format(CultureInfo.InvariantCulture, SnesLoc.T("CatalogFilterUpdatesFmt"), updateCount), "ic_cat_all_games.png"),
+        ];
 
-            bool sel = kind == _activeFilter;
-            chip.Background = sel
-                ? new SolidColorBrush(Color.FromArgb(80, accent.R, accent.G, accent.B))
-                : StormThemeBrushes.RowSurface;
-            chip.BorderBrush = sel ? new SolidColorBrush(accent) : StormThemeBrushes.SubtleBorder;
-            label.Foreground = sel ? StormThemeBrushes.PrimaryText : StormThemeBrushes.BodyText;
+        var sourceOptions = new List<DropdownOptionItem>
+        {
+            new(SnesLoc.T("CatalogFilterAll"), StormDropdownIcons.GetSourceIconFile("ALL"), "ALL"),
+            new("STORM TEAM", StormDropdownIcons.GetSourceIconFile("STORM_TEAM"), "STORM_TEAM"),
+            new(SnesLoc.T("CatalogFilterTranslations"), StormDropdownIcons.GetSourceIconFile("TRANSLATIONS"), "TRANSLATIONS"),
+            new(SnesLoc.T("CatalogInstalledBadge"), StormDropdownIcons.GetSourceIconFile("INSTALLED"), "INSTALLED"),
+        };
+        var otherTeams = allGames
+            .Where(g => !g.IsStormTeam && !string.IsNullOrWhiteSpace(g.EffectiveTranslator) && !string.Equals(g.EffectiveTranslator.Trim(), "STORM TEAM", StringComparison.OrdinalIgnoreCase))
+            .Select(g => g.EffectiveTranslator.Trim())
+            .Distinct(StringComparer.OrdinalIgnoreCase)
+            .OrderBy(t => t, StringComparer.OrdinalIgnoreCase);
+        foreach (string team in otherTeams)
+        {
+            sourceOptions.Add(new DropdownOptionItem(team, StormDropdownIcons.GetSourceIconFile(team), "TEAM:" + team));
         }
+
+        DropdownOptionItem[] regionOptions =
+        [
+            new(SnesLoc.T("CatalogFilterAll"), StormDropdownIcons.GetRegionIconFile("ALL"), "ALL"),
+            new(SnesLoc.T("RegionUsa"), StormDropdownIcons.GetRegionIconFile("US"), "US"),
+            new(SnesLoc.T("RegionEurope"), StormDropdownIcons.GetRegionIconFile("EU"), "EU"),
+            new(SnesLoc.T("RegionJapan"), StormDropdownIcons.GetRegionIconFile("JP"), "JP"),
+            new(SnesLoc.T("RegionWorld"), StormDropdownIcons.GetRegionIconFile("WW"), "WW"),
+            new("BRA", StormDropdownIcons.GetRegionIconFile("BR"), "BR"),
+            new("KOR", StormDropdownIcons.GetRegionIconFile("KR"), "KR"),
+        ];
+
+        _suppressFilterEvents = true;
+        _platformCombo.ItemsSource = options;
+        _platformCombo.SelectedIndex = Math.Max(0, _filterOrder.IndexOf(_activeFilter));
+        _sourceCombo.ItemsSource = sourceOptions;
+        int srcIdx = sourceOptions.FindIndex(o => string.Equals(o.Key, _activeSourceKey, StringComparison.OrdinalIgnoreCase));
+        _sourceCombo.SelectedIndex = Math.Max(0, srcIdx);
+        _regionCombo.ItemsSource = regionOptions;
+        int regIdx = Array.FindIndex(regionOptions, o => string.Equals(o.Key, _activeRegionKey, StringComparison.OrdinalIgnoreCase));
+        _regionCombo.SelectedIndex = Math.Max(0, regIdx);
+        _suppressFilterEvents = false;
     }
 
     private void RebuildCards()
@@ -491,6 +575,34 @@ public sealed class CatalogView : Grid
             _ => allGames
         };
 
+        if (!string.Equals(_activeSourceKey, "ALL", StringComparison.OrdinalIgnoreCase))
+        {
+            if (string.Equals(_activeSourceKey, "STORM_TEAM", StringComparison.OrdinalIgnoreCase))
+            {
+                filtered = filtered.Where(g => g.IsStormTeam);
+            }
+            else if (string.Equals(_activeSourceKey, "TRANSLATIONS", StringComparison.OrdinalIgnoreCase))
+            {
+                filtered = filtered.Where(g => g.IsTranslationRelease || g.HasTranslation || g.IsRussianTranslation);
+            }
+            else if (string.Equals(_activeSourceKey, "INSTALLED", StringComparison.OrdinalIgnoreCase))
+            {
+                filtered = filtered.Where(g => state.CatalogService.EvaluateGameStatus(g, library, updatesList) != SgwEntryStatus.NotInstalled);
+            }
+            else if (_activeSourceKey.StartsWith("TEAM:", StringComparison.OrdinalIgnoreCase))
+            {
+                string teamTarget = _activeSourceKey[5..];
+                filtered = filtered.Where(g => string.Equals(g.EffectiveTranslator?.Trim(), teamTarget, StringComparison.OrdinalIgnoreCase));
+            }
+        }
+
+        if (!string.Equals(_activeRegionKey, "ALL", StringComparison.OrdinalIgnoreCase))
+        {
+            string regTarget = _activeRegionKey;
+            filtered = filtered.Where(g => SgwCatalogService.SplitRegionStrings(g.Regions)
+                .Any(r => string.Equals(SgwCatalogService.NormalizeRegionTag(r), regTarget, StringComparison.OrdinalIgnoreCase)));
+        }
+
         if (!string.IsNullOrWhiteSpace(_searchQuery))
         {
             string q = _searchQuery.Trim();
@@ -502,8 +614,8 @@ public sealed class CatalogView : Grid
         {
             string? err = state.CatalogService.LastCatalogError;
             _emptyLabel.Text = _isLoading
-                ? GbcaLoc.T("CatalogLoadingMsg")
-                : (!string.IsNullOrWhiteSpace(err) && allGames.Count == 0 ? err : GbcaLoc.T("CatalogEmptyMsg"));
+                ? SnesLoc.T("CatalogLoadingMsg")
+                : (!string.IsNullOrWhiteSpace(err) && allGames.Count == 0 ? err : SnesLoc.T("CatalogEmptyMsg"));
             _emptyLabel.IsVisible = true;
             return;
         }
@@ -599,7 +711,6 @@ public sealed class CatalogView : Grid
         });
 
         var badges = new WrapPanel { Orientation = Orientation.Horizontal };
-        badges.Children.Add(BentoRomCard.CreateTagBadge(game.PlatformName, platColor, true));
         if (game.IsStormTeam)
         {
             badges.Children.Add(BentoRomCard.CreateTagBadge("STORM TEAM", stormGreen, true));
@@ -624,7 +735,7 @@ public sealed class CatalogView : Grid
             };
             infoCol.Children.Add(new TextBlock
             {
-                Text = $"{GbcaLoc.T(reasonKey)} ({updateInfo.LocalVersion} -> {updateInfo.RemoteVersion})",
+                Text = $"{SnesLoc.T(reasonKey)} ({updateInfo.LocalVersion} -> {updateInfo.RemoteVersion})",
                 FontSize = 11,
                 FontWeight = FontWeight.SemiBold,
                 Foreground = new SolidColorBrush(stormGreen),
@@ -684,11 +795,11 @@ public sealed class CatalogView : Grid
         var splitRegions = SgwCatalogService.SplitRegionStrings(game.Regions);
         if (splitRegions.Count > 0)
         {
-            AddMetaRow(GbcaLoc.T("CatalogMetaRegion"), string.Join(", ", splitRegions.Select(GbcaLoc.LocalizeRegion)));
+            AddMetaRow(SnesLoc.T("CatalogMetaRegion"), string.Join(", ", splitRegions.Select(SnesLoc.LocalizeRegion)));
         }
-        AddMetaRow(GbcaLoc.T("CatalogMetaVersion"), game.CleanVersion);
-        AddMetaRow(GbcaLoc.T("CatalogMetaCodeName"), game.CodeName);
-        AddMetaRow(GbcaLoc.T("CatalogMetaTitleId"), game.SerialId);
+        AddMetaRow(SnesLoc.T("CatalogMetaVersion"), game.CleanVersion);
+        AddMetaRow(SnesLoc.T("CatalogMetaCodeName"), game.CodeName);
+        AddMetaRow(SnesLoc.T("CatalogMetaTitleId"), game.SerialId);
 
         string translatorBase = game.EffectiveTranslator;
         if (!string.IsNullOrWhiteSpace(translatorBase))
@@ -705,15 +816,15 @@ public sealed class CatalogView : Grid
                 }
             }
             AddMetaRow(
-                GbcaLoc.T("CatalogMetaTranslator"),
+                SnesLoc.T("CatalogMetaTranslator"),
                 translatorDisplay,
                 (game.IsStormTeam || game.HasTranslation) ? new SolidColorBrush(stormGreen) : null);
         }
 
-        AddMetaRow(GbcaLoc.T("CatalogMetaTranslationVersion"), game.CleanTranslationVersion);
+        AddMetaRow(SnesLoc.T("CatalogMetaTranslationVersion"), game.CleanTranslationVersion);
         if (game.FileSizeBytes > 0 || (!string.IsNullOrWhiteSpace(game.SizeText) && game.DisplaySize != "-"))
         {
-            AddMetaRow(GbcaLoc.T("CatalogMetaSize"), game.DisplaySize);
+            AddMetaRow(SnesLoc.T("CatalogMetaSize"), game.DisplaySize);
         }
 
         root.Children.Add(metaGrid);
@@ -738,7 +849,7 @@ public sealed class CatalogView : Grid
             var notesHeader = new Grid { ColumnDefinitions = new ColumnDefinitions("*,Auto") };
             var notesToggleLabel = new TextBlock
             {
-                Text = GbcaLoc.T("CatalogNotesShow"),
+                Text = SnesLoc.T("CatalogNotesShow"),
                 FontSize = 11,
                 FontWeight = FontWeight.SemiBold,
                 Foreground = new SolidColorBrush(stormGreen),
@@ -774,7 +885,7 @@ public sealed class CatalogView : Grid
                 AuroraTactileFeedbackService.Instance.PlayClick();
                 bool expanded = !notesBody.IsVisible;
                 notesBody.IsVisible = expanded;
-                notesToggleLabel.Text = GbcaLoc.T(expanded ? "CatalogNotesHide" : "CatalogNotesShow");
+                notesToggleLabel.Text = SnesLoc.T(expanded ? "CatalogNotesHide" : "CatalogNotesShow");
                 chevron.Text = expanded ? "-" : "+";
             };
             root.Children.Add(notesCard);
@@ -795,19 +906,19 @@ public sealed class CatalogView : Grid
                 btnBg = new SolidColorBrush(stormGreen);
                 btnBorder = new SolidColorBrush(stormGreen);
                 btnFg = Brushes.White;
-                btnLabel = GbcaLoc.T("CatalogUpdateBtn");
+                btnLabel = SnesLoc.T("CatalogUpdateBtn");
                 break;
             case SgwEntryStatus.Installed:
                 btnBg = new SolidColorBrush(Color.FromArgb(36, stormGreen.R, stormGreen.G, stormGreen.B));
                 btnBorder = new SolidColorBrush(stormGreen);
                 btnFg = new SolidColorBrush(stormGreen);
-                btnLabel = GbcaLoc.T("CatalogInstalledBadge");
+                btnLabel = SnesLoc.T("CatalogInstalledBadge");
                 break;
             default:
                 btnBg = new SolidColorBrush(stormRed);
                 btnBorder = new SolidColorBrush(stormRed);
                 btnFg = Brushes.White;
-                btnLabel = GbcaLoc.T("CatalogDownloadBtn");
+                btnLabel = SnesLoc.T("CatalogDownloadBtn");
                 break;
         }
 
@@ -834,7 +945,7 @@ public sealed class CatalogView : Grid
 
         if (status == SgwEntryStatus.UpdateAvailable && updateInfo != null)
         {
-            ToolTip.SetTip(actionBtn, GbcaLoc.T("CatalogUpdateTooltip"));
+            ToolTip.SetTip(actionBtn, SnesLoc.T("CatalogUpdateTooltip"));
         }
 
         if (canDownload)
@@ -895,13 +1006,13 @@ public sealed class CatalogView : Grid
         }, ct);
     }
 
-    private async Task StartCatalogDownloadAsync(SgwCatalogGame game, GbcaRomRecord? replacingRom)
+    private async Task StartCatalogDownloadAsync(SgwCatalogGame game, SnesRomRecord? replacingRom)
     {
         if (_isDownloading) return;
         _isDownloading = true;
         _downloadCts = new CancellationTokenSource();
 
-        _dlTitleText.Text = string.Format(CultureInfo.InvariantCulture, GbcaLoc.T("CatalogDownloadingFmt"), game.Title);
+        _dlTitleText.Text = string.Format(CultureInfo.InvariantCulture, SnesLoc.T("CatalogDownloadingFmt"), game.Title);
         _dlProgressBar.Value = 0;
         _dlProgressBar.IsIndeterminate = game.FileSizeBytes <= 0;
         _dlStatsText.Text = game.DisplaySize;
@@ -920,7 +1031,7 @@ public sealed class CatalogView : Grid
                     _dlProgressBar.IsIndeterminate = false;
                     double pct = Math.Clamp((double)p.DownloadedBytes * 100.0 / total, 0.0, 100.0);
                     _dlProgressBar.Value = pct;
-                    _dlStatsText.Text = GbcaLoc.Format(
+                    _dlStatsText.Text = SnesLoc.Format(
                         "ProgressMbOfMbFmt",
                         p.DownloadedBytes / (1024.0 * 1024.0),
                         total / (1024.0 * 1024.0));
@@ -931,7 +1042,7 @@ public sealed class CatalogView : Grid
                     _dlStatsText.Text = p.StatusText;
                 }
                 _dlSpeedText.Text = p.SpeedMbPerSec > 0.05
-                    ? string.Format(CultureInfo.InvariantCulture, GbcaLoc.T("UpdateSpeedMbFmt"), p.SpeedMbPerSec)
+                    ? string.Format(CultureInfo.InvariantCulture, SnesLoc.T("UpdateSpeedMbFmt"), p.SpeedMbPerSec)
                     : string.Empty;
             });
         });
@@ -942,14 +1053,14 @@ public sealed class CatalogView : Grid
             if (!res.Success)
             {
                 string errText = res.HttpStatusCode == 404
-                    ? GbcaLoc.T("CatalogHttp404Error")
-                    : (res.ErrorMessage ?? GbcaLoc.T("CommonError"));
+                    ? SnesLoc.T("CatalogHttp404Error")
+                    : (res.ErrorMessage ?? SnesLoc.T("CommonError"));
                 StormSnesUiState.Instance.NotifyStatus(errText);
             }
         }
         catch (OperationCanceledException)
         {
-            StormSnesUiState.Instance.NotifyStatus(GbcaLoc.T("CatalogCancelBtn"));
+            StormSnesUiState.Instance.NotifyStatus(SnesLoc.T("CatalogCancelBtn"));
         }
         catch (Exception ex)
         {

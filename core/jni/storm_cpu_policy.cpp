@@ -33,11 +33,21 @@ static bool read_cpu_capacity(size_t cpu, uint32_t& out_val) {
 }
 
 void pin_current_thread_to_big_cores(bool enable) {
-    cpu_set_t current;
-    CPU_ZERO(&current);
-    if (sched_getaffinity(0, sizeof(current), &current) != 0) return;
+    static thread_local cpu_set_t tl_orig_mask{};
+    static thread_local bool tl_has_orig_mask = false;
+
+    if (!tl_has_orig_mask) {
+        CPU_ZERO(&tl_orig_mask);
+        if (sched_getaffinity(0, sizeof(tl_orig_mask), &tl_orig_mask) == 0 && CPU_COUNT(&tl_orig_mask) > 0) {
+            tl_has_orig_mask = true;
+        }
+    }
 
     if (!enable) {
+        if (tl_has_orig_mask) {
+            sched_setaffinity(0, sizeof(tl_orig_mask), &tl_orig_mask);
+            return;
+        }
         cpu_set_t all;
         CPU_ZERO(&all);
         for (size_t cpu = 0; cpu < 64 && cpu < CPU_SETSIZE; ++cpu) {
@@ -48,10 +58,17 @@ void pin_current_thread_to_big_cores(bool enable) {
         return;
     }
 
+    const cpu_set_t& base = tl_has_orig_mask ? tl_orig_mask : [&]() {
+        static thread_local cpu_set_t cur{};
+        CPU_ZERO(&cur);
+        sched_getaffinity(0, sizeof(cur), &cur);
+        return cur;
+    }();
+
     struct CoreCap { size_t cpu; uint32_t cap; };
     std::vector<CoreCap> cores;
     for (size_t cpu = 0; cpu < CPU_SETSIZE && cpu < 64; ++cpu) {
-        if (!CPU_ISSET(cpu, &current)) continue;
+        if (!CPU_ISSET(cpu, &base)) continue;
         uint32_t cap = 0;
         if (read_cpu_capacity(cpu, cap)) {
             cores.push_back({ cpu, cap });
@@ -65,9 +82,9 @@ void pin_current_thread_to_big_cores(bool enable) {
         min_cap = std::min(min_cap, c.cap);
         max_cap = std::max(max_cap, c.cap);
     }
-    if (max_cap <= min_cap) return; // Homogeneous
+    if (max_cap <= min_cap) return;
 
-    // Pick big + prime cores strictly above the LITTLE cluster floor
+    // Pin to big + prime cores strictly above the LITTLE cluster floor
     cpu_set_t big_set;
     CPU_ZERO(&big_set);
     for (const auto& c : cores) {

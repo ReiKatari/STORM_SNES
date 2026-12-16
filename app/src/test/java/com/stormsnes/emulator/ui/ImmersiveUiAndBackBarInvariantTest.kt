@@ -3,6 +3,7 @@ package com.stormsnes.emulator.ui
 import androidx.compose.ui.unit.dp
 import com.stormsnes.emulator.ui.common.StormBackButtonBottomPadding
 import com.stormsnes.emulator.ui.common.StormBackButtonIconSize
+import com.stormsnes.emulator.ui.common.StormBackButtonLandscapeSize
 import com.stormsnes.emulator.ui.common.StormBackButtonSize
 import com.stormsnes.emulator.ui.common.StormBackButtonTopPadding
 import com.stormsnes.emulator.ui.common.StormModalBackBarReservedHeight
@@ -38,11 +39,12 @@ class ImmersiveUiAndBackBarInvariantTest {
 
     @Test
     fun canonicalBackButtonMetricsMatchStormDs() {
-        assertEquals(44.dp, StormBackButtonSize)
+        assertEquals(42.dp, StormBackButtonSize)
+        assertEquals(38.dp, StormBackButtonLandscapeSize)
         assertEquals(20.dp, StormBackButtonIconSize)
-        assertEquals(12.dp, StormBackButtonTopPadding)
-        assertEquals(16.dp, StormBackButtonBottomPadding)
-        assertEquals(76.dp, StormModalBackBarReservedHeight)
+        assertEquals(5.dp, StormBackButtonTopPadding)
+        assertEquals(5.dp, StormBackButtonBottomPadding)
+        assertEquals(52.dp, StormModalBackBarReservedHeight)
     }
 
     @Test

@@ -73,31 +73,11 @@
     "format": "slangp"
   },
   {
-    "id": "storm_lcd_gba_grid",
-    "name": "LCD GBA Grid",
-    "group": "handheld",
-    "category": "handheld",
-    "presetPath": "lcd-gba-grid.slangp",
-    "passes": 1,
-    "featured": false,
-    "format": "slangp"
-  },
-  {
     "id": "storm_lcd_dmg_olive",
     "name": "LCD Classic Olive",
     "group": "handheld",
     "category": "handheld",
     "presetPath": "lcd-dmg-olive.slangp",
-    "passes": 1,
-    "featured": false,
-    "format": "slangp"
-  },
-  {
-    "id": "storm_lcd_3ds",
-    "name": "LCD Stereoscopic Grid",
-    "group": "handheld",
-    "category": "handheld",
-    "presetPath": "lcd-3ds.slangp",
     "passes": 1,
     "featured": false,
     "format": "slangp"
@@ -466,26 +446,6 @@
     "format": "slangp"
   },
   {
-    "id": "storm_saturn_ntsc",
-    "name": "NTSC Retro Composite",
-    "group": "analog_fx",
-    "category": "aa_ntsc",
-    "presetPath": "saturn-ntsc-composite.slangp",
-    "passes": 1,
-    "featured": false,
-    "format": "slangp"
-  },
-  {
-    "id": "storm_dither_blend",
-    "name": "Color Dither Blend",
-    "group": "analog_fx",
-    "category": "aa_ntsc",
-    "presetPath": "saturn-dither-blend.slangp",
-    "passes": 1,
-    "featured": false,
-    "format": "slangp"
-  },
-  {
     "id": "ra_vhs",
     "name": "VHS Retro Tape",
     "group": "analog_fx",
@@ -502,16 +462,6 @@
     "group": "analog_fx",
     "category": "aa_ntsc",
     "presetPath": "vibrant-hd.slangp",
-    "passes": 1,
-    "featured": false,
-    "format": "slangp"
-  },
-  {
-    "id": "storm_color_ags101",
-    "name": "Backlit Warm LCD Color",
-    "group": "analog_fx",
-    "category": "aa_ntsc",
-    "presetPath": "gba-color-ags101.slangp",
     "passes": 1,
     "featured": false,
     "format": "slangp"

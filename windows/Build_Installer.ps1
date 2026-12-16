@@ -15,7 +15,7 @@ $releasesDir = Join-Path $repoRoot "releases"
 if (-not (Test-Path $filesDir)) { New-Item -ItemType Directory -Path $filesDir | Out-Null }
 if (-not (Test-Path $releasesDir)) { New-Item -ItemType Directory -Path $releasesDir | Out-Null }
 
-$appVersion = "1.3.0"
+$appVersion = "1.4.5"
 try {
     [xml]$appProjXml = Get-Content $desktopProj
     $verFromProj = ($appProjXml.Project.PropertyGroup | ForEach-Object { $_.Version } | Where-Object { $_ } | Select-Object -First 1)
@@ -57,14 +57,7 @@ if (-not $signtool -or -not (Test-Path $signtool)) {
 
 # Pick the exact trusted STORM TEAM cert (matching STORM SWITCH BOX)
 $cert = $null
-$trustedThumb = $null
-try {
-    $refExe = "F:\STORM SWITCH BOX\Files\STORM_SWITCH_BOX_8.2.6_Setup.exe"
-    if (Test-Path $refExe) {
-        $refSig = Get-AuthenticodeSignature $refExe
-        if ($refSig.SignerCertificate) { $trustedThumb = $refSig.SignerCertificate.Thumbprint }
-    }
-} catch { }
+$trustedThumb = "D996584B7CA0B17D2A348D321D06F1071CA46E58"
 
 foreach ($loc in @('CurrentUser', 'LocalMachine')) {
     if ($cert) { break }
@@ -124,7 +117,7 @@ function Invoke-StormSign([string]$FilePath) {
     }
 }
 
-Get-ChildItem $publishDir -Recurse | Unblock-File -ErrorAction SilentlyContinue
+# Fast-build: freshly published files have no Zone.Identifier
 Invoke-StormSign $desktopExe
 if (Test-Path (Join-Path $publishDir "STORM SNES.dll")) { Invoke-StormSign (Join-Path $publishDir "STORM SNES.dll") }
 if (Test-Path (Join-Path $publishDir "storm_snes_core.dll")) { Invoke-StormSign (Join-Path $publishDir "storm_snes_core.dll") }

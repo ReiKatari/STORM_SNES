@@ -2,6 +2,7 @@ package com.stormsnes.emulator.vulkandriver
 
 import android.app.ActivityManager
 import android.content.Context
+import com.stormsnes.emulator.BuildConfig
 import com.stormsnes.emulator.R
 import com.stormsnes.emulator.StormSnesApplication
 import android.os.Build
@@ -13,9 +14,16 @@ import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.sync.Semaphore
 import kotlinx.coroutines.sync.withPermit
 import kotlinx.coroutines.withContext
+import kotlinx.serialization.json.Json
+import kotlinx.serialization.json.JsonArray
+import kotlinx.serialization.json.JsonObject
+import kotlinx.serialization.json.JsonPrimitive
+import kotlinx.serialization.json.booleanOrNull
+import kotlinx.serialization.json.contentOrNull
+import kotlinx.serialization.json.jsonArray
+import kotlinx.serialization.json.longOrNull
 import okhttp3.OkHttpClient
 import okhttp3.Request
-import org.json.JSONArray
 import ru.stormgames.snes.NativeCore
 import java.io.File
 import java.text.SimpleDateFormat
@@ -27,13 +35,27 @@ object VulkanDriverRepository {
     private const val CACHE_TTL_MS = 30L * 60L * 1000L
     private const val RELEASES_PER_PAGE = 12
     private const val MAX_CONCURRENT_REQUESTS = 4
-    const val USER_AGENT = "STORM-SNES/1.1.1 (Android)"
+    val USER_AGENT: String
+        get() = "STORM-SNES/${BuildConfig.VERSION_NAME.trim().removePrefix("v").removePrefix("V")} (Android)"
 
-    val STORM_DRIVER_MIRRORS: List<String> = listOf(
-        "https://stormgamesworld.ru/uploads/programs/STORM_DRIVER/STORM_DRIVER_12.0.0.zip",
-        "https://github.com/ReiKatari/STORM_DRIVER/releases/download/12.0.0/STORM_DRIVER_12.0.0.zip",
-        "https://media.githubusercontent.com/media/ReiKatari/STORM_GAMES_WORLD/main/Files/STORM_DRIVER_12.0.0.zip",
-        "https://github.com/ReiKatari/STORM_GAMES_WORLD/raw/main/Files/STORM_DRIVER_12.0.0.zip",
+    const val LATEST_STORM_DRIVER_VERSION = "13.0.0"
+    private const val LATEST_STORM_DRIVER_DATE = "2026-12-01"
+    private const val LATEST_STORM_DRIVER_SIZE_BYTES = 10453646L
+
+    fun stormDriverMirrorsFor(tagName: String, assetName: String): List<String> {
+        val cleanTag = tagName.trim().removePrefix("v").removePrefix("V").ifBlank { LATEST_STORM_DRIVER_VERSION }
+        val cleanAsset = assetName.trim().ifBlank { "STORM_DRIVER_${cleanTag}.zip" }
+        return listOf(
+            "https://stormgamesworld.ru/uploads/programs/STORM_DRIVER/$cleanAsset",
+            "https://github.com/ReiKatari/STORM_DRIVER/releases/download/$cleanTag/$cleanAsset",
+            "https://media.githubusercontent.com/media/ReiKatari/STORM_GAMES_WORLD/main/Files/$cleanAsset",
+            "https://github.com/ReiKatari/STORM_GAMES_WORLD/raw/main/Files/$cleanAsset",
+        ).distinct()
+    }
+
+    val STORM_DRIVER_MIRRORS: List<String> = stormDriverMirrorsFor(
+        LATEST_STORM_DRIVER_VERSION,
+        "STORM_DRIVER_${LATEST_STORM_DRIVER_VERSION}.zip",
     )
 
     val ALL_REPOSITORIES: List<VulkanDriverRepoSpec> = listOf(
@@ -174,12 +196,20 @@ object VulkanDriverRepository {
     private val ADRENO_8XX_TOKEN_REGEX = Regex("(^|[^a-z0-9])(825|829|830|840|845|850|a830|a840|a8xx|gen8|8elite|sm8750|sm8850)([^a-z0-9]|$)")
 
     fun readGraphicsTelemetry(context: Context): GraphicsTelemetry {
-        val drvPath = runCatching { com.stormsnes.emulator.data.GbcaPrefs.coreConfigState.value.customVulkanDriverPath }.getOrDefault("")
+        val drvPath = runCatching { com.stormsnes.emulator.data.SnesPrefs.coreConfigState.value.customVulkanDriverPath }.getOrDefault("")
         val natDir = context.applicationInfo?.nativeLibraryDir.orEmpty()
         val tmpDir = context.cacheDir?.absolutePath.orEmpty()
-        val rawVk = runCatching { NativeCore.nativeGetVulkanInfoWithDriver(drvPath, natDir, tmpDir) }
-            .getOrElse { runCatching { NativeCore.nativeGetVulkanInfo() }.getOrDefault("") }
-            .trim()
+        val rawVk = VulkanDriverSafeProbe.guardCustomDriver(
+            context = context,
+            driverPath = drvPath,
+            onCrashReverted = {
+                com.stormsnes.emulator.data.SnesPrefs.updateCoreConfig { it.copy(customVulkanDriverPath = "") }
+            },
+        ) { effDrv ->
+            runCatching { NativeCore.nativeGetVulkanInfoWithDriver(effDrv, natDir, tmpDir) }
+                .getOrElse { runCatching { NativeCore.nativeGetVulkanInfo() }.getOrDefault("") }
+                .trim()
+        }
         val parts = rawVk.split('|')
         val gpuName = parts.getOrNull(0)?.trim().orEmpty()
         val devApi = parts.getOrNull(1)?.trim().orEmpty()
@@ -417,12 +447,22 @@ object VulkanDriverRepository {
         val hardware = Build.HARDWARE.orEmpty()
         val combined = "${telemetry.gpuName} $sysfs $soc $hardware".lowercase(Locale.ROOT)
 
+        val hardwareLower = hardware.lowercase(Locale.ROOT)
+        val socLower = soc.lowercase(Locale.ROOT)
+        val hasPanfrost = detectPanfrostKernel()
+        val hasMaliKernel = hasMaliKbaseKernel() || hasPanfrost
+        val isExplicitMaliGpu = combined.contains("mali") ||
+            combined.contains("immortalis") ||
+            hasMaliKernel ||
+            hardwareLower.startsWith("mt") ||
+            socLower.startsWith("mt") ||
+            combined.contains("dimensity")
         val vendorFamily = when {
             adrenoSub != AdrenoSubFamily.NON_ADRENO -> GpuVendorFamily.ADRENO
-            combined.contains("xclipse") || combined.contains("s5e") || combined.contains("exynos") -> GpuVendorFamily.SAMSUNG_XCLIPSE
+            combined.contains("xclipse") -> GpuVendorFamily.SAMSUNG_XCLIPSE
+            isExplicitMaliGpu -> GpuVendorFamily.ARM_MALI
             combined.contains("powervr") || combined.contains("rogue") || combined.contains("b-series") -> GpuVendorFamily.POWERVR
-            combined.contains("mali") || combined.contains("immortalis") || hardware.lowercase(Locale.ROOT).startsWith("mt") ||
-                soc.lowercase(Locale.ROOT).startsWith("mt") || combined.contains("dimensity") || hasMaliKbaseKernel() -> GpuVendorFamily.ARM_MALI
+            combined.contains("s5e") || combined.contains("exynos") -> GpuVendorFamily.SAMSUNG_XCLIPSE
             else -> GpuVendorFamily.OTHER
         }
 
@@ -433,19 +473,25 @@ object VulkanDriverRepository {
             MaliArchFamily.NON_MALI
         }
 
+        val isArm64Android9Plus = Build.VERSION.SDK_INT >= Build.VERSION_CODES.P && is64BitArmProcess()
         val malisx2Supported = maliArch.isSupportedByMalisx2() &&
-            Build.VERSION.SDK_INT >= Build.VERSION_CODES.P &&
-            is64BitArmProcess() &&
-            (hasMaliKbaseKernel() || detectPanfrostKernel())
+            isArm64Android9Plus &&
+            hasMaliKernel
 
         val turnipCapable = adrenoSub != AdrenoSubFamily.NON_ADRENO &&
             adrenoSub != AdrenoSubFamily.ADRENO_LEGACY_OR_UNKNOWN
 
-        val supportsCustom = Build.VERSION.SDK_INT >= Build.VERSION_CODES.P && is64BitArmProcess()
-        val blockReason = if (!supportsCustom) {
-            StormSnesApplication.appString(R.string.vk_req_arm64)
-        } else {
-            null
+        val supportsCustom = isArm64Android9Plus && (turnipCapable || malisx2Supported)
+        val blockReason = when {
+            !isArm64Android9Plus -> StormSnesApplication.appString(R.string.vk_req_arm64)
+            !supportsCustom && vendorFamily == GpuVendorFamily.ARM_MALI ->
+                StormSnesApplication.appString(R.string.vk_mgr_non_adreno_mali_desc)
+            !supportsCustom ->
+                StormSnesApplication.appString(
+                    R.string.vk_mgr_non_adreno_other_desc_fmt,
+                    vendorFamily.localizedName(context),
+                )
+            else -> null
         }
 
         val bestName = telemetry.gpuName.ifBlank { sysfs }
@@ -456,7 +502,6 @@ object VulkanDriverRepository {
             else -> "${vendorFamily.localizedName(context)} (${soc.ifBlank { hardware }})"
         }
 
-        val hasPanfrost = detectPanfrostKernel()
         val recommendedTitle = getRecommendedDriverDisplayTitle(adrenoSub, malisx2Supported)
         val drvInfo = buildString {
             if (telemetry.vulkanDeviceApi.isNotBlank()) {
@@ -492,12 +537,12 @@ object VulkanDriverRepository {
             return "malisx2 (Arm Mali PanVK)"
         }
         return when (subFamily) {
-            AdrenoSubFamily.ADRENO_840_PLUS -> "STORM DRIVER 12.0.0 / GameHub 8xx"
-            AdrenoSubFamily.ADRENO_8XX_ELITE -> "STORM DRIVER 12.0.0 / GameHub 8xx"
-            AdrenoSubFamily.ADRENO_710_720 -> "STORM DRIVER 12.0.0 / Vauzi-17 Turnip"
+            AdrenoSubFamily.ADRENO_840_PLUS -> "STORM DRIVER $LATEST_STORM_DRIVER_VERSION / GameHub 8xx"
+            AdrenoSubFamily.ADRENO_8XX_ELITE -> "STORM DRIVER $LATEST_STORM_DRIVER_VERSION / GameHub 8xx"
+            AdrenoSubFamily.ADRENO_710_720 -> "STORM DRIVER $LATEST_STORM_DRIVER_VERSION / Vauzi-17 Turnip"
             AdrenoSubFamily.ADRENO_7XX_MODERN,
             AdrenoSubFamily.ADRENO_6XX,
-            -> "STORM DRIVER 12.0.0 / KIMCHI Turnip"
+            -> "STORM DRIVER $LATEST_STORM_DRIVER_VERSION / KIMCHI Turnip"
             AdrenoSubFamily.ADRENO_LEGACY_OR_UNKNOWN,
             AdrenoSubFamily.NON_ADRENO,
             -> null
@@ -687,10 +732,22 @@ object VulkanDriverRepository {
     private fun cacheEtagFile(context: Context, repoId: String): File =
         File(cacheRoot(context), "$repoId.etag")
 
+    private fun invalidateStaleStormCacheIfNeeded(context: Context, spec: VulkanDriverRepoSpec, jsonFile: File): Boolean {
+        if (spec.id != "storm_driver" || !jsonFile.isFile) return false
+        val raw = runCatching { jsonFile.readText(Charsets.UTF_8) }.getOrNull().orEmpty()
+        if (!raw.contains(LATEST_STORM_DRIVER_VERSION)) {
+            runCatching { jsonFile.delete() }
+            runCatching { cacheEtagFile(context, spec.id).delete() }
+            return true
+        }
+        return false
+    }
+
     fun getCachedAllRepositories(context: Context): List<VulkanDriverRepoGroup> {
         return ALL_REPOSITORIES.map { spec ->
             val file = cacheJsonFile(context, spec.id)
-            if (file.isFile && file.length() >= 2L) {
+            val invalidated = invalidateStaleStormCacheIfNeeded(context, spec, file)
+            if (!invalidated && file.isFile && file.length() >= 2L) {
                 val parsed = runCatching {
                     parseReleasesJson(spec, file.readText(Charsets.UTF_8), isOfflineFallback = false)
                 }.getOrNull()
@@ -734,6 +791,7 @@ object VulkanDriverRepository {
         val jsonFile = cacheJsonFile(context, spec.id)
         val etagFile = cacheEtagFile(context, spec.id)
         val now = System.currentTimeMillis()
+        invalidateStaleStormCacheIfNeeded(context, spec, jsonFile)
 
         if (!forceRefresh && jsonFile.isFile && (now - jsonFile.lastModified() < CACHE_TTL_MS)) {
             val cached = runCatching {
@@ -817,43 +875,55 @@ object VulkanDriverRepository {
         }
     }
 
-    private fun parseReleasesJson(
+    private fun parseSemverScore(raw: String): Long {
+        val m = Regex("""(\d+)\.(\d+)(?:\.(\d+))?""").find(raw) ?: return 0L
+        val major = m.groupValues[1].toLongOrNull() ?: 0L
+        val minor = m.groupValues[2].toLongOrNull() ?: 0L
+        val patch = m.groupValues[3].toLongOrNull() ?: 0L
+        return (major shl 32) or (minor shl 16) or patch
+    }
+
+    internal fun parseReleasesJson(
         spec: VulkanDriverRepoSpec,
         jsonText: String,
         isOfflineFallback: Boolean,
     ): List<VulkanDriverRelease> {
-        val array = JSONArray(jsonText)
+        fun JsonObject.str(key: String): String = (this[key] as? JsonPrimitive)?.contentOrNull.orEmpty()
+        fun JsonObject.bool(key: String, default: Boolean = false): Boolean = (this[key] as? JsonPrimitive)?.booleanOrNull ?: default
+        fun JsonObject.lng(key: String, default: Long = 0L): Long = (this[key] as? JsonPrimitive)?.longOrNull ?: default
+
+        val array = Json.parseToJsonElement(jsonText).jsonArray
         val rawList = mutableListOf<Pair<Long, VulkanDriverRelease>>()
 
-        for (i in 0 until array.length()) {
-            val obj = array.optJSONObject(i) ?: continue
-            if (obj.optBoolean("draft", false)) continue
+        for (i in 0 until array.size) {
+            val obj = array[i] as? JsonObject ?: continue
+            if (obj.bool("draft", false)) continue
 
-            val tagName = obj.optString("tag_name").trim()
-            val releaseName = obj.optString("name").trim()
+            val tagName = obj.str("tag_name").trim()
+            val releaseName = obj.str("name").trim()
             val title = if (spec.useTagName) {
                 tagName.ifEmpty { releaseName }
             } else {
                 releaseName.ifEmpty { tagName }
             }.ifEmpty { spec.displayName }
 
-            val publishedRaw = obj.optString("published_at").trim()
+            val publishedRaw = obj.str("published_at").trim()
             val publishedEpoch = parseIsoDateEpoch(publishedRaw)
             val publishedDate = publishedRaw.take(10)
-            val notes = obj.optString("body").trim()
+            val notes = obj.str("body").trim()
 
-            val assetsJson = obj.optJSONArray("assets") ?: continue
+            val assetsJson = obj["assets"] as? JsonArray ?: continue
             val assets = mutableListOf<VulkanDriverAsset>()
-            for (j in 0 until assetsJson.length()) {
-                val assetObj = assetsJson.optJSONObject(j) ?: continue
-                val assetName = assetObj.optString("name").trim()
-                val downloadUrl = assetObj.optString("browser_download_url").trim()
-                val sizeBytes = assetObj.optLong("size", 0L)
+            for (j in 0 until assetsJson.size) {
+                val assetObj = assetsJson[j] as? JsonObject ?: continue
+                val assetName = assetObj.str("name").trim()
+                val downloadUrl = assetObj.str("browser_download_url").trim()
+                val sizeBytes = assetObj.lng("size", 0L)
                 if (assetName.isEmpty() || downloadUrl.isEmpty()) continue
                 if (!isSupportedDriverArchiveName(assetName, spec.id)) continue
 
-                val extraMirrors = if (spec.id == "storm_driver" && assetName.equals("STORM_DRIVER_12.0.0.zip", ignoreCase = true)) {
-                    STORM_DRIVER_MIRRORS
+                val extraMirrors = if (spec.id == "storm_driver") {
+                    stormDriverMirrorsFor(tagName.ifBlank { title }, assetName)
                 } else {
                     emptyList()
                 }
@@ -870,7 +940,7 @@ object VulkanDriverRepository {
 
             rawList.add(
                 publishedEpoch to VulkanDriverRelease(
-                    id = "${spec.id}:${obj.optLong("id", i.toLong())}",
+                    id = "${spec.id}:${obj.lng("id", i.toLong())}",
                     repoId = spec.id,
                     repoDisplayName = spec.displayName,
                     title = title,
@@ -883,10 +953,16 @@ object VulkanDriverRepository {
             )
         }
 
-        return if (spec.sortByPublishTime) {
-            rawList.sortedByDescending { it.first }.map { it.second }
-        } else {
-            rawList.map { it.second }
+        return when {
+            spec.id == "storm_driver" -> rawList
+                .sortedWith(
+                    compareByDescending<Pair<Long, VulkanDriverRelease>> { (_, rel) ->
+                        parseSemverScore(rel.tagName.ifBlank { rel.title })
+                    }.thenByDescending { it.first },
+                )
+                .map { it.second }
+            spec.sortByPublishTime -> rawList.sortedByDescending { it.first }.map { it.second }
+            else -> rawList.map { it.second }
         }
     }
 
@@ -917,18 +993,18 @@ object VulkanDriverRepository {
         return when (spec.id) {
             "storm_driver" -> listOf(
                 VulkanDriverRelease(
-                    id = "offline:storm_driver:12.0.0",
+                    id = "offline:storm_driver:$LATEST_STORM_DRIVER_VERSION",
                     repoId = spec.id,
                     repoDisplayName = spec.displayName,
-                    title = "STORM DRIVER 12.0.0",
-                    tagName = "12.0.0",
-                    publishedAt = "2026",
+                    title = "STORM DRIVER $LATEST_STORM_DRIVER_VERSION",
+                    tagName = LATEST_STORM_DRIVER_VERSION,
+                    publishedAt = LATEST_STORM_DRIVER_DATE,
                     releaseNotes = StormSnesApplication.appString(R.string.vk_storm_driver_desc),
                     assets = listOf(
                         VulkanDriverAsset(
-                            name = "STORM_DRIVER_12.0.0.zip",
+                            name = "STORM_DRIVER_${LATEST_STORM_DRIVER_VERSION}.zip",
                             downloadUrl = STORM_DRIVER_MIRRORS.first(),
-                            sizeBytes = 0L,
+                            sizeBytes = LATEST_STORM_DRIVER_SIZE_BYTES,
                             mirrorUrls = STORM_DRIVER_MIRRORS.drop(1),
                         )
                     ),

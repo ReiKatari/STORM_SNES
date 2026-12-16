@@ -70,12 +70,14 @@ public:
 // Snes9x Accessor
 
 	int     stereo_switch;
+	int     voice_gains[voice_count];
 	int     take_spc_snapshot;
 	void    (*spc_snapshot_callback) (void);
 
 	void    set_spc_snapshot_callback( void (*callback) (void) );
 	void    dump_spc_snapshot( void );
 	void    set_stereo_switch( int );
+	void    set_voice_gains( const float vols[voice_count] );
 	uint8_t reg_value( int, int );
 	int     envx_value( int );
 

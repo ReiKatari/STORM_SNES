@@ -20,7 +20,7 @@ extern "C" {
   #define STORM_SNES_API __attribute__((visibility("default")))
 #endif
 
-#define STORM_SNES_VERSION_STRING "1.3.0"
+#define STORM_SNES_VERSION_STRING "1.4.5"
 
 /* Key bitmask (SNES Joypad + Nintendo Super System Arcade buttons) */
 enum {
@@ -39,6 +39,17 @@ enum {
     STORM_KEY_COIN    = 1u << 12,
     STORM_KEY_1P      = 1u << 13,
     STORM_KEY_INST    = 1u << 14,
+    STORM_KEY_2P      = 1u << 15,
+    STORM_KEY_SERVICE = 1u << 16,
+};
+
+/* Expansion / Peripheral devices (SNES-064) */
+enum {
+    STORM_EXP_DEVICE_PAD        = 0,
+    STORM_EXP_DEVICE_MOUSE      = 1,
+    STORM_EXP_DEVICE_SUPERSCOPE = 2,
+    STORM_EXP_DEVICE_JUSTIFIER  = 3,
+    STORM_EXP_DEVICE_MULTITAP   = 4,
 };
 
 /* Platform identifiers (6 SNES-family platforms) */
@@ -101,12 +112,15 @@ enum {
     STORM_VIDEO_FILTER_FSR3           = 8,
 };
 
-/* FSR quality modes */
+/* FSR quality modes (0..5 aligned with STORM_FSR_QUALITY_*) */
 enum {
-    STORM_FSR_QUALITY_QUALITY           = 0,
-    STORM_FSR_QUALITY_BALANCED          = 1,
-    STORM_FSR_QUALITY_PERFORMANCE       = 2,
-    STORM_FSR_QUALITY_ULTRA_PERFORMANCE = 3,
+    STORM_FSR_QUALITY_NATIVE            = 0,
+    STORM_FSR_QUALITY_SUPER_QUALITY     = 1,
+    STORM_FSR_QUALITY_ULTRA             = 1,
+    STORM_FSR_QUALITY_QUALITY           = 2,
+    STORM_FSR_QUALITY_BALANCED          = 3,
+    STORM_FSR_QUALITY_PERFORMANCE       = 4,
+    STORM_FSR_QUALITY_ULTRA_PERFORMANCE = 5,
 };
 
 /* Audio high-pass filter modes */
@@ -296,16 +310,34 @@ STORM_SNES_API void storm_snes_free_buffer(void* ptr);
 /* Execution */
 STORM_SNES_API void storm_snes_set_keys(StormSnesContext* ctx, uint32_t mask);
 STORM_SNES_API void storm_snes_set_port_keys(StormSnesContext* ctx, int port, uint32_t mask);
-STORM_SNES_API int storm_snes_run_frame(StormSnesContext* ctx);
+STORM_SNES_API void storm_snes_set_player_keys(StormSnesContext* ctx, int player_0_to_4, uint32_t mask);
+STORM_SNES_API void storm_snes_set_peripheral_device(StormSnesContext* ctx, int device);
+STORM_SNES_API void storm_snes_set_pointer_input(StormSnesContext* ctx, float norm_x, float norm_y, int buttons_mask, int offscreen);
+STORM_SNES_API int  storm_snes_set_sufami_slot_b(StormSnesContext* ctx, const char* slot_b_path);
+STORM_SNES_API int  storm_snes_nss_get_state(const StormSnesContext* ctx, int32_t* out_credits, int32_t* out_timer_seconds, int32_t* out_dip_mask, int32_t* out_flags);
+STORM_SNES_API void storm_snes_nss_set_dip(StormSnesContext* ctx, int32_t dip_mask);
+STORM_SNES_API int  storm_snes_run_frame(StormSnesContext* ctx);
 STORM_SNES_API void storm_snes_set_fast_forward(StormSnesContext* ctx, float mult);
 
 /* Video */
 STORM_SNES_API int storm_snes_get_video_info(const StormSnesContext* ctx, int* out_w, int* out_h, float* out_fps);
+STORM_SNES_API int storm_snes_get_frame_dimensions(const StormSnesContext* ctx, int* out_w, int* out_h);
 STORM_SNES_API int storm_snes_copy_frame(StormSnesContext* ctx, uint32_t* dst, int dst_stride_px, int pixel_format);
+STORM_SNES_API int storm_snes_copy_raw_frame_rgba(const StormSnesContext* ctx, uint32_t* dst, int dst_capacity_pixels, int* out_w, int* out_h);
 STORM_SNES_API int storm_snes_get_raw_frame_rgba(const StormSnesContext* ctx, const uint32_t** out_ptr, int* out_w, int* out_h);
+STORM_SNES_API int storm_snes_get_color_correction_mode(const StormSnesContext* ctx);
+STORM_SNES_API int storm_snes_render_postprocess_preview(const int32_t* src_argb, int src_w, int src_h,
+                                                         int display_mode, int color_correction_mode, float cc_strength,
+                                                         int fsr_mode, float rcas_sharpness, int fsr_quality,
+                                                         int depth_3d_mode, float depth_3d_strength,
+                                                         int32_t* dst_argb, int dst_w, int dst_h);
 
 /* Audio */
 STORM_SNES_API int storm_snes_read_audio(StormSnesContext* ctx, int16_t* dst_interleaved, int max_frames);
+STORM_SNES_API void storm_snes_set_channel_volumes(StormSnesContext* ctx, const float* vols_8);
+STORM_SNES_API void storm_snes_set_msu1_volume(StormSnesContext* ctx, float volume);
+STORM_SNES_API int  storm_snes_is_msu1_active(const StormSnesContext* ctx);
+STORM_SNES_API void storm_snes_set_output_sample_rate(StormSnesContext* ctx, int sample_rate);
 STORM_SNES_API void storm_snes_set_audio_buffer_level(StormSnesContext* ctx, float fill_ratio);
 STORM_SNES_API void storm_snes_set_rewind_active(StormSnesContext* ctx, int active);
 STORM_SNES_API void storm_snes_flush_rewind_audio(StormSnesContext* ctx);
@@ -464,6 +496,7 @@ STORM_SNES_API int  storm_snes_netplay_get_status(const StormSnesContext* ctx, S
 STORM_SNES_API void storm_snes_netplay_stop(StormSnesContext* ctx);
 STORM_SNES_API int  storm_snes_netplay_send_input(StormSnesContext* ctx, uint32_t frame, uint8_t player_slot, uint32_t pad_mask);
 STORM_SNES_API int  storm_snes_netplay_poll_input(StormSnesContext* ctx, uint32_t* out_frame, uint8_t* out_player_slot, uint32_t* out_pad_mask);
+STORM_SNES_API int  storm_snes_netplay_sync_state(StormSnesContext* ctx);
 STORM_SNES_API int  storm_snes_netplay_set_relay_info(StormSnesContext* ctx, int player_count, int ping_ms);
 
 STORM_SNES_API const char* storm_snes_b2_detect_simd(int* out_hw_simd);

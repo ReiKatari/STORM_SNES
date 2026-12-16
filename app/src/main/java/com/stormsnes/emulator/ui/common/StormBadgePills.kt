@@ -160,7 +160,8 @@ fun StormCoverPlatformPill(
             fontWeight = FontWeight.Bold,
             fontSize = 8.5.sp,
             lineHeight = 10.sp,
-            maxLines = 1,
+            maxLines = 2,
+            overflow = TextOverflow.Ellipsis,
         )
     }
 }

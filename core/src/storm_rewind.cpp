@@ -7,7 +7,8 @@ namespace storm {
 void RewindRingBuffer::configure(bool enabled, int buffer_mb, int interval) {
     enabled_ = enabled;
     interval_ = std::max(1, interval);
-    int mb = std::clamp(buffer_mb, 1, 128);
+    constexpr int kMaxRewindMb = (sizeof(void*) == 4) ? 16 : 128;
+    int mb = std::clamp(buffer_mb, 1, kMaxRewindMb);
     size_t target_bytes = static_cast<size_t>(mb) * 1024u * 1024u;
     size_t new_cap = std::max<size_t>(4096, target_bytes / sizeof(DeltaSegment));
     if (new_cap != capacity_deltas_) {

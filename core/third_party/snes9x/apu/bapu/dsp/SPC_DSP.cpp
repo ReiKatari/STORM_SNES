@@ -860,9 +860,13 @@ inline VOICE_CLOCK( V3c )
 
 inline void SPC_DSP::voice_output( voice_t const* v, int ch )
 {
-	// Apply left/right volume
+	// Apply left/right volume + proportional per-voice gain (8.8 fixed-point)
 	int amp = (m.t_output * (int8_t) VREG(v->regs,voll + ch)) >> 7;
-	amp *= ((stereo_switch & (1 << (v->voice_number + ch * voice_count))) ? 1 : 0);
+	int vnum = v->voice_number;
+	int gain = (vnum >= 0 && vnum < voice_count) ? voice_gains[vnum] : 256;
+	amp = (amp * gain) >> 8;
+	if ( !(stereo_switch & (1 << (vnum + ch * voice_count))) )
+		amp = 0;
 
 	// Add to output total
 	m.t_main_out [ch] += amp;
@@ -1198,6 +1202,8 @@ void SPC_DSP::init( void* ram_64k )
 	reset();
 
 	stereo_switch = 0xffff;
+	for ( int vi = 0; vi < voice_count; ++vi )
+		voice_gains[vi] = 256;
 	take_spc_snapshot = 0;
 	spc_snapshot_callback = 0;
 
@@ -1429,6 +1435,17 @@ void SPC_DSP::dump_spc_snapshot( void )
 void SPC_DSP::set_stereo_switch( int value )
 {
 	stereo_switch = value;
+}
+
+void SPC_DSP::set_voice_gains( const float vols[voice_count] )
+{
+	for ( int i = 0; i < voice_count; ++i )
+	{
+		float v = vols ? vols[i] : 1.0f;
+		if ( v < 0.0f ) v = 0.0f;
+		if ( v > 2.0f ) v = 2.0f;
+		voice_gains[i] = (int) (v * 256.0f + 0.5f);
+	}
 }
 
 SPC_DSP::uint8_t SPC_DSP::reg_value( int ch, int addr )

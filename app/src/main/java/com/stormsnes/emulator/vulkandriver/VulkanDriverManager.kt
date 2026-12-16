@@ -6,7 +6,7 @@ import android.os.Build
 import android.provider.OpenableColumns
 import com.stormsnes.emulator.R
 import com.stormsnes.emulator.StormSnesApplication
-import com.stormsnes.emulator.data.GbcaPrefs
+import com.stormsnes.emulator.data.SnesPrefs
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ensureActive
@@ -32,8 +32,8 @@ object VulkanDriverManager {
 
     private val KNOWN_NON_ZIP_EXTENSIONS = setOf(
         "txt", "json", "xml", "so", "apk", "7z", "rar", "tar", "gz", "bz2", "xz",
-        "tgz", "tbz2", "bin", "gb", "gbc", "gba", "sav", "pdf", "png", "jpg", "jpeg",
-        "webp", "html", "htm", "md", "sha256", "sig", "asc",
+        "tgz", "tbz2", "bin", "sfc", "smc", "fig", "swc", "bs", "st", "srm", "sav",
+        "pdf", "png", "jpg", "jpeg", "webp", "html", "htm", "md", "sha256", "sig", "asc",
     )
 
     private val activeCallRef = AtomicReference<Call?>(null)
@@ -84,6 +84,7 @@ object VulkanDriverManager {
             base.listFiles()?.forEach { child ->
                 val nameLower = child.name.lowercase(Locale.ROOT)
                 val isShaderOrVkCache = nameLower.contains("pipeline_cache") ||
+                    nameLower.contains("vk_pipeline") ||
                     nameLower.contains("shader_cache") ||
                     nameLower.contains("vulkan_cache") ||
                     nameLower == "vulkan_shader_cache" ||
@@ -135,15 +136,15 @@ object VulkanDriverManager {
 
     fun selectDriver(driver: InstalledVulkanDriver) {
         if (!File(driver.soPath).isFile) return
-        GbcaPrefs.updateCoreConfig { it.copy(customVulkanDriverPath = driver.soPath) }
+        SnesPrefs.updateCoreConfig { it.copy(customVulkanDriverPath = driver.soPath) }
     }
 
     fun setSystemDriver() {
-        GbcaPrefs.updateCoreConfig { it.copy(customVulkanDriverPath = "") }
+        SnesPrefs.updateCoreConfig { it.copy(customVulkanDriverPath = "") }
     }
 
     fun deleteDriver(context: Context, driverId: String) {
-        val currentList = GbcaPrefs.getInstalledVulkanDrivers()
+        val currentList = SnesPrefs.getInstalledVulkanDrivers()
         val target = currentList.firstOrNull { it.id == driverId } ?: return
         val rootCanonical = driversRoot(context).canonicalFile
 
@@ -160,10 +161,10 @@ object VulkanDriverManager {
         }
 
         val updatedList = currentList.filterNot { it.id == driverId }
-        GbcaPrefs.saveInstalledVulkanDrivers(updatedList)
+        SnesPrefs.saveInstalledVulkanDrivers(updatedList)
 
-        if (GbcaPrefs.coreConfigState.value.customVulkanDriverPath == target.soPath) {
-            GbcaPrefs.updateCoreConfig { it.copy(customVulkanDriverPath = "") }
+        if (SnesPrefs.coreConfigState.value.customVulkanDriverPath == target.soPath) {
+            SnesPrefs.updateCoreConfig { it.copy(customVulkanDriverPath = "") }
         }
     }
 
@@ -356,7 +357,7 @@ object VulkanDriverManager {
                 else -> StormSnesApplication.appString(R.string.vk_custom_driver_fallback)
             }
 
-            val existingDrivers = GbcaPrefs.getInstalledVulkanDrivers()
+            val existingDrivers = SnesPrefs.getInstalledVulkanDrivers()
             val duplicate = existingDrivers.firstOrNull { existing ->
                 (sourceRepo != null && assetFileName != null &&
                     existing.sourceRepo == sourceRepo && existing.assetFileName == assetFileName) ||
@@ -409,8 +410,8 @@ object VulkanDriverManager {
             )
 
             val nextList = existingDrivers.filterNot { it.id == finalId } + installedDriver
-            GbcaPrefs.saveInstalledVulkanDrivers(nextList)
-            GbcaPrefs.updateCoreConfig { it.copy(customVulkanDriverPath = installedDriver.soPath) }
+            SnesPrefs.saveInstalledVulkanDrivers(nextList)
+            SnesPrefs.updateCoreConfig { it.copy(customVulkanDriverPath = installedDriver.soPath) }
             return installedDriver
         } catch (de: DriverException) {
             pendingRoot.deleteRecursively()

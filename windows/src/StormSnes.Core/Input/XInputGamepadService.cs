@@ -12,7 +12,10 @@ public readonly record struct GamepadPollResult(
     float LeftThumbX,
     float LeftThumbY,
     float RightThumbX,
-    float RightThumbY);
+    float RightThumbY,
+    ushort RawButtons = 0,
+    byte LeftTrigger = 0,
+    byte RightTrigger = 0);
 
 /// <summary>
 /// NativeAOT-compatible XInput gamepad reader and force-feedback driver mapping Xbox / XInput
@@ -69,7 +72,15 @@ public sealed unsafe class XInputGamepadService
 
     public bool IsSupported => _xInputGetState != null;
     public bool IsConnected { get; private set; }
+    public bool IsP2Connected { get; private set; }
     public StormPlatform CurrentPlatform { get; set; } = StormPlatform.None;
+
+    public bool IsControllerConnected(uint userIndex)
+    {
+        if (_xInputGetState == null || userIndex >= 4) return false;
+        XINPUT_STATE state = default;
+        return _xInputGetState(userIndex, &state) == 0;
+    }
 
     public XInputGamepadService()
     {
@@ -97,56 +108,200 @@ public sealed unsafe class XInputGamepadService
     /// <summary>
     /// Reads XInput player 0 full state including turbo buttons and both analog sticks.
     /// </summary>
-    public GamepadPollResult PollFullState(bool xyAsTurbo)
+    public GamepadPollResult PollFullState(bool xyAsTurbo, IReadOnlySet<string>? suppressedTokens = null) =>
+        PollPlayerState(0, xyAsTurbo, suppressedTokens);
+
+    /// <summary>
+    /// Reads XInput controller state for [userIndex] (0..3) including turbo buttons and analog sticks.
+    /// </summary>
+    public GamepadPollResult PollPlayerState(uint userIndex, bool xyAsTurbo, IReadOnlySet<string>? suppressedTokens = null)
     {
-        if (_xInputGetState == null)
+        if (_xInputGetState == null || userIndex >= 4)
         {
-            IsConnected = false;
+            if (userIndex == 0) IsConnected = false;
+            else if (userIndex == 1) IsP2Connected = false;
             return default;
         }
 
         XINPUT_STATE state = default;
-        if (_xInputGetState(0, &state) != 0)
+        if (_xInputGetState(userIndex, &state) != 0)
         {
-            IsConnected = false;
+            if (userIndex == 0) IsConnected = false;
+            else if (userIndex == 1) IsP2Connected = false;
             return default;
         }
 
-        IsConnected = true;
+        if (userIndex == 0) IsConnected = true;
+        else if (userIndex == 1) IsP2Connected = true;
         float lx = Math.Clamp(state.Gamepad.sThumbLX / 32767f, -1f, 1f);
         float ly = Math.Clamp(state.Gamepad.sThumbLY / 32767f, -1f, 1f);
         float rx = Math.Clamp(state.Gamepad.sThumbRX / 32767f, -1f, 1f);
         float ry = Math.Clamp(state.Gamepad.sThumbRY / 32767f, -1f, 1f);
 
+        bool Suppressed(string tok) => suppressedTokens != null && suppressedTokens.Contains(tok);
+
         ushort b = state.Gamepad.wButtons;
         uint mask = 0;
         uint turboMask = 0;
 
-        // Nintendo layout: Xbox B -> A, Xbox A -> B; X/Y -> Turbo A/B (or alt A/B if xyAsTurbo == false)
-        if ((b & XINPUT_GAMEPAD_B) != 0) mask |= (uint)StormKeyMask.A;
-        if ((b & XINPUT_GAMEPAD_A) != 0) mask |= (uint)StormKeyMask.B;
-        if ((b & XINPUT_GAMEPAD_Y) != 0)
+        // Nintendo layout: Xbox B -> A, Xbox A -> B; X/Y -> Turbo A/B (or alt X/Y if xyAsTurbo == false)
+        if ((b & XINPUT_GAMEPAD_B) != 0 && !Suppressed("B")) mask |= (uint)StormKeyMask.A;
+        if ((b & XINPUT_GAMEPAD_A) != 0 && !Suppressed("A")) mask |= (uint)StormKeyMask.B;
+        if ((b & XINPUT_GAMEPAD_Y) != 0 && !Suppressed("Y"))
         {
             if (xyAsTurbo) turboMask |= (uint)StormKeyMask.A;
             else mask |= (uint)StormKeyMask.X;
         }
-        if ((b & XINPUT_GAMEPAD_X) != 0)
+        if ((b & XINPUT_GAMEPAD_X) != 0 && !Suppressed("X"))
         {
             if (xyAsTurbo) turboMask |= (uint)StormKeyMask.B;
             else mask |= (uint)StormKeyMask.Y;
         }
-        if ((b & XINPUT_GAMEPAD_BACK) != 0) mask |= (uint)StormKeyMask.Select;
-        if ((b & XINPUT_GAMEPAD_START) != 0) mask |= (uint)StormKeyMask.Start;
-        if ((b & XINPUT_GAMEPAD_RIGHT_SHOULDER) != 0 || state.Gamepad.bRightTrigger > 80) mask |= (uint)StormKeyMask.R;
-        if ((b & XINPUT_GAMEPAD_LEFT_SHOULDER) != 0 || state.Gamepad.bLeftTrigger > 80) mask |= (uint)StormKeyMask.L;
+        if ((b & XINPUT_GAMEPAD_BACK) != 0 && !Suppressed("BACK")) mask |= (uint)StormKeyMask.Select;
+        if ((b & XINPUT_GAMEPAD_START) != 0 && !Suppressed("START")) mask |= (uint)StormKeyMask.Start;
+        if (((b & XINPUT_GAMEPAD_RIGHT_SHOULDER) != 0 && !Suppressed("RB")) ||
+            (state.Gamepad.bRightTrigger > 80 && !Suppressed("RT")))
+        {
+            mask |= (uint)StormKeyMask.R;
+        }
+        if (((b & XINPUT_GAMEPAD_LEFT_SHOULDER) != 0 && !Suppressed("LB")) ||
+            (state.Gamepad.bLeftTrigger > 80 && !Suppressed("LT")))
+        {
+            mask |= (uint)StormKeyMask.L;
+        }
 
-        if ((b & XINPUT_GAMEPAD_DPAD_RIGHT) != 0 || state.Gamepad.sThumbLX > Deadzone) mask |= (uint)StormKeyMask.Right;
-        if ((b & XINPUT_GAMEPAD_DPAD_LEFT) != 0 || state.Gamepad.sThumbLX < -Deadzone) mask |= (uint)StormKeyMask.Left;
-        if ((b & XINPUT_GAMEPAD_DPAD_UP) != 0 || state.Gamepad.sThumbLY > Deadzone) mask |= (uint)StormKeyMask.Up;
-        if ((b & XINPUT_GAMEPAD_DPAD_DOWN) != 0 || state.Gamepad.sThumbLY < -Deadzone) mask |= (uint)StormKeyMask.Down;
+        if (((b & XINPUT_GAMEPAD_DPAD_RIGHT) != 0 && !Suppressed("DPAD_RIGHT")) ||
+            (state.Gamepad.sThumbLX > Deadzone && !Suppressed("LS_RIGHT")))
+        {
+            mask |= (uint)StormKeyMask.Right;
+        }
+        if (((b & XINPUT_GAMEPAD_DPAD_LEFT) != 0 && !Suppressed("DPAD_LEFT")) ||
+            (state.Gamepad.sThumbLX < -Deadzone && !Suppressed("LS_LEFT")))
+        {
+            mask |= (uint)StormKeyMask.Left;
+        }
+        if (((b & XINPUT_GAMEPAD_DPAD_UP) != 0 && !Suppressed("DPAD_UP")) ||
+            (state.Gamepad.sThumbLY > Deadzone && !Suppressed("LS_UP")))
+        {
+            mask |= (uint)StormKeyMask.Up;
+        }
+        if (((b & XINPUT_GAMEPAD_DPAD_DOWN) != 0 && !Suppressed("DPAD_DOWN")) ||
+            (state.Gamepad.sThumbLY < -Deadzone && !Suppressed("LS_DOWN")))
+        {
+            mask |= (uint)StormKeyMask.Down;
+        }
 
-        return new GamepadPollResult(mask, turboMask, lx, ly, rx, ry);
+        return new GamepadPollResult(
+            mask,
+            turboMask,
+            lx,
+            ly,
+            rx,
+            ry,
+            b,
+            state.Gamepad.bLeftTrigger,
+            state.Gamepad.bRightTrigger);
     }
+    public static readonly string[] AllHotkeyTokens =
+    [
+        "A", "B", "X", "Y", "LB", "RB", "LT", "RT", "L3", "R3", "BACK", "START",
+        "DPAD_UP", "DPAD_DOWN", "DPAD_LEFT", "DPAD_RIGHT",
+        "LS_LEFT", "LS_RIGHT", "LS_UP", "LS_DOWN",
+        "RS_LEFT", "RS_RIGHT", "RS_UP", "RS_DOWN"
+    ];
+
+    public static bool IsTokenActive(string? token, GamepadPollResult gp, bool wasActive)
+    {
+        if (string.IsNullOrWhiteSpace(token)) return false;
+        float stickActivate = 0.45f;
+        float stickRelease = 0.30f;
+        float stickThresh = wasActive ? stickRelease : stickActivate;
+        byte trigThresh = wasActive ? (byte)76 : (byte)115;
+
+        return token.Trim().ToUpperInvariant() switch
+        {
+            "A" => (gp.RawButtons & XINPUT_GAMEPAD_A) != 0,
+            "B" => (gp.RawButtons & XINPUT_GAMEPAD_B) != 0,
+            "X" => (gp.RawButtons & XINPUT_GAMEPAD_X) != 0,
+            "Y" => (gp.RawButtons & XINPUT_GAMEPAD_Y) != 0,
+            "LB" => (gp.RawButtons & XINPUT_GAMEPAD_LEFT_SHOULDER) != 0,
+            "RB" => (gp.RawButtons & XINPUT_GAMEPAD_RIGHT_SHOULDER) != 0,
+            "L3" => (gp.RawButtons & XINPUT_GAMEPAD_LEFT_THUMB) != 0,
+            "R3" => (gp.RawButtons & XINPUT_GAMEPAD_RIGHT_THUMB) != 0,
+            "BACK" => (gp.RawButtons & XINPUT_GAMEPAD_BACK) != 0,
+            "START" => (gp.RawButtons & XINPUT_GAMEPAD_START) != 0,
+            "DPAD_UP" => (gp.RawButtons & XINPUT_GAMEPAD_DPAD_UP) != 0,
+            "DPAD_DOWN" => (gp.RawButtons & XINPUT_GAMEPAD_DPAD_DOWN) != 0,
+            "DPAD_LEFT" => (gp.RawButtons & XINPUT_GAMEPAD_DPAD_LEFT) != 0,
+            "DPAD_RIGHT" => (gp.RawButtons & XINPUT_GAMEPAD_DPAD_RIGHT) != 0,
+            "LT" => gp.LeftTrigger >= trigThresh,
+            "RT" => gp.RightTrigger >= trigThresh,
+            "LS_LEFT" => gp.LeftThumbX <= -stickThresh,
+            "LS_RIGHT" => gp.LeftThumbX >= stickThresh,
+            "LS_UP" => gp.LeftThumbY >= stickThresh,
+            "LS_DOWN" => gp.LeftThumbY <= -stickThresh,
+            "RS_LEFT" => gp.RightThumbX <= -stickThresh,
+            "RS_RIGHT" => gp.RightThumbX >= stickThresh,
+            "RS_UP" => gp.RightThumbY >= stickThresh,
+            "RS_DOWN" => gp.RightThumbY <= -stickThresh,
+            _ => false,
+        };
+    }
+
+    public static bool TryDetectCapturedToken(GamepadPollResult gp, GamepadPollResult baseline, out string token)
+    {
+        ushort newBtns = (ushort)(gp.RawButtons & ~baseline.RawButtons);
+        if ((newBtns & XINPUT_GAMEPAD_A) != 0) { token = "A"; return true; }
+        if ((newBtns & XINPUT_GAMEPAD_B) != 0) { token = "B"; return true; }
+        if ((newBtns & XINPUT_GAMEPAD_X) != 0) { token = "X"; return true; }
+        if ((newBtns & XINPUT_GAMEPAD_Y) != 0) { token = "Y"; return true; }
+        if ((newBtns & XINPUT_GAMEPAD_LEFT_SHOULDER) != 0) { token = "LB"; return true; }
+        if ((newBtns & XINPUT_GAMEPAD_RIGHT_SHOULDER) != 0) { token = "RB"; return true; }
+        if ((newBtns & XINPUT_GAMEPAD_LEFT_THUMB) != 0) { token = "L3"; return true; }
+        if ((newBtns & XINPUT_GAMEPAD_RIGHT_THUMB) != 0) { token = "R3"; return true; }
+        if ((newBtns & XINPUT_GAMEPAD_BACK) != 0) { token = "BACK"; return true; }
+        if ((newBtns & XINPUT_GAMEPAD_START) != 0) { token = "START"; return true; }
+        if ((newBtns & XINPUT_GAMEPAD_DPAD_UP) != 0) { token = "DPAD_UP"; return true; }
+        if ((newBtns & XINPUT_GAMEPAD_DPAD_DOWN) != 0) { token = "DPAD_DOWN"; return true; }
+        if ((newBtns & XINPUT_GAMEPAD_DPAD_LEFT) != 0) { token = "DPAD_LEFT"; return true; }
+        if ((newBtns & XINPUT_GAMEPAD_DPAD_RIGHT) != 0) { token = "DPAD_RIGHT"; return true; }
+
+        if (gp.LeftTrigger >= 140 && baseline.LeftTrigger < 100) { token = "LT"; return true; }
+        if (gp.RightTrigger >= 140 && baseline.RightTrigger < 100) { token = "RT"; return true; }
+
+        if (gp.RightThumbX <= -0.55f && baseline.RightThumbX > -0.35f) { token = "RS_LEFT"; return true; }
+        if (gp.RightThumbX >= 0.55f && baseline.RightThumbX < 0.35f) { token = "RS_RIGHT"; return true; }
+        if (gp.RightThumbY >= 0.55f && baseline.RightThumbY < 0.35f) { token = "RS_UP"; return true; }
+        if (gp.RightThumbY <= -0.55f && baseline.RightThumbY > -0.35f) { token = "RS_DOWN"; return true; }
+
+        if (gp.LeftThumbX <= -0.55f && baseline.LeftThumbX > -0.35f) { token = "LS_LEFT"; return true; }
+        if (gp.LeftThumbX >= 0.55f && baseline.LeftThumbX < 0.35f) { token = "LS_RIGHT"; return true; }
+        if (gp.LeftThumbY >= 0.55f && baseline.LeftThumbY < 0.35f) { token = "LS_UP"; return true; }
+        if (gp.LeftThumbY <= -0.55f && baseline.LeftThumbY > -0.35f) { token = "LS_DOWN"; return true; }
+
+        token = string.Empty;
+        return false;
+    }
+
+    public static string FormatTokenDisplay(string? token) => string.IsNullOrWhiteSpace(token)
+        ? "-"
+        : token.Trim().ToUpperInvariant() switch
+        {
+            "RS_LEFT" => "RS <-",
+            "RS_RIGHT" => "RS ->",
+            "RS_UP" => "RS ^",
+            "RS_DOWN" => "RS v",
+            "LS_LEFT" => "LS <-",
+            "LS_RIGHT" => "LS ->",
+            "LS_UP" => "LS ^",
+            "LS_DOWN" => "LS v",
+            "DPAD_LEFT" => "DPAD <-",
+            "DPAD_RIGHT" => "DPAD ->",
+            "DPAD_UP" => "DPAD ^",
+            "DPAD_DOWN" => "DPAD v",
+            _ => token.Trim().ToUpperInvariant(),
+        };
+
 
     /// <summary>
     /// Reads XInput player 0 state and returns active-high STORM_KEY_* button bits.

@@ -77,23 +77,6 @@ public:
     void configure(bool enabled, int mode);
     bool enabled() const { return enabled_; }
     int mode() const { return mode_; }
-    bool jit_arena_ready() const { return jit_arena_ready_.load(std::memory_order_relaxed); }
-    bool jit_arena_memfd_wx() const { return jit_arena_memfd_wx_.load(std::memory_order_relaxed); }
-    uint64_t jit_blocks_compiled() const { return jit_blocks_compiled_.load(std::memory_order_relaxed); }
-    uint64_t jit_blocks_executed() const { return jit_blocks_executed_.load(std::memory_order_relaxed); }
-
-    struct ThumbRegs {
-        uint32_t r[16]{};
-        uint32_t cpsr = 0x1Fu;
-        uint32_t cycles = 0;
-    };
-    using ThumbBlockFn = uint32_t (*)(ThumbRegs* regs);
-
-    bool init_jit_arena(size_t capacity_bytes = 256u * 1024u);
-    void shutdown_jit_arena();
-    void reset_jit_arena();
-    ThumbBlockFn compile_thumb_alu_block(const uint16_t* insns, size_t count);
-    uint32_t run_thumb_alu_block(const uint16_t* insns, size_t count, ThumbRegs* regs);
     bool simd_active() const { return enabled_ && has_hw_simd_; }
     const char* idle_opt_policy() const;
 
@@ -119,6 +102,9 @@ public:
     static void apply_rgb555_lut_row(const uint32_t* src, uint32_t* dst, int count,
                                      const uint32_t* lut, bool use_simd);
 
+    static void rgb565_to_rgba_row(const uint16_t* src, uint32_t* dst, int count,
+                                   const uint32_t* lut, bool use_simd);
+
     static void blend_ghosting_row_scalar(const uint32_t* cur, uint32_t* prev_io, uint32_t* dst,
                                           int count, int ghost_alpha, bool bgra_out);
     static void blend_ghosting_row(const uint32_t* cur, uint32_t* prev_io, uint32_t* dst,
@@ -140,15 +126,6 @@ private:
     int mode_ = STORM_COMPILER_ULTRA;
     bool has_hw_simd_ = false;
     FastMemCache fastmem_;
-    uint8_t* jit_rw_ = nullptr;
-    uint8_t* jit_rx_ = nullptr;
-    size_t jit_capacity_ = 0;
-    size_t jit_cursor_ = 0;
-    int jit_memfd_ = -1;
-    std::atomic<bool> jit_arena_ready_{false};
-    std::atomic<bool> jit_arena_memfd_wx_{false};
-    mutable std::atomic<uint64_t> jit_blocks_compiled_{0};
-    mutable std::atomic<uint64_t> jit_blocks_executed_{0};
     mutable std::atomic<uint64_t> simd_frames_{0};
     mutable std::atomic<uint64_t> zero_copy_frames_{0};
     mutable std::atomic<uint64_t> rewind_blocks_{0};

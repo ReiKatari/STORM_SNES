@@ -15,7 +15,7 @@ namespace StormSnes.UI.Views.Modals;
 
 public class DropImportOverlay : Border
 {
-    public static bool IsSupportedImportFile(string path) => GbcaRomLibrary.IsSupportedRomExtension(path);
+    public static bool IsSupportedImportFile(string path) => SnesRomLibrary.IsSupportedRomExtension(path);
 
     public DropImportOverlay()
     {
@@ -45,7 +45,7 @@ public class DropImportOverlay : Border
         stack.Children.Add(new AuroraVectorIcon { Kind = AuroraIconKind.ImportBox, Size = 48, HorizontalAlignment = HorizontalAlignment.Center });
         var titleText = new TextBlock
         {
-            Text = GbcaLoc.T("DropImportTitle"),
+            Text = SnesLoc.T("DropImportTitle"),
             FontSize = 13.5,
             FontWeight = FontWeight.Bold,
             TextWrapping = TextWrapping.Wrap,
@@ -54,7 +54,7 @@ public class DropImportOverlay : Border
         };
         var subText = new TextBlock
         {
-            Text = GbcaLoc.T("DropImportSubAll"),
+            Text = SnesLoc.T("DropImportSubAll"),
             FontSize = 11.5,
             TextWrapping = TextWrapping.Wrap,
             TextAlignment = TextAlignment.Center,
@@ -66,10 +66,10 @@ public class DropImportOverlay : Border
         centerBorder.Child = stack;
         Child = centerBorder;
 
-        GbcaLoc.LanguageChanged += _ => Dispatcher.UIThread.Post(() =>
+        SnesLoc.LanguageChanged += _ => Dispatcher.UIThread.Post(() =>
         {
-            titleText.Text = GbcaLoc.T("DropImportTitle");
-            subText.Text = GbcaLoc.T("DropImportSubAll");
+            titleText.Text = SnesLoc.T("DropImportTitle");
+            subText.Text = SnesLoc.T("DropImportSubAll");
         });
 
         StormThemeBrushes.BindTheme(this, () =>

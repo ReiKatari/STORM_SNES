@@ -1312,7 +1312,6 @@ void S9xInitBSX (void)
 	{
 		MapROM = NULL;
 		FlashROM = Memory.ROM;
-		/*
 		time_t		t;
 		struct tm	*tmr;
 
@@ -1320,14 +1319,25 @@ void S9xInitBSX (void)
 		tmr = localtime(&t);
 
 		BSX_RTC.ticks = 0;
-		memcpy(BSX.test2192, init2192, sizeof(init2192));
-		BSX.test2192[10] = BSX_RTC.seconds = tmr->tm_sec;
-		BSX.test2192[11] = BSX_RTC.minutes = tmr->tm_min;
-		BSX.test2192[12] = BSX_RTC.hours   = tmr->tm_hour;
+		memset(BSX.test2192, 0, sizeof(BSX.test2192));
+		BSX.test2192[4] = 0x10;
+		BSX.test2192[5] = 0x01;
+		BSX.test2192[6] = 0x01;
+		if (tmr)
+		{
+			BSX.test2192[10] = BSX_RTC.seconds = tmr->tm_sec;
+			BSX.test2192[11] = BSX_RTC.minutes = tmr->tm_min;
+			BSX.test2192[12] = BSX_RTC.hours   = tmr->tm_hour;
+			BSX.test2192[13] = BSX_RTC.dayweek = (tmr->tm_wday) + 1;
+			BSX.test2192[14] = BSX_RTC.day     = tmr->tm_mday;
+			BSX.test2192[15] = BSX_RTC.month   = (tmr->tm_mon) + 1;
+			BSX_RTC.year = tmr->tm_year + 1900;
+			BSX.test2192[16] = BSX_RTC.year & 0xFF;
+			BSX.test2192[17] = (BSX_RTC.year >> 8) & 0xFF;
+		}
 #ifdef BSX_DEBUG
 		printf("BS: Current Time: %02d:%02d:%02d\n",  BSX_RTC.hours, BSX_RTC.minutes, BSX_RTC.seconds);
 #endif
-		*/
 		SNESGameFixes.SRAMInitialValue = 0x00;
 	}
 }

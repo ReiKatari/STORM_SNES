@@ -54,7 +54,7 @@ class UpdateNotificationHelper(private val context: Context) {
             StormSnesApplication.NOTIFICATION_CHANNEL_ID_APP_UPDATES,
         )
             .setSmallIcon(R.mipmap.ic_launcher)
-            .setContentTitle(context.getString(R.string.update_notif_downloading, cleanVer))
+            .setContentTitle(StormSnesApplication.appString(R.string.update_notif_downloading, cleanVer))
             .setContentText(progressText)
             .setOnlyAlertOnce(true)
             .setOngoing(true)
@@ -62,8 +62,11 @@ class UpdateNotificationHelper(private val context: Context) {
             .setProgress(100, pct, indeterminate)
             .build()
 
-        runCatching {
-            NotificationManagerCompat.from(context).notify(NOTIFICATION_ID_UPDATE, notification)
+        try {
+            if (canPostNotifications()) {
+                NotificationManagerCompat.from(context).notify(NOTIFICATION_ID_UPDATE, notification)
+            }
+        } catch (_: SecurityException) {
         }
     }
 
@@ -79,43 +82,50 @@ class UpdateNotificationHelper(private val context: Context) {
             StormSnesApplication.NOTIFICATION_CHANNEL_ID_APP_UPDATES,
         )
             .setSmallIcon(R.mipmap.ic_launcher)
-            .setContentTitle(context.getString(R.string.update_notif_ready_title, cleanVer))
-            .setContentText(context.getString(R.string.update_notif_ready_text))
+            .setContentTitle(StormSnesApplication.appString(R.string.update_notif_ready_title, cleanVer))
+            .setContentText(StormSnesApplication.appString(R.string.update_notif_ready_text))
             .setAutoCancel(true)
             .setOngoing(false)
             .setPriority(NotificationCompat.PRIORITY_DEFAULT)
             .setContentIntent(pendingIntent)
             .build()
 
-        runCatching {
-            NotificationManagerCompat.from(context).notify(NOTIFICATION_ID_UPDATE, notification)
+        try {
+            if (canPostNotifications()) {
+                NotificationManagerCompat.from(context).notify(NOTIFICATION_ID_UPDATE, notification)
+            }
+        } catch (_: SecurityException) {
         }
     }
 
     fun showFailed(errorMessage: String?) {
         if (!canPostNotifications()) return
         val detail = errorMessage?.takeIf { it.isNotBlank() }
-            ?: context.getString(R.string.update_notif_failed_text)
+            ?: StormSnesApplication.appString(R.string.update_notif_failed_text)
         val notification = NotificationCompat.Builder(
             context,
             StormSnesApplication.NOTIFICATION_CHANNEL_ID_APP_UPDATES,
         )
             .setSmallIcon(R.mipmap.ic_launcher)
-            .setContentTitle(context.getString(R.string.update_notif_failed_title))
+            .setContentTitle(StormSnesApplication.appString(R.string.update_notif_failed_title))
             .setContentText(detail)
             .setAutoCancel(true)
             .setOngoing(false)
             .setPriority(NotificationCompat.PRIORITY_LOW)
             .build()
 
-        runCatching {
-            NotificationManagerCompat.from(context).notify(NOTIFICATION_ID_UPDATE, notification)
+        try {
+            if (canPostNotifications()) {
+                NotificationManagerCompat.from(context).notify(NOTIFICATION_ID_UPDATE, notification)
+            }
+        } catch (_: SecurityException) {
         }
     }
 
     fun cancel() {
-        runCatching {
+        try {
             NotificationManagerCompat.from(context).cancel(NOTIFICATION_ID_UPDATE)
+        } catch (_: SecurityException) {
         }
     }
 }

@@ -9,10 +9,11 @@ import com.stormsnes.emulator.model.RomEntry
 import com.stormsnes.emulator.update.UpdateContentProvider
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
+import java.io.ByteArrayOutputStream
 import java.io.File
 
 object RomSaveFileManager {
-    private const val MAX_SAVE_BYTES = 2 * 1024 * 1024 // 2 MB max (GBA Flash/SRAM max is 128 KB)
+    private const val MAX_SAVE_BYTES = 2 * 1024 * 1024 // 2 MB max (SNES SRAM / BS-X MPAK max)
 
     enum class ImportResult {
         SUCCESS,
@@ -71,8 +72,17 @@ object RomSaveFileManager {
     ): ImportResult = withContext(Dispatchers.IO) {
         runCatching {
             val bytes = context.contentResolver.openInputStream(sourceUri)?.use { input ->
-                val buffer = input.readNBytes(MAX_SAVE_BYTES + 1)
-                buffer
+                val out = ByteArrayOutputStream()
+                val chunk = ByteArray(8192)
+                var total = 0
+                while (total <= MAX_SAVE_BYTES) {
+                    val toRead = minOf(chunk.size, MAX_SAVE_BYTES + 1 - total)
+                    val read = input.read(chunk, 0, toRead)
+                    if (read <= 0) break
+                    out.write(chunk, 0, read)
+                    total += read
+                }
+                out.toByteArray()
             } ?: return@withContext ImportResult.FAILED
 
             if (bytes.isEmpty() || bytes.size > MAX_SAVE_BYTES) {
@@ -80,12 +90,8 @@ object RomSaveFileManager {
             }
 
             val dest = getSaveFile(context, rom)
-            dest.parentFile?.mkdirs()
-            val temp = File(dest.parentFile, "${dest.name}.tmp")
-            temp.writeBytes(bytes)
-            if (!temp.renameTo(dest)) {
-                temp.copyTo(dest, overwrite = true)
-                temp.delete()
+            if (!StormAtomicFile.writeBytesAtomic(dest, bytes)) {
+                return@withContext ImportResult.FAILED
             }
             ImportResult.SUCCESS
         }.getOrElse {

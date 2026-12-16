@@ -19,7 +19,11 @@ windows/installer/Payload.zip
 windows/src/StormSnes.Desktop/storm_snes_core.dll
 
 # Packaged release artifacts (published to Releases, not committed into Git tree)
-Files/
+Files/*.apk
+Files/*.aab
+Files/*.exe
+Files/*.zip
+!Files/STORM_Certificate.cer
 releases/
 *.apk
 *.aab
@@ -32,6 +36,7 @@ releases/
 *.obj
 *.lib
 *.cer
+!Files/STORM_Certificate.cer
 *.crt
 *.pfx
 *.p12
@@ -45,6 +50,8 @@ releases/
 Thumbs.db
 *.log
 *.tmp
+*.dmp
+hs_err_pid*
 WORK/
 core/build_win/
 core/build/

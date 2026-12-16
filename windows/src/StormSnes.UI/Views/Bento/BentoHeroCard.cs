@@ -30,7 +30,7 @@ public class BentoHeroCard : AuroraGlassCard
     private readonly AuroraVectorIcon _favIcon;
     private readonly TextBlock _launchBtnText;
     private readonly TextBlock _detailsBtnText;
-    private GbcaRomRecord? _currentRom;
+    private SnesRomRecord? _currentRom;
 
     public BentoHeroCard()
     {
@@ -64,7 +64,7 @@ public class BentoHeroCard : AuroraGlassCard
                 StormSnesUiState.Instance.RequestCoverViewer(_currentRom);
             }
         };
-        ToolTip.SetTip(_coverFrame, GbcaLoc.T("HeroViewFullCoverTip"));
+        ToolTip.SetTip(_coverFrame, SnesLoc.T("HeroViewFullCoverTip"));
         grid.Children.Add(_coverFrame);
 
         var infoStack = new StackPanel
@@ -79,7 +79,7 @@ public class BentoHeroCard : AuroraGlassCard
 
         _titleText = new TextBlock
         {
-            Text = GbcaLoc.T("HeroEmptyTitle"),
+            Text = SnesLoc.T("HeroEmptyTitle"),
             FontSize = 16.5,
             FontWeight = FontWeight.Bold,
             Foreground = StormThemeBrushes.PrimaryText,
@@ -89,7 +89,7 @@ public class BentoHeroCard : AuroraGlassCard
 
         _metaText = new TextBlock
         {
-            Text = "GB / GBC / GBA / SGB / Mini | STORM CORE",
+            Text = "SNES / Super Famicom / Satellaview / Sufami Turbo / NSS / MSU-1",
             FontSize = 11.5,
             Foreground = StormThemeBrushes.SecondaryText,
             TextTrimming = TextTrimming.CharacterEllipsis
@@ -98,7 +98,7 @@ public class BentoHeroCard : AuroraGlassCard
 
         _descText = new TextBlock
         {
-            Text = GbcaLoc.T("HeroDesc"),
+            Text = SnesLoc.T("HeroDesc"),
             FontSize = 11.5,
             Foreground = StormThemeBrushes.SecondaryText,
             TextWrapping = TextWrapping.Wrap,
@@ -125,7 +125,7 @@ public class BentoHeroCard : AuroraGlassCard
         };
         var btnContent = new StackPanel { Orientation = Orientation.Horizontal, Spacing = 8, HorizontalAlignment = HorizontalAlignment.Center, VerticalAlignment = VerticalAlignment.Center };
         btnContent.Children.Add(new AuroraVectorIcon { Kind = AuroraIconKind.PlayPrism, Size = 18, VerticalAlignment = VerticalAlignment.Center });
-        _launchBtnText = new TextBlock { Text = GbcaLoc.T("HeroLaunchGame"), FontSize = 13, FontWeight = FontWeight.Bold, Foreground = Brushes.White, VerticalAlignment = VerticalAlignment.Center };
+        _launchBtnText = new TextBlock { Text = SnesLoc.T("HeroLaunchGame"), FontSize = 13, FontWeight = FontWeight.Bold, Foreground = Brushes.White, VerticalAlignment = VerticalAlignment.Center };
         btnContent.Children.Add(_launchBtnText);
         launchBtn.Content = btnContent;
         launchBtn.Click += async (_, _) =>
@@ -141,11 +141,11 @@ public class BentoHeroCard : AuroraGlassCard
             {
                 var files = await top.StorageProvider.OpenFilePickerAsync(new FilePickerOpenOptions
                 {
-                    Title = GbcaLoc.T("MenuOpenRom"),
+                    Title = SnesLoc.T("MenuOpenRom"),
                     AllowMultiple = false,
                     FileTypeFilter =
                     [
-                        new FilePickerFileType(GbcaLoc.T("DialogRomFilterName"))
+                        new FilePickerFileType(SnesLoc.T("DialogRomFilterName"))
                         {
                             Patterns = ["*.gb", "*.gbc", "*.gba", "*.sgb", "*.min", "*.pocket", "*.zip", "*.7z"]
                         },
@@ -163,7 +163,7 @@ public class BentoHeroCard : AuroraGlassCard
 
         var subRow = new StackPanel { Orientation = Orientation.Horizontal, Spacing = 6, HorizontalAlignment = HorizontalAlignment.Center };
         var detailsBtn = new AuroraVolumetricButton { Height = 32, Width = 136, Padding = new Thickness(6, 2) };
-        _detailsBtnText = new TextBlock { Text = GbcaLoc.T("HeroGameDetails"), FontSize = 11.5, FontWeight = FontWeight.SemiBold, Foreground = StormThemeBrushes.PrimaryText, HorizontalAlignment = HorizontalAlignment.Center, VerticalAlignment = VerticalAlignment.Center };
+        _detailsBtnText = new TextBlock { Text = SnesLoc.T("HeroGameDetails"), FontSize = 11.5, FontWeight = FontWeight.SemiBold, Foreground = StormThemeBrushes.PrimaryText, HorizontalAlignment = HorizontalAlignment.Center, VerticalAlignment = VerticalAlignment.Center };
         detailsBtn.Content = _detailsBtnText;
         detailsBtn.Click += (_, _) =>
         {
@@ -209,11 +209,11 @@ public class BentoHeroCard : AuroraGlassCard
         void OnLanguageChanged(string _) => ApplyLocalization();
         AttachedToVisualTree += (_, _) =>
         {
-            GbcaLoc.LanguageChanged -= OnLanguageChanged;
-            GbcaLoc.LanguageChanged += OnLanguageChanged;
+            SnesLoc.LanguageChanged -= OnLanguageChanged;
+            SnesLoc.LanguageChanged += OnLanguageChanged;
             ApplyLocalization();
         };
-        DetachedFromVisualTree += (_, _) => GbcaLoc.LanguageChanged -= OnLanguageChanged;
+        DetachedFromVisualTree += (_, _) => SnesLoc.LanguageChanged -= OnLanguageChanged;
 
         StormSnesUiState.Instance.RomSelected += UpdateWithRom;
         StormSnesUiState.Instance.SettingsSaved += () => Avalonia.Threading.Dispatcher.UIThread.Post(() => UpdateWithRom(_currentRom));
@@ -246,13 +246,13 @@ public class BentoHeroCard : AuroraGlassCard
             Avalonia.Threading.Dispatcher.UIThread.Post(ApplyLocalization);
             return;
         }
-        ToolTip.SetTip(_coverFrame, GbcaLoc.T("HeroViewFullCoverTip"));
-        _launchBtnText.Text = GbcaLoc.T("HeroLaunchGame");
-        _detailsBtnText.Text = GbcaLoc.T("HeroGameDetails");
+        ToolTip.SetTip(_coverFrame, SnesLoc.T("HeroViewFullCoverTip"));
+        _launchBtnText.Text = SnesLoc.T("HeroLaunchGame");
+        _detailsBtnText.Text = SnesLoc.T("HeroGameDetails");
         UpdateWithRom(_currentRom);
     }
 
-    private void UpdateWithRom(GbcaRomRecord? rom)
+    private void UpdateWithRom(SnesRomRecord? rom)
     {
         if (!Avalonia.Threading.Dispatcher.UIThread.CheckAccess())
         {
@@ -267,29 +267,16 @@ public class BentoHeroCard : AuroraGlassCard
 
         if (rom == null)
         {
-            if (s.ShowPlatformBadge)
-            {
-                _badgesRow.Children.Add(BentoRomCard.CreateTagBadge("SNES", BentoRomCard.GetPlatformBadgeColor(StormPlatform.Snes), true));
-                _badgesRow.Children.Add(BentoRomCard.CreateTagBadge("SFC", BentoRomCard.GetPlatformBadgeColor(StormPlatform.Sfc), true));
-                _badgesRow.Children.Add(BentoRomCard.CreateTagBadge("BS-X", BentoRomCard.GetPlatformBadgeColor(StormPlatform.Satellaview), true));
-                _badgesRow.Children.Add(BentoRomCard.CreateTagBadge("SUFAMI", BentoRomCard.GetPlatformBadgeColor(StormPlatform.SufamiTurbo), true));
-                _badgesRow.Children.Add(BentoRomCard.CreateTagBadge("NSS", BentoRomCard.GetPlatformBadgeColor(StormPlatform.Nss), true));
-                _badgesRow.Children.Add(BentoRomCard.CreateTagBadge("MSU-1", BentoRomCard.GetPlatformBadgeColor(StormPlatform.Msu1), true));
-            }
-            _badgesRow.IsVisible = _badgesRow.Children.Count > 0;
-            _titleText.Text = GbcaLoc.Format("HeroReadyBannerFmt", GbcaLoc.AppVersion);
-            _metaText.Text = GbcaLoc.T("HeroSpecLine");
-            _descText.Text = GbcaLoc.T("HeroDropTip");
+            _badgesRow.IsVisible = false;
+            _titleText.Text = SnesLoc.Format("HeroReadyBannerFmt", SnesLoc.AppVersion);
+            _metaText.Text = SnesLoc.T("HeroSpecLine");
+            _descText.Text = SnesLoc.T("HeroDropTip");
             _coverImage.Source = null;
             _coverFrame.IsVisible = false;
             UpdateFavoriteVisual();
             return;
         }
 
-        if (s.ShowPlatformBadge)
-        {
-            _badgesRow.Children.Add(BentoRomCard.CreateTagBadge(rom.PlatformShortName, BentoRomCard.GetPlatformBadgeColor(rom.Platform), true));
-        }
         if (s.ShowRegionBadge)
         {
             _badgesRow.Children.Add(BentoRomCard.CreateTagBadge(rom.RegionBadgeCode, Color.Parse("#38BDF8"), false));
@@ -306,10 +293,10 @@ public class BentoHeroCard : AuroraGlassCard
 
         _titleText.Text = rom.GetDisplayTitle();
         string codePart = string.IsNullOrWhiteSpace(rom.GameCode) ? "-" : rom.GameCode;
-        _metaText.Text = GbcaLoc.Format("HeroMetaFmt", codePart, BentoRomCard.FormatRomSize(rom.RomSize), rom.Crc32Hex);
+        _metaText.Text = SnesLoc.Format("HeroMetaFmt", codePart, BentoRomCard.FormatRomSize(rom.RomSize), rom.Crc32Hex);
         _descText.Text = showCover
-            ? GbcaLoc.Format("HeroPlaysWithCoverFmt", rom.PlayCount)
-            : GbcaLoc.Format("HeroPlaysNoCoverFmt", rom.PlayCount);
+            ? SnesLoc.Format("HeroPlaysWithCoverFmt", rom.PlayCount)
+            : SnesLoc.Format("HeroPlaysNoCoverFmt", rom.PlayCount);
 
         var coverBmp = showCover ? BitmapHelper.LoadBitmapCached(rom.CoverLocalPath) : null;
         _coverImage.Source = coverBmp;

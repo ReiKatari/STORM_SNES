@@ -3,6 +3,7 @@ package com.stormsnes.emulator.netplay
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
+import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.isActive
 import kotlinx.coroutines.launch
@@ -440,6 +441,9 @@ class StormInternetRelayClient(
             lastPingMs = (System.currentTimeMillis() - t0).toInt().coerceAtLeast(1)
             val parsed = NetplayRelayCodec.parsePullResponse(raw)
             if (parsed.latestSeq > lastSeq) lastSeq = parsed.latestSeq
+            if (nativeHandle != 0L) {
+                runCatching { NativeCore.nativeNetplaySetRelayInfo(nativeHandle, parsed.playerCount, lastPingMs) }
+            }
             parsed.packets.forEach { pkt ->
                 if (pkt.seq > lastSeq) lastSeq = pkt.seq
                 val decoded = NetplayRelayCodec.decodePacketBase64(pkt.payloadBase64)
@@ -473,6 +477,11 @@ class StormInternetRelayClient(
         onTelemetry: ((playerCount: Int, pingMs: Int) -> Unit)? = null,
     ) {
         relayJob?.cancel()
+        NativeCore.relayOutboundCallback = { roomCode, frame, channel, playerSlot, flags, payload ->
+            if (roomCode == activeRoomCode && activeRoomCode.isNotBlank()) {
+                enqueueOutboundPacket(frame, channel, playerSlot, flags, payload)
+            }
+        }
         relayJob = scope.launch(Dispatchers.IO) {
             var tick = 0
             while (isActive && activeRoomCode.isNotBlank()) {
@@ -483,6 +492,9 @@ class StormInternetRelayClient(
                 }
                 if (tick % 40 == 0) {
                     heartbeat().onSuccess { (players, _) ->
+                        if (nativeHandle != 0L) {
+                            runCatching { NativeCore.nativeNetplaySetRelayInfo(nativeHandle, players, lastPingMs) }
+                        }
                         onTelemetry?.invoke(players, lastPingMs)
                     }
                 }
@@ -495,7 +507,17 @@ class StormInternetRelayClient(
     fun stopRelayLoop() {
         relayJob?.cancel()
         relayJob = null
+        NativeCore.relayOutboundCallback = null
         outboundQueue.clear()
         activeRoomCode = ""
+    }
+}
+
+object StormNetplayRelaySession {
+    val sessionScope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
+    val client = StormInternetRelayClient(defaultEmulator = "SNES")
+
+    fun stop() {
+        client.stopRelayLoop()
     }
 }

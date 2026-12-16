@@ -38,7 +38,7 @@ public class BentoHardwareCard : AuroraGlassCard
         headerRow.Children.Add(new AuroraVectorIcon { Kind = AuroraIconKind.ShaderPrism, Size = 18, VerticalAlignment = VerticalAlignment.Center });
         _headerTitle = new TextBlock
         {
-            Text = GbcaLoc.T("BentoHardwareHeader"),
+            Text = SnesLoc.T("BentoHardwareHeader"),
             FontSize = 10.5,
             FontWeight = FontWeight.Bold,
             Foreground = StormThemeBrushes.Accent,
@@ -51,7 +51,7 @@ public class BentoHardwareCard : AuroraGlassCard
         {
             Text = NativeCoreBindings.IsAvailable
                 ? $"STORM CORE {NativeCoreBindings.GetVersionString()}"
-                : GbcaLoc.T("BentoCoreNotLoaded"),
+                : SnesLoc.T("BentoCoreNotLoaded"),
             FontSize = 12.5,
             FontWeight = FontWeight.SemiBold,
             Foreground = StormThemeBrushes.PrimaryText,
@@ -60,7 +60,7 @@ public class BentoHardwareCard : AuroraGlassCard
         stack.Children.Add(_verLine);
 
         var grid = new UniformGrid { Columns = 2, Rows = 2 };
-        grid.Children.Add(CreateStat(GbcaLoc.T("BentoCompilerPrefix"), out _coreVal, "#10B981"));
+        grid.Children.Add(CreateStat(SnesLoc.T("BentoCompilerPrefix"), out _coreVal, "#10B981"));
         grid.Children.Add(CreateStat("GB:", out _gbSkinVal, "#65A30D"));
         grid.Children.Add(CreateStat("GBC:", out _gbcSkinVal, "#7C3AED"));
         grid.Children.Add(CreateStat("GBA:", out _gbaSkinVal, "#4F46E5"));
@@ -69,7 +69,7 @@ public class BentoHardwareCard : AuroraGlassCard
         var skinsBtn = new AuroraVolumetricButton { Height = 32, HorizontalAlignment = HorizontalAlignment.Stretch, Padding = new Thickness(8, 2) };
         var bStack = new StackPanel { Orientation = Orientation.Horizontal, Spacing = 6, HorizontalAlignment = HorizontalAlignment.Center, VerticalAlignment = VerticalAlignment.Center };
         bStack.Children.Add(new AuroraVectorIcon { Kind = AuroraIconKind.ThemePalette, Size = 14, VerticalAlignment = VerticalAlignment.Center });
-        _skinsBtnText = new TextBlock { Text = GbcaLoc.T("BentoConfigureSkinsBtn"), FontSize = 11.5, FontWeight = FontWeight.SemiBold, Foreground = StormThemeBrushes.PrimaryText, VerticalAlignment = VerticalAlignment.Center };
+        _skinsBtnText = new TextBlock { Text = SnesLoc.T("BentoConfigureSkinsBtn"), FontSize = 11.5, FontWeight = FontWeight.SemiBold, Foreground = StormThemeBrushes.PrimaryText, VerticalAlignment = VerticalAlignment.Center };
         bStack.Children.Add(_skinsBtnText);
         skinsBtn.Content = bStack;
         skinsBtn.Click += (_, _) => StormSnesUiState.Instance.SetNavSection(NavSectionKind.SkinsAndOverlays);
@@ -80,11 +80,11 @@ public class BentoHardwareCard : AuroraGlassCard
         void OnLanguageChanged(string _) => ApplyLocalization();
         AttachedToVisualTree += (_, _) =>
         {
-            GbcaLoc.LanguageChanged -= OnLanguageChanged;
-            GbcaLoc.LanguageChanged += OnLanguageChanged;
+            SnesLoc.LanguageChanged -= OnLanguageChanged;
+            SnesLoc.LanguageChanged += OnLanguageChanged;
             ApplyLocalization();
         };
-        DetachedFromVisualTree += (_, _) => GbcaLoc.LanguageChanged -= OnLanguageChanged;
+        DetachedFromVisualTree += (_, _) => SnesLoc.LanguageChanged -= OnLanguageChanged;
 
         StormSnesUiState.Instance.SkinOrOverlayChanged += RefreshStats;
         StormSnesUiState.Instance.SettingsSaved += RefreshStats;
@@ -106,15 +106,15 @@ public class BentoHardwareCard : AuroraGlassCard
             Dispatcher.UIThread.Post(ApplyLocalization);
             return;
         }
-        _headerTitle.Text = GbcaLoc.T("BentoHardwareHeader");
+        _headerTitle.Text = SnesLoc.T("BentoHardwareHeader");
         _verLine.Text = NativeCoreBindings.IsAvailable
             ? $"STORM CORE {NativeCoreBindings.GetVersionString()}"
-            : GbcaLoc.T("BentoCoreNotLoaded");
+            : SnesLoc.T("BentoCoreNotLoaded");
         if (_statLabels.Count > 0)
         {
-            _statLabels[0].Text = GbcaLoc.T("BentoCompilerPrefix");
+            _statLabels[0].Text = SnesLoc.T("BentoCompilerPrefix");
         }
-        _skinsBtnText.Text = GbcaLoc.T("BentoConfigureSkinsBtn");
+        _skinsBtnText.Text = SnesLoc.T("BentoConfigureSkinsBtn");
         RefreshStats();
     }
 
@@ -122,14 +122,14 @@ public class BentoHardwareCard : AuroraGlassCard
     {
         var s = StormSnesUiState.Instance.Settings;
         _coreVal.Text = !s.EnableStormCompiler
-            ? GbcaLoc.T("StormCompilerModeCompatibility")
+            ? SnesLoc.T("StormCompilerModeCompatibility")
             : Math.Clamp(s.StormCompilerMode, 0, 4) switch
             {
-                4 => GbcaLoc.T("StormCompilerModeAuto"),
-                0 => GbcaLoc.T("StormCompilerModeCompatibility"),
-                1 => GbcaLoc.T("StormCompilerModeBalanced"),
-                2 => GbcaLoc.T("StormCompilerModePerformance"),
-                _ => GbcaLoc.T("StormCompilerModeUltra"),
+                4 => SnesLoc.T("StormCompilerModeAuto"),
+                0 => SnesLoc.T("StormCompilerModeCompatibility"),
+                1 => SnesLoc.T("StormCompilerModeBalanced"),
+                2 => SnesLoc.T("StormCompilerModePerformance"),
+                _ => SnesLoc.T("StormCompilerModeUltra"),
             };
         _gbSkinVal.Text = FormatSkinShortName(s.SnesConsoleSkin.ToString());
         _gbcSkinVal.Text = FormatSkinShortName(s.SfcConsoleSkin.ToString());
@@ -140,7 +140,7 @@ public class BentoHardwareCard : AuroraGlassCard
     {
         if (string.IsNullOrWhiteSpace(raw) || string.Equals(raw, "None", StringComparison.OrdinalIgnoreCase))
         {
-            return GbcaLoc.T("SkinNoneLabel");
+            return SnesLoc.T("SkinNoneLabel");
         }
         return raw switch
         {

@@ -498,6 +498,7 @@ public static unsafe class NativeCoreBindings
 
     [DllImport(DllName, CallingConvention = CallingConvention.Cdecl)] public static extern void storm_snes_set_keys(nint ctx, uint mask);
     [DllImport(DllName, CallingConvention = CallingConvention.Cdecl)] public static extern void storm_snes_set_port_keys(nint ctx, int port, uint mask);
+    [DllImport(DllName, CallingConvention = CallingConvention.Cdecl)] public static extern void storm_snes_set_player_keys(nint ctx, int player_0_to_4, uint mask);
     [DllImport(DllName, CallingConvention = CallingConvention.Cdecl)] public static extern int storm_snes_run_frame(nint ctx);
     [DllImport(DllName, CallingConvention = CallingConvention.Cdecl)] public static extern void storm_snes_set_fast_forward(nint ctx, float mult);
 

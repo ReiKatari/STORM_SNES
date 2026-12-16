@@ -1,7 +1,5 @@
 package com.stormsnes.emulator.ui.emulator
 
-import android.content.Context
-import com.stormsnes.emulator.netplay.UnifiedNetplay4ModeSection
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Arrangement
@@ -12,33 +10,35 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.Icon
 import androidx.compose.material.Text
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.People
 import androidx.compose.material.icons.filled.SportsEsports
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableIntStateOf
-import androidx.compose.runtime.remember
-import androidx.compose.runtime.setValue
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.stormsnes.emulator.R
+import com.stormsnes.emulator.netplay.UnifiedNetplay4ModeSection
 import com.stormsnes.emulator.ui.common.StormDsDialogScaffold
 import com.stormsnes.emulator.ui.common.bouncingClickable
+import com.stormsnes.emulator.ui.emulator.overlay.SnesOverlayExtras
 import com.stormsnes.emulator.ui.theme.SpaceGrotesk
 import com.stormsnes.emulator.ui.theme.WatermelonMono
 import com.stormsnes.emulator.ui.theme.watermelon
 
 data class LinkStatusInfo(
+    val active: Boolean = false,
     val mode: Int = 0,
     val connected: Boolean = false,
     val playerId: Int = 0,
@@ -62,14 +62,20 @@ fun MultiplayerHubOverlay(
 
 @Composable
 fun MultiplayerPanelContent(
-    @Suppress("UNUSED_PARAMETER") nativeHandle: Long = 0L,
-    @Suppress("UNUSED_PARAMETER") romTitle: String? = null,
+    nativeHandle: Long = 0L,
+    romTitle: String? = null,
+    onConfigChanged: (() -> Unit)? = null,
 ) {
+    val context = LocalContext.current
     val colors = watermelon
-    var portMode by remember { mutableIntStateOf(0) } // 0=1P Standard, 1=2P Co-Op, 2=Super Multitap (5P)
+    LaunchedEffect(Unit) { SnesOverlayExtras.ensureInit(context) }
+    val portMode = SnesOverlayExtras.peripheralModeState.intValue
+    val selectedPortMode = if (portMode in 0..2) portMode else 0
+
     Column(
         modifier = Modifier
             .fillMaxWidth()
+            .verticalScroll(rememberScrollState())
             .padding(16.dp),
         verticalArrangement = Arrangement.spacedBy(12.dp),
     ) {
@@ -103,11 +109,11 @@ fun MultiplayerPanelContent(
         }
 
         listOf(
-            0 to stringResource(R.string.mp_mode_1p),
-            1 to stringResource(R.string.mp_mode_2p),
-            2 to stringResource(R.string.mp_mode_multitap),
+            SnesOverlayExtras.PERIPH_STANDARD_1P to stringResource(R.string.mp_mode_1p),
+            SnesOverlayExtras.PERIPH_COOP_2P to stringResource(R.string.mp_mode_2p),
+            SnesOverlayExtras.PERIPH_MULTITAP_5P to stringResource(R.string.mp_mode_multitap),
         ).forEach { (idx, label) ->
-            val sel = portMode == idx
+            val sel = selectedPortMode == idx
             Row(
                 verticalAlignment = Alignment.CenterVertically,
                 modifier = Modifier
@@ -115,7 +121,10 @@ fun MultiplayerPanelContent(
                     .clip(RoundedCornerShape(12.dp))
                     .background(if (sel) colors.greenDim else colors.surface2)
                     .border(1.dp, if (sel) colors.green else colors.line, RoundedCornerShape(12.dp))
-                    .bouncingClickable { portMode = idx }
+                    .bouncingClickable {
+                        SnesOverlayExtras.setPeripheralMode(context, idx)
+                        onConfigChanged?.invoke()
+                    }
                     .padding(horizontal = 14.dp, vertical = 12.dp),
             ) {
                 Text(
@@ -137,11 +146,12 @@ fun MultiplayerPanelContent(
 
 @Composable
 fun MultiplayerDialog(
-    @Suppress("UNUSED_PARAMETER") nativeHandle: Long,
+    nativeHandle: Long,
     @Suppress("UNUSED_PARAMETER") onStartLink: ((mode: Int, ip: String, port: Int, clockPort: Int, roomName: String) -> Int)? = null,
     @Suppress("UNUSED_PARAMETER") onStopLink: (() -> Unit)? = null,
     @Suppress("UNUSED_PARAMETER") onStatusRefresh: (() -> LinkStatusInfo)? = null,
     romTitle: String? = null,
+    onConfigChanged: (() -> Unit)? = null,
     onDismiss: () -> Unit,
 ) {
     StormDsDialogScaffold(
@@ -153,6 +163,10 @@ fun MultiplayerDialog(
         fillHeight = false,
         showBottomBackButton = true,
     ) {
-        MultiplayerPanelContent(nativeHandle = nativeHandle, romTitle = romTitle)
+        MultiplayerPanelContent(
+            nativeHandle = nativeHandle,
+            romTitle = romTitle,
+            onConfigChanged = onConfigChanged,
+        )
     }
 }

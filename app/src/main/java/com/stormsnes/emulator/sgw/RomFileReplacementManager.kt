@@ -8,7 +8,7 @@ import androidx.documentfile.provider.DocumentFile
 import com.stormsnes.emulator.R
 import com.stormsnes.emulator.StormSnesApplication
 import com.stormsnes.emulator.data.BoxArtRepository
-import com.stormsnes.emulator.data.GbcaPrefs
+import com.stormsnes.emulator.data.SnesPrefs
 import com.stormsnes.emulator.data.RomRepository
 import com.stormsnes.emulator.model.RomEntry
 import kotlinx.coroutines.Dispatchers
@@ -95,10 +95,10 @@ object RomFileReplacementManager {
                 fileName = resolvedName,
             )
 
-            val updatedCached = GbcaPrefs.getCachedRoms().toMutableList()
+            val updatedCached = SnesPrefs.getCachedRoms().toMutableList()
             val existingIdx = updatedCached.indexOfFirst { it.uriString == inspected.uriString }
             if (existingIdx >= 0) updatedCached[existingIdx] = inspected else updatedCached.add(inspected)
-            GbcaPrefs.saveCachedRoms(updatedCached.distinctBy { it.uriString })
+            SnesPrefs.saveCachedRoms(updatedCached.distinctBy { it.uriString })
 
             saveInstalledMetaForEntry(inspected, resolvedName, entry)
 
@@ -236,8 +236,8 @@ object RomFileReplacementManager {
                 migrateRomData(context, stagedRom, finalRom, parentDirDoc)
             }
 
-            // 7. Migrate URI-keyed metadata, update GbcaPrefs SgwInstalledMeta, remove oldUri, rescan
-            val existingCached = GbcaPrefs.getCachedRoms().toMutableList()
+            // 7. Migrate URI-keyed metadata, update SnesPrefs SgwInstalledMeta, remove oldUri, rescan
+            val existingCached = SnesPrefs.getCachedRoms().toMutableList()
             existingCached.removeAll { it.uriString == oldRom.uriString }
             val existingNewIdx = existingCached.indexOfFirst { it.uriString == finalRom.uriString }
             if (existingNewIdx >= 0) {
@@ -245,8 +245,8 @@ object RomFileReplacementManager {
             } else {
                 existingCached.add(finalRom)
             }
-            GbcaPrefs.saveCachedRoms(existingCached.distinctBy { it.uriString })
-            GbcaPrefs.removeSgwInstalledMeta(oldRom.uriString)
+            SnesPrefs.saveCachedRoms(existingCached.distinctBy { it.uriString })
+            SnesPrefs.removeSgwInstalledMeta(oldRom.uriString)
             saveInstalledMetaForEntry(finalRom, resolvedNewName, entry)
 
             partFile.delete()
@@ -262,7 +262,7 @@ object RomFileReplacementManager {
                             candidate.platform == oldRom.platform)
                 }
                 if (cleaned.size != rescanned.size) {
-                    GbcaPrefs.saveCachedRoms(cleaned)
+                    SnesPrefs.saveCachedRoms(cleaned)
                 }
             }
 
@@ -281,7 +281,7 @@ object RomFileReplacementManager {
     }
 
     private fun saveInstalledMetaForEntry(rom: RomEntry, fileName: String, entry: SgwGameEntry) {
-        val baseVer = SgwVersionMatcher.stripVersionPrefix(entry.version)
+        val baseVer = SgwVersionMatcher.baseGameVersion(entry).ifBlank { "1.0" }
         val transVer = entry.translationVersion
             ?.let(SgwVersionMatcher::stripVersionPrefix)
             ?.takeIf { it.isNotBlank() }
@@ -291,7 +291,7 @@ object RomFileReplacementManager {
             entry.crc?.trim()?.lowercase(Locale.ROOT)?.takeIf { it.isNotBlank() }
         }
         val isTranslated = SgwVersionMatcher.isTranslatedCatalogEntry(entry)
-        GbcaPrefs.saveSgwInstalledMeta(
+        SnesPrefs.saveSgwInstalledMeta(
             SgwInstalledMeta(
                 uriString = rom.uriString,
                 gameId = entry.id,
@@ -313,7 +313,7 @@ object RomFileReplacementManager {
         )
     }
 
-    private fun prepareRomPayload(partFile: File, suggestedName: String?, entry: SgwGameEntry): Pair<File, String> {
+    internal fun prepareRomPayload(partFile: File, suggestedName: String?, entry: SgwGameEntry): Pair<File, String> {
         val isZip = isZipFile(partFile) || (suggestedName?.endsWith(".zip", ignoreCase = true) == true)
         if (isZip) {
             ZipInputStream(FileInputStream(partFile).buffered()).use { zis ->
@@ -513,8 +513,9 @@ object RomFileReplacementManager {
     }
 
     private fun deleteMatchingFilesIgnoreCase(context: Context, dirDoc: DocumentFile, fileName: String) {
-        if (dirDoc.uri.scheme == "file" && !dirDoc.uri.path.isNullOrBlank()) {
-            val dir = File(dirDoc.uri.path!!)
+        val dirPath = dirDoc.uri.path
+        if (dirDoc.uri.scheme == "file" && !dirPath.isNullOrBlank()) {
+            val dir = File(dirPath)
             dir.listFiles()
                 ?.filter { !it.isDirectory && it.name.equals(fileName, ignoreCase = true) }
                 ?.forEach { file ->
@@ -544,8 +545,9 @@ object RomFileReplacementManager {
         val expectedLength = source.length()
         if (expectedLength < MIN_VALID_ROM_BYTES) return null
 
-        if (dirDoc.uri.scheme == "file" && !dirDoc.uri.path.isNullOrBlank()) {
-            val dest = File(dirDoc.uri.path!!, fileName)
+        val dirPath = dirDoc.uri.path
+        if (dirDoc.uri.scheme == "file" && !dirPath.isNullOrBlank()) {
+            val dest = File(dirPath, fileName)
             source.inputStream().use { input ->
                 FileOutputStream(dest, false).use { output ->
                     val copied = input.copyTo(output)
@@ -597,7 +599,7 @@ object RomFileReplacementManager {
     }
 
     private fun resolveInstallDirectoryDoc(context: Context): DocumentFile? {
-        for (folderStr in GbcaPrefs.getRomFoldersList()) {
+        for (folderStr in SnesPrefs.getRomFoldersList()) {
             val dirUri = runCatching { Uri.parse(folderStr) }.getOrNull() ?: continue
             val doc = resolveDirectoryDocumentAccurately(context, dirUri)
             if (doc != null && doc.exists() && doc.canWrite()) return doc
@@ -659,7 +661,7 @@ object RomFileReplacementManager {
 
     private fun findSafParentDirectory(context: Context, childUri: Uri): DocumentFile? {
         val childId = runCatching { DocumentsContract.getDocumentId(childUri) }.getOrNull()
-        for (folderStr in GbcaPrefs.getRomFoldersList()) {
+        for (folderStr in SnesPrefs.getRomFoldersList()) {
             val treeUri = runCatching { Uri.parse(folderStr) }.getOrNull() ?: continue
             if (treeUri.scheme == "file") continue
             val rootDoc = runCatching { DocumentFile.fromTreeUri(context, treeUri) }.getOrNull() ?: continue
@@ -735,9 +737,9 @@ object RomFileReplacementManager {
                 }
             }
 
-            val oldCheats = GbcaPrefs.getCheatsForRom(oldKey)
+            val oldCheats = SnesPrefs.getCheatsForRom(oldKey)
             if (oldCheats.isNotEmpty()) {
-                GbcaPrefs.saveCheatsForRom(newKey, oldCheats)
+                SnesPrefs.saveCheatsForRom(newKey, oldCheats)
             }
 
             val oldCover = BoxArtRepository.getCustomCoverFile(context, oldRom)
@@ -751,8 +753,9 @@ object RomFileReplacementManager {
         val oldBase = oldRom.fileName.substringBeforeLast('.').trim()
         val newBase = newRom.fileName.substringBeforeLast('.').trim()
         if (oldBase.isNotBlank() && newBase.isNotBlank() && oldBase != newBase && parentDirDoc != null) {
-            if (parentDirDoc.uri.scheme == "file" && !parentDirDoc.uri.path.isNullOrBlank()) {
-                val dir = File(parentDirDoc.uri.path!!)
+            val parentDirPath = parentDirDoc.uri.path
+            if (parentDirDoc.uri.scheme == "file" && !parentDirPath.isNullOrBlank()) {
+                val dir = File(parentDirPath)
                 for (ext in listOf("sav", "srm", "rtc")) {
                     val oldSidecar = File(dir, "$oldBase.$ext")
                     val newSidecar = File(dir, "$newBase.$ext")

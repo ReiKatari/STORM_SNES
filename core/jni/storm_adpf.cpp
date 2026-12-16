@@ -7,8 +7,33 @@
 
 namespace storm {
 
+namespace {
+
+class LibAndroidHolder {
+public:
+    void* handle = nullptr;
+    LibAndroidHolder() {
+        handle = dlopen("libandroid.so", RTLD_NOW);
+    }
+    ~LibAndroidHolder() {
+        if (handle) {
+            dlclose(handle);
+            handle = nullptr;
+        }
+    }
+    LibAndroidHolder(const LibAndroidHolder&) = delete;
+    LibAndroidHolder& operator=(const LibAndroidHolder&) = delete;
+};
+
+void* get_libandroid_handle() {
+    static LibAndroidHolder holder;
+    return holder.handle;
+}
+
+} // namespace
+
 AdpfHintSession::AdpfHintSession() {
-    void* handle = dlopen("libandroid.so", RTLD_NOW);
+    void* handle = get_libandroid_handle();
     if (!handle) return;
 
     fn_get_manager_ = reinterpret_cast<PFN_getManager>(dlsym(handle, "APerformanceHint_getManager"));

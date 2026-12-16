@@ -59,6 +59,7 @@ namespace msu {
 // Always 16-bit, Stereo; 1.5x dsp buffer to never overflow
 static Resampler resampler;
 static std::vector<int16_t> resampler_buffer;
+static float msu1_volume = 1.0f;
 } // namespace msu
 
 static void UpdatePlaybackRate(void);
@@ -92,9 +93,11 @@ bool8 S9xMixSamples(uint8 *dest, int sample_count)
             msu::resampler_buffer.resize(sample_count);
 
         msu::resampler.read(msu::resampler_buffer.data(), sample_count);
+        const int32 msu_gain = static_cast<int32>(msu::msu1_volume * 256.0f + 0.5f);
         for (int i = 0; i < sample_count; ++i)
         {
-            int32 mixed = (int32)out[i] + msu::resampler_buffer[i];
+            int32 msu_s = ((int32)msu::resampler_buffer[i] * msu_gain) >> 8;
+            int32 mixed = (int32)out[i] + msu_s;
             out[i] = ((int16)mixed != mixed) ? (mixed >> 31) ^ 0x7fff : mixed;
         }
     }
@@ -131,8 +134,7 @@ void S9xLandSamples(void)
 void S9xClearSamples(void)
 {
     spc::resampler.clear();
-    if (Settings.MSU1)
-        msu::resampler.clear();
+    msu::resampler.clear();
 }
 
 bool8 S9xSyncSound(void)
@@ -173,11 +175,13 @@ static void UpdatePlaybackRate(void)
 
     spc::resampler.time_ratio(time_ratio);
 
-    if (Settings.MSU1)
-    {
-        time_ratio = time_ratio * 44100 / 32040;
-        msu::resampler.time_ratio(time_ratio);
-    }
+    msu::resampler.time_ratio(time_ratio * 44100.0 / 32040.0);
+}
+
+void S9xRefreshMSU1AudioRate(void)
+{
+    UpdatePlaybackRate();
+    msu::resampler.clear();
 }
 
 bool8 S9xInitSound(int buffer_ms)
@@ -205,6 +209,18 @@ bool8 S9xInitSound(int buffer_ms)
 void S9xSetSoundControl(uint8 voice_switch)
 {
     SNES::dsp.spc_dsp.set_stereo_switch(voice_switch << 8 | voice_switch);
+}
+
+void S9xSetSoundVoiceVolumes(const float vols[8])
+{
+    SNES::dsp.spc_dsp.set_voice_gains(vols);
+}
+
+void S9xSetMSU1Volume(float volume)
+{
+    if (volume < 0.0f) volume = 0.0f;
+    if (volume > 2.0f) volume = 2.0f;
+    msu::msu1_volume = volume;
 }
 
 void S9xSetSoundMute(bool8 mute)

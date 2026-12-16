@@ -56,7 +56,7 @@ public class NetplayView : ScrollViewer
     private readonly List<TextBlock> _btnLabels = [];
     private static readonly string[] BtnKeys = ["MpBtnConnect", "MpBtnDisconnect", "MpBtnScanLan", "NavSettings"];
 
-    private readonly List<GbcaLanRoomInfo> _discoveredRooms = [];
+    private readonly List<SnesLanRoomInfo> _discoveredRooms = [];
     private StormLinkMode _selectedMode = StormLinkMode.Local2P;
     private bool _suppressInputEvents;
 
@@ -74,7 +74,7 @@ public class NetplayView : ScrollViewer
 
         var titleRow = new StackPanel { Orientation = Orientation.Horizontal, Spacing = 8, VerticalAlignment = VerticalAlignment.Center };
         titleRow.Children.Add(new AuroraVectorIcon { Kind = AuroraIconKind.WifiGlobe, Size = 22, VerticalAlignment = VerticalAlignment.Center });
-        _titleBlock = new TextBlock { Text = GbcaLoc.T("MpSectionTitle"), FontSize = 15, FontWeight = FontWeight.Bold, TextWrapping = TextWrapping.Wrap };
+        _titleBlock = new TextBlock { Text = SnesLoc.T("MpSectionTitle"), FontSize = 15, FontWeight = FontWeight.Bold, TextWrapping = TextWrapping.Wrap };
         titleRow.Children.Add(_titleBlock);
         stack.Children.Add(titleRow);
 
@@ -93,7 +93,7 @@ public class NetplayView : ScrollViewer
             MaxWidth = 340,
             Width = 300
         };
-        inputsPanel.Children.Add(CreateInputRow(GbcaLoc.T("MpUiLinkModeLabel"), _modeCombo, out _modeLabel));
+        inputsPanel.Children.Add(CreateInputRow(SnesLoc.T("MpUiLinkModeLabel"), _modeCombo, out _modeLabel));
         _modeCombo.SelectionChanged += (_, _) =>
         {
             if (_suppressInputEvents || _modeCombo.SelectedIndex < 0 || _modeCombo.SelectedIndex >= LinkModes.Length) return;
@@ -103,25 +103,25 @@ public class NetplayView : ScrollViewer
 
         _roomBox = new TextBox { HorizontalAlignment = HorizontalAlignment.Right, MinWidth = 220, MaxWidth = 340, Width = 300, Height = 30 };
         _roomBox.LostFocus += (_, _) => PersistInputs();
-        inputsPanel.Children.Add(CreateInputRow(GbcaLoc.T("MpUiRoomNameLabel"), _roomBox, out _roomLabel));
+        inputsPanel.Children.Add(CreateInputRow(SnesLoc.T("MpUiRoomNameLabel"), _roomBox, out _roomLabel));
 
         _hostIpBox = new TextBox { HorizontalAlignment = HorizontalAlignment.Right, MinWidth = 220, MaxWidth = 340, Width = 300, Height = 30 };
         _hostIpBox.LostFocus += (_, _) => PersistInputs();
-        inputsPanel.Children.Add(CreateInputRow(GbcaLoc.T("MpUiHostIpLabel"), _hostIpBox, out _hostIpLabel));
+        inputsPanel.Children.Add(CreateInputRow(SnesLoc.T("MpUiHostIpLabel"), _hostIpBox, out _hostIpLabel));
 
         _portBox = new TextBox { HorizontalAlignment = HorizontalAlignment.Right, MinWidth = 220, MaxWidth = 340, Width = 300, Height = 30 };
         _portBox.LostFocus += (_, _) => PersistInputs();
-        inputsPanel.Children.Add(CreateInputRow(GbcaLoc.T("MpUiPortLabel"), _portBox, out _portLabel));
+        inputsPanel.Children.Add(CreateInputRow(SnesLoc.T("MpUiPortLabel"), _portBox, out _portLabel));
 
         _clockPortBox = new TextBox { HorizontalAlignment = HorizontalAlignment.Right, MinWidth = 220, MaxWidth = 340, Width = 300, Height = 30 };
         _clockPortBox.LostFocus += (_, _) => PersistInputs();
-        _clockPortRow = CreateInputRow(GbcaLoc.T("MpDolphinClockPort"), _clockPortBox, out _clockPortLabel);
+        _clockPortRow = CreateInputRow(SnesLoc.T("MpDolphinClockPort"), _clockPortBox, out _clockPortLabel);
         inputsPanel.Children.Add(_clockPortRow);
 
         stack.Children.Add(inputsPanel);
 
         var btnRow = new WrapPanel { Orientation = Orientation.Horizontal, Margin = new Thickness(0, 4, 0, 0) };
-        btnRow.Children.Add(CreateBtn(AuroraIconKind.LanMesh, GbcaLoc.T("MpBtnConnect"), async () =>
+        btnRow.Children.Add(CreateBtn(AuroraIconKind.LanMesh, SnesLoc.T("MpBtnConnect"), async () =>
         {
             PersistInputs();
             StormSnesUiState.Instance.SaveSettings();
@@ -130,36 +130,36 @@ public class NetplayView : ScrollViewer
             int port = s.MultiplayerPort;
             int clk = 0;
 
-            _actionNoteText.Text = GbcaLoc.Format("MpUiConnectingFmt", _selectedMode);
+            _actionNoteText.Text = SnesLoc.Format("MpUiConnectingFmt", _selectedMode);
             bool ok = await StormSnesUiState.Instance.Emulator.StartLinkAsync(_selectedMode, ip, port, clk, s.MultiplayerRoomName);
             await Dispatcher.UIThread.InvokeAsync(() =>
             {
-                _actionNoteText.Text = ok ? GbcaLoc.Format("MpUiStartedFmt", _selectedMode) : GbcaLoc.T("MpUiStartHint");
+                _actionNoteText.Text = ok ? SnesLoc.Format("MpUiStartedFmt", _selectedMode) : SnesLoc.T("MpUiStartHint");
                 RefreshData();
             });
         }, isHero: true));
 
-        btnRow.Children.Add(CreateBtn(AuroraIconKind.StopOctagon, GbcaLoc.T("MpBtnDisconnect"), () =>
+        btnRow.Children.Add(CreateBtn(AuroraIconKind.StopOctagon, SnesLoc.T("MpBtnDisconnect"), () =>
         {
             StormSnesUiState.Instance.Emulator.StopLink();
-            _actionNoteText.Text = GbcaLoc.T("MpDisconnected");
+            _actionNoteText.Text = SnesLoc.T("MpDisconnected");
             RefreshData();
         }));
 
-        btnRow.Children.Add(CreateBtn(AuroraIconKind.ResetCycle, GbcaLoc.T("MpBtnScanLan"), async () =>
+        btnRow.Children.Add(CreateBtn(AuroraIconKind.ResetCycle, SnesLoc.T("MpBtnScanLan"), async () =>
         {
-            _actionNoteText.Text = GbcaLoc.T("MpUiScanningLan");
+            _actionNoteText.Text = SnesLoc.T("MpUiScanningLan");
             var found = await Task.Run(() => StormSnesUiState.Instance.Emulator.DiscoverLanRooms(1200));
             await Dispatcher.UIThread.InvokeAsync(() =>
             {
                 _discoveredRooms.Clear();
                 _discoveredRooms.AddRange(found);
-                _actionNoteText.Text = found.Count > 0 ? GbcaLoc.Format("MpUiFoundRoomsFmt", found.Count) : GbcaLoc.T("MpUiNoRooms");
+                _actionNoteText.Text = found.Count > 0 ? SnesLoc.Format("MpUiFoundRoomsFmt", found.Count) : SnesLoc.T("MpUiNoRooms");
                 RefreshData();
             });
         }));
 
-        btnRow.Children.Add(CreateBtn(AuroraIconKind.SettingsCore, GbcaLoc.T("NavSettings"), () =>
+        btnRow.Children.Add(CreateBtn(AuroraIconKind.SettingsCore, SnesLoc.T("NavSettings"), () =>
         {
             StormSnesUiState.Instance.RequestSettingsTab(5);
         }));
@@ -173,7 +173,7 @@ public class NetplayView : ScrollViewer
         // Card 2: Discovered LAN Rooms
         var roomsCard = new AuroraGlassCard { Padding = new Thickness(16), SpotlightEnabled = true };
         var roomsRoot = new StackPanel { Spacing = 8 };
-        _roomsHeader = new TextBlock { Text = GbcaLoc.T("NetplayRoomsHeader"), FontSize = 11, FontWeight = FontWeight.Bold };
+        _roomsHeader = new TextBlock { Text = SnesLoc.T("NetplayRoomsHeader"), FontSize = 11, FontWeight = FontWeight.Bold };
         roomsRoot.Children.Add(_roomsHeader);
         _roomsStack = new StackPanel { Spacing = 6 };
         roomsRoot.Children.Add(_roomsStack);
@@ -182,7 +182,7 @@ public class NetplayView : ScrollViewer
 
         Content = rootStack;
 
-        GbcaLoc.LanguageChanged += _ => Dispatcher.UIThread.Post(ApplyLocalization);
+        SnesLoc.LanguageChanged += _ => Dispatcher.UIThread.Post(ApplyLocalization);
         StormSnesUiState.Instance.SettingsSaved += () => Dispatcher.UIThread.Post(RefreshData);
         StormSnesUiState.Instance.StateChanged += () => Dispatcher.UIThread.Post(RefreshData);
         StormThemeBrushes.BindTheme(this, ApplyThemeAndRefresh);
@@ -213,22 +213,22 @@ public class NetplayView : ScrollViewer
 
     private void ApplyLocalization()
     {
-        _titleBlock.Text = GbcaLoc.T("MpSectionTitle");
-        _roomsHeader.Text = GbcaLoc.T("NetplayRoomsHeader");
-        _modeLabel.Text = GbcaLoc.T("MpUiLinkModeLabel");
-        _roomLabel.Text = GbcaLoc.T("MpUiRoomNameLabel");
-        _hostIpLabel.Text = GbcaLoc.T("MpUiHostIpLabel");
-        _portLabel.Text = GbcaLoc.T("MpUiPortLabel");
-        _clockPortLabel.Text = GbcaLoc.T("MpDolphinClockPort");
+        _titleBlock.Text = SnesLoc.T("MpSectionTitle");
+        _roomsHeader.Text = SnesLoc.T("NetplayRoomsHeader");
+        _modeLabel.Text = SnesLoc.T("MpUiLinkModeLabel");
+        _roomLabel.Text = SnesLoc.T("MpUiRoomNameLabel");
+        _hostIpLabel.Text = SnesLoc.T("MpUiHostIpLabel");
+        _portLabel.Text = SnesLoc.T("MpUiPortLabel");
+        _clockPortLabel.Text = SnesLoc.T("MpDolphinClockPort");
 
         for (int i = 0; i < _btnLabels.Count && i < BtnKeys.Length; i++)
         {
-            _btnLabels[i].Text = GbcaLoc.T(BtnKeys[i]);
+            _btnLabels[i].Text = SnesLoc.T(BtnKeys[i]);
         }
 
         _suppressInputEvents = true;
         int curIdx = Math.Max(0, Array.IndexOf(LinkModes, _selectedMode));
-        _modeCombo.ItemsSource = LinkModeLocKeys.Select(GbcaLoc.T).ToArray();
+        _modeCombo.ItemsSource = LinkModeLocKeys.Select(SnesLoc.T).ToArray();
         _modeCombo.SelectedIndex = curIdx;
         _suppressInputEvents = false;
 
@@ -277,14 +277,14 @@ public class NetplayView : ScrollViewer
 
         var status = StormSnesUiState.Instance.Emulator.GetLinkStatus();
         _linkStatusText.Text = status.Mode == StormLinkMode.None
-            ? GbcaLoc.Format("MpUiStatusFmt", GbcaLoc.T("MpDisconnected"))
-            : GbcaLoc.Format("MpUiActiveLineFmt", status.Mode, status.PlayerCount, status.Port, status.PingMs);
+            ? SnesLoc.Format("MpUiStatusFmt", SnesLoc.T("MpDisconnected"))
+            : SnesLoc.Format("MpUiActiveLineFmt", status.Mode, status.PlayerCount, status.Port, status.PingMs);
         _linkStatusText.Foreground = status.Connected
             ? new SolidColorBrush(StormThemeBrushes.IsDark ? Color.Parse("#34D399") : Color.Parse("#047857"))
             : StormThemeBrushes.PrimaryText;
 
         _modeSummaryText.Text = string.IsNullOrWhiteSpace(status.StatusText)
-            ? GbcaLoc.T("MpUiBannerDesc")
+            ? SnesLoc.T("MpUiBannerDesc")
             : status.StatusText;
 
         _roomsStack.Children.Clear();
@@ -292,7 +292,7 @@ public class NetplayView : ScrollViewer
         {
             _roomsStack.Children.Add(new TextBlock
             {
-                Text = GbcaLoc.T("MpUiNoRooms"),
+                Text = SnesLoc.T("MpUiNoRooms"),
                 FontSize = 12,
                 Foreground = StormThemeBrushes.SecondaryText,
                 TextWrapping = TextWrapping.Wrap
@@ -325,7 +325,7 @@ public class NetplayView : ScrollViewer
             });
             var joinLbl = new TextBlock
             {
-                Text = GbcaLoc.T("MpUiJoinArrow"),
+                Text = SnesLoc.T("MpUiJoinArrow"),
                 FontSize = 11.5,
                 FontWeight = FontWeight.Bold,
                 Foreground = StormThemeBrushes.Accent,
@@ -353,7 +353,7 @@ public class NetplayView : ScrollViewer
                 bool ok = await StormSnesUiState.Instance.Emulator.StartLinkAsync(_selectedMode, captured.HostIp, captured.Port, 0, captured.RoomName);
                 await Dispatcher.UIThread.InvokeAsync(() =>
                 {
-                    _actionNoteText.Text = ok ? GbcaLoc.Format("MpUiStartedFmt", _selectedMode) : GbcaLoc.T("MpUiStartHint");
+                    _actionNoteText.Text = ok ? SnesLoc.Format("MpUiStartedFmt", _selectedMode) : SnesLoc.T("MpUiStartHint");
                     RefreshData();
                 });
             };

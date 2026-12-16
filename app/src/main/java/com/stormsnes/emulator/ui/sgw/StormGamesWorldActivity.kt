@@ -1,12 +1,19 @@
 package com.stormsnes.emulator.ui.sgw
 
 import android.os.Bundle
+import android.view.KeyEvent
+import android.view.MotionEvent
 import androidx.activity.compose.BackHandler
 import androidx.activity.compose.setContent
 import androidx.activity.viewModels
 import androidx.appcompat.app.AppCompatActivity
+import androidx.compose.runtime.SideEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
+import androidx.compose.ui.focus.FocusManager
+import androidx.compose.ui.platform.LocalFocusManager
+import com.stormsnes.emulator.ui.common.ProvideStormTvMode
+import com.stormsnes.emulator.ui.common.StormTvInputDispatcher
 import com.stormsnes.emulator.ui.theme.AppThemeManager
 import com.stormsnes.emulator.ui.theme.StormWatermelonTheme
 
@@ -18,6 +25,24 @@ class StormGamesWorldActivity : AppCompatActivity() {
     }
 
     private val viewModel by viewModels<StormGamesWorldViewModel>()
+    private var activeFocusManager: FocusManager? = null
+
+    private val tvInputDispatcher = StormTvInputDispatcher(
+        focusManagerProvider = { activeFocusManager },
+        onBack = {
+            onBackPressedDispatcher.onBackPressed()
+            true
+        },
+        onPrevTab = { cycleStoreTab(-1); true },
+        onNextTab = { cycleStoreTab(1); true },
+    )
+
+    private fun cycleStoreTab(delta: Int) {
+        val tabs = SgwStoreTab.entries
+        val cur = viewModel.selectedTab.value
+        val idx = tabs.indexOf(cur).let { if (it < 0) 0 else it }
+        viewModel.selectTab(tabs[(idx + delta + tabs.size) % tabs.size])
+    }
 
     override fun onCreate(savedInstanceState: Bundle?) {
         AppThemeManager.applyEdgeToEdgeTheme(this)
@@ -35,8 +60,11 @@ class StormGamesWorldActivity : AppCompatActivity() {
         }
 
         setContent {
-            StormWatermelonTheme {
-                val snapshot by viewModel.snapshot.collectAsState()
+            ProvideStormTvMode {
+                StormWatermelonTheme {
+                    val fm = LocalFocusManager.current
+                    SideEffect { activeFocusManager = fm }
+                    val snapshot by viewModel.snapshot.collectAsState()
                 val isLoading by viewModel.isLoading.collectAsState()
                 val selectedTab by viewModel.selectedTab.collectAsState()
                 val searchQuery by viewModel.searchQuery.collectAsState()
@@ -72,8 +100,17 @@ class StormGamesWorldActivity : AppCompatActivity() {
                     onCancelDownload = viewModel::cancelDownload,
                     onDismissResult = viewModel::clearLastResult,
                 )
+                }
             }
         }
+    }
+
+    override fun dispatchKeyEvent(event: KeyEvent): Boolean {
+        return tvInputDispatcher.dispatchKeyEvent(event) { super.dispatchKeyEvent(it) }
+    }
+
+    override fun dispatchGenericMotionEvent(event: MotionEvent): Boolean {
+        return tvInputDispatcher.dispatchGenericMotionEvent(event) { super.dispatchGenericMotionEvent(it) }
     }
 
     override fun onResume() {

@@ -10,8 +10,19 @@
 #include "msu1.h"
 #include "apu/resampler.h"
 #include "apu/bapu/dsp/blargg_endian.h"
+#include <cctype>
 #include <fstream>
+#include <string>
 #include <sys/stat.h>
+#include <vector>
+#ifdef _WIN32
+#ifndef WIN32_LEAN_AND_MEAN
+#define WIN32_LEAN_AND_MEAN
+#endif
+#include <windows.h>
+#else
+#include <dirent.h>
+#endif
 
 STREAM dataStream = NULL;
 STREAM audioStream = NULL;
@@ -55,6 +66,110 @@ static int unzFindExtension(unzFile &file, const char *ext, bool restart = TRUE,
 }
 #endif
 
+static std::string msu1_to_lower(const std::string &s)
+{
+	std::string out = s;
+	for (size_t i = 0; i < out.size(); ++i)
+		out[i] = static_cast<char>(std::tolower(static_cast<unsigned char>(out[i])));
+	return out;
+}
+
+static std::string msu1_find_in_dir_ci(const std::string &dir, const std::string &stem, const char *msu_ext)
+{
+	if (dir.empty() || !msu_ext || !msu_ext[0])
+		return std::string();
+
+	const std::string ext_lower = msu1_to_lower(msu_ext);
+	const std::string stem_lower = msu1_to_lower(stem);
+	const std::string target_exact = stem_lower + ext_lower;
+
+	std::string target_underscore;
+	if (ext_lower.size() > 4 && ext_lower[0] == '-' &&
+		ext_lower.compare(ext_lower.size() - 4, 4, ".pcm") == 0)
+	{
+		target_underscore = stem_lower + "_" + ext_lower.substr(1);
+	}
+
+	const bool want_msu = (ext_lower == ".msu");
+	const bool want_msu1_rom = (ext_lower == "msu1.rom");
+
+	std::vector<std::string> dir_files;
+#ifdef _WIN32
+	std::string pattern = dir;
+	if (!pattern.empty() && pattern.back() != '/' && pattern.back() != '\\')
+		pattern += '\\';
+	pattern += '*';
+	WIN32_FIND_DATAA fd;
+	HANDLE hFind = FindFirstFileA(pattern.c_str(), &fd);
+	if (hFind != INVALID_HANDLE_VALUE)
+	{
+		do
+		{
+			if ((fd.dwFileAttributes & FILE_ATTRIBUTE_DIRECTORY) == 0)
+				dir_files.emplace_back(fd.cFileName);
+		}
+		while (FindNextFileA(hFind, &fd));
+		FindClose(hFind);
+	}
+#else
+	DIR *dp = opendir(dir.c_str());
+	if (dp)
+	{
+		struct dirent *ent = NULL;
+		while ((ent = readdir(dp)) != NULL)
+		{
+			const char *dname = ent->d_name;
+			if (!dname || (dname[0] == '.' && (dname[1] == '\0' || (dname[1] == '.' && dname[2] == '\0'))))
+				continue;
+#ifdef DT_DIR
+			if (ent->d_type == DT_DIR)
+				continue;
+#endif
+			dir_files.emplace_back(dname);
+		}
+		closedir(dp);
+	}
+#endif
+
+	std::string matched_underscore;
+	std::string matched_msu1_rom;
+	std::vector<std::string> single_msu_candidates;
+
+	for (size_t i = 0; i < dir_files.size(); ++i)
+	{
+		const std::string &name = dir_files[i];
+		const std::string low = msu1_to_lower(name);
+
+		if (!stem_lower.empty() && low == target_exact)
+			return dir + SLASH_STR + name;
+
+		if (!target_underscore.empty() && !stem_lower.empty() && low == target_underscore && matched_underscore.empty())
+			matched_underscore = name;
+
+		if ((want_msu1_rom || want_msu) && low == "msu1.rom" && matched_msu1_rom.empty())
+			matched_msu1_rom = name;
+
+		if (want_msu && low.size() >= 4 && low.compare(low.size() - 4, 4, ".msu") == 0)
+			single_msu_candidates.push_back(name);
+	}
+
+	if (!matched_underscore.empty())
+		return dir + SLASH_STR + matched_underscore;
+
+	if (want_msu1_rom && !matched_msu1_rom.empty())
+		return dir + SLASH_STR + matched_msu1_rom;
+
+	if (want_msu)
+	{
+		if (single_msu_candidates.size() == 1)
+			return dir + SLASH_STR + single_msu_candidates[0];
+		if (single_msu_candidates.empty() && !matched_msu1_rom.empty())
+			return dir + SLASH_STR + matched_msu1_rom;
+	}
+
+	return std::string();
+}
+
 STREAM S9xMSU1OpenFile(const char *msu_ext, bool skip_unpacked)
 {
     auto filename = S9xGetFilename(msu_ext, ROMFILENAME_DIR);
@@ -63,6 +178,59 @@ STREAM S9xMSU1OpenFile(const char *msu_ext, bool skip_unpacked)
 	if (!skip_unpacked)
 	{
 		file = OPEN_STREAM(filename.c_str(), "rb");
+		if (!file)
+		{
+			std::string dir;
+			std::string stem;
+			if (!Memory.ROMFilename.empty())
+			{
+				auto slash = Memory.ROMFilename.find_last_of("/\\");
+				if (slash != std::string::npos)
+				{
+					dir = (slash == 0) ? Memory.ROMFilename.substr(0, 1) : Memory.ROMFilename.substr(0, slash);
+					std::string name = Memory.ROMFilename.substr(slash + 1);
+					auto dot = name.rfind('.');
+					stem = (dot != std::string::npos) ? name.substr(0, dot) : name;
+				}
+				else
+				{
+					dir = S9xGetDirectory(ROMFILENAME_DIR);
+					auto dot = Memory.ROMFilename.rfind('.');
+					stem = (dot != std::string::npos) ? Memory.ROMFilename.substr(0, dot) : Memory.ROMFilename;
+				}
+			}
+			else
+			{
+				dir = S9xGetDirectory(ROMFILENAME_DIR);
+			}
+
+			if (!dir.empty() && !stem.empty())
+			{
+				std::string alt = dir + SLASH_STR + stem + msu_ext;
+				file = OPEN_STREAM(alt.c_str(), "rb");
+				if (file)
+					filename = alt;
+			}
+
+			if (!file && !dir.empty() && msu_ext && strcasecmp(msu_ext, "msu1.rom") == 0)
+			{
+				std::string standalone = dir + SLASH_STR + "msu1.rom";
+				file = OPEN_STREAM(standalone.c_str(), "rb");
+				if (file)
+					filename = standalone;
+			}
+
+			if (!file && !dir.empty())
+			{
+				std::string ci_match = msu1_find_in_dir_ci(dir, stem, msu_ext);
+				if (!ci_match.empty())
+				{
+					file = OPEN_STREAM(ci_match.c_str(), "rb");
+					if (file)
+						filename = ci_match;
+				}
+			}
+		}
 		if (file)
 			printf("Using msu file %s.\n", filename.c_str());
 	}
@@ -116,16 +284,20 @@ static bool AudioOpen()
     audioStream = S9xMSU1OpenFile(extension.c_str());
 	if (audioStream)
 	{
-		if (GETC_STREAM(audioStream) != 'M')
+		if (GETC_STREAM(audioStream) != 'M' ||
+			GETC_STREAM(audioStream) != 'S' ||
+			GETC_STREAM(audioStream) != 'U' ||
+			GETC_STREAM(audioStream) != '1')
+		{
+			AudioClose();
 			return false;
-		if (GETC_STREAM(audioStream) != 'S')
-			return false;
-		if (GETC_STREAM(audioStream) != 'U')
-			return false;
-		if (GETC_STREAM(audioStream) != '1')
-			return false;
+		}
 
-        READ_STREAM((char *)&audioLoopPos, 4, audioStream);
+        if (READ_STREAM((char *)&audioLoopPos, 4, audioStream) != 4)
+		{
+			AudioClose();
+			return false;
+		}
 		audioLoopPos = GET_LE32(&audioLoopPos);
 		audioLoopPos <<= 2;
 		audioLoopPos += 8;
@@ -167,7 +339,7 @@ void S9xResetMSU(void)
 	MSU1.MSU1_DATA_POS		= 0;
 	MSU1.MSU1_TRACK_SEEK	= 0;
 	MSU1.MSU1_CURRENT_TRACK = 0;
-	MSU1.MSU1_RESUME_TRACK	= 0;
+	MSU1.MSU1_RESUME_TRACK	= ~0u;
 	MSU1.MSU1_VOLUME		= 0;
 	MSU1.MSU1_CONTROL		= 0;
 	MSU1.MSU1_AUDIO_POS		= 0;
@@ -204,6 +376,12 @@ bool S9xMSU1ROMExists(void)
 		CLOSE_STREAM(s);
 		return true;
 	}
+    s = S9xMSU1OpenFile("msu1.rom");
+	if (s)
+	{
+		CLOSE_STREAM(s);
+		return true;
+	}
 #ifdef UNZIP_SUPPORT
 
 	if (splitpath(Memory.ROMFilename).ext_is(".msu1"))
@@ -225,7 +403,11 @@ bool S9xMSU1ROMExists(void)
 
 void S9xMSU1Generate(size_t sample_count)
 {
+	if (!msu_resampler)
+		return;
+
 	partial_frames += 4410 * (sample_count / 2);
+	bool looped_once = false;
 
 	while (partial_frames >= 3204)
 	{
@@ -244,9 +426,10 @@ void S9xMSU1Generate(size_t sample_count)
 				msu_resampler->push_sample(*left, *right);
 				MSU1.MSU1_AUDIO_POS += 4;
 				partial_frames -= 3204;
+				looped_once = false;
 			}
 			else
-			if (bytes_read >= 0)
+			if (bytes_read >= 0 && !looped_once)
 			{
 				if (MSU1.MSU1_STATUS & AudioRepeating)
 				{
@@ -258,17 +441,22 @@ void S9xMSU1Generate(size_t sample_count)
 					{
 						MSU1.MSU1_AUDIO_POS = 8;
 					}
-					REVERT_STREAM(audioStream, MSU1.MSU1_AUDIO_POS, 0);
+					REVERT_STREAM(audioStream, static_cast<int64>(MSU1.MSU1_AUDIO_POS), 0);
+					looped_once = true;
 				}
 				else
 				{
 					MSU1.MSU1_STATUS &= ~(AudioPlaying | AudioRepeating);
 					REVERT_STREAM(audioStream, 8, 0);
+					partial_frames -= 3204;
+					msu_resampler->push_sample(0, 0);
 				}
 			}
 			else
 			{
 				MSU1.MSU1_STATUS &= ~(AudioPlaying | AudioRepeating);
+				partial_frames -= 3204;
+				msu_resampler->push_sample(0, 0);
 			}
 		}
 		else
@@ -337,11 +525,11 @@ void S9xMSU1WritePort(uint8 port, uint8 byte)
 		break;
 	case 3:
 		MSU1.MSU1_DATA_SEEK &= 0x00FFFFFF;
-		MSU1.MSU1_DATA_SEEK |= byte << 24;
+		MSU1.MSU1_DATA_SEEK |= static_cast<uint32>(byte) << 24;
 		MSU1.MSU1_DATA_POS = MSU1.MSU1_DATA_SEEK;
         if (dataStream)
         {
-            REVERT_STREAM(dataStream, MSU1.MSU1_DATA_POS, 0);
+            REVERT_STREAM(dataStream, static_cast<int64>(MSU1.MSU1_DATA_POS), 0);
         }
 		break;
 	case 4:
@@ -360,16 +548,16 @@ void S9xMSU1WritePort(uint8 port, uint8 byte)
 		{
 			if (MSU1.MSU1_CURRENT_TRACK == MSU1.MSU1_RESUME_TRACK)
 			{
-				MSU1.MSU1_AUDIO_POS = MSU1.MSU1_RESUME_POS;
+				MSU1.MSU1_AUDIO_POS = (MSU1.MSU1_RESUME_POS >= 8) ? MSU1.MSU1_RESUME_POS : 8;
 				MSU1.MSU1_RESUME_POS = 0;
-				MSU1.MSU1_RESUME_TRACK = ~0;
+				MSU1.MSU1_RESUME_TRACK = ~0u;
 			}
 			else
 			{
 				MSU1.MSU1_AUDIO_POS = 8;
 			}
 
-            REVERT_STREAM(audioStream, MSU1.MSU1_AUDIO_POS, 0);
+            REVERT_STREAM(audioStream, static_cast<int64>(MSU1.MSU1_AUDIO_POS), 0);
 		}
 		break;
 	case 6:
@@ -392,7 +580,7 @@ void S9xMSU1WritePort(uint8 port, uint8 byte)
 
 size_t S9xMSU1Samples(void)
 {
-	return msu_resampler->space_filled();
+	return msu_resampler ? msu_resampler->space_filled() : 0;
 }
 
 void S9xMSU1SetOutput(Resampler *resampler)
@@ -404,23 +592,25 @@ void S9xMSU1PostLoadState(void)
 {
 	if (DataOpen())
 	{
-        REVERT_STREAM(dataStream, MSU1.MSU1_DATA_POS, 0);
+        REVERT_STREAM(dataStream, static_cast<int64>(MSU1.MSU1_DATA_POS), 0);
 	}
 
-	if (MSU1.MSU1_STATUS & AudioPlaying)
+	if ((MSU1.MSU1_STATUS & AudioPlaying) || (!(MSU1.MSU1_STATUS & AudioError) && MSU1.MSU1_AUDIO_POS >= 8))
 	{
 		uint32 savedPosition = MSU1.MSU1_AUDIO_POS;
 
 		if (AudioOpen())
 		{
             REVERT_STREAM(audioStream, 4, 0);
-            READ_STREAM((char *)&audioLoopPos, 4, audioStream);
-			audioLoopPos = GET_LE32(&audioLoopPos);
-			audioLoopPos <<= 2;
-			audioLoopPos += 8;
+            if (READ_STREAM((char *)&audioLoopPos, 4, audioStream) == 4)
+			{
+				audioLoopPos = GET_LE32(&audioLoopPos);
+				audioLoopPos <<= 2;
+				audioLoopPos += 8;
+			}
 
 			MSU1.MSU1_AUDIO_POS = savedPosition;
-            REVERT_STREAM(audioStream, MSU1.MSU1_AUDIO_POS, 0);
+            REVERT_STREAM(audioStream, static_cast<int64>(MSU1.MSU1_AUDIO_POS), 0);
 		}
 		else
 		{

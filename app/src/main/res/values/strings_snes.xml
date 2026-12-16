@@ -1,4 +1,4 @@
-<?xml version="1.0" encoding="utf-8"?>
+<?xml version='1.0' encoding='utf-8'?>
 <resources>
     <string name="action_turbo_x">Turbo X</string>
     <string name="action_turbo_y">Turbo Y</string>
@@ -24,7 +24,7 @@
     <string name="ctrl_section_bsx">Console Nintendo Satellaview</string>
     <string name="ctrl_section_msu1">Console Super Nintendo Entertainment System (MSU-1)</string>
     <string name="ctrl_section_nss">Console Nintendo Super System</string>
-    <string name="ctrl_section_sfc">Console Nintendo Super Famicom</string>
+    <string name="ctrl_section_sfc">Console Super Famicom</string>
     <string name="ctrl_section_snes">Console Super Nintendo Entertainment System</string>
     <string name="ctrl_section_sufami">Console Bandai Sufami Turbo</string>
     <string name="filter_crt_mask">CRT Aperture Mask</string>
@@ -40,11 +40,13 @@
     <string name="mp_mode_multitap">Super Multitap (Up to 5 Players)</string>
     <string name="mp_snes_ports_sub">Configure 1P, 2P Co-Op or 5-Player Super Multitap</string>
     <string name="mp_snes_ports_title">SNES Controller Ports</string>
+    <string name="region_ntsc_60hz">NTSC (60 Hz)</string>
+    <string name="region_pal_50hz">PAL (50 Hz)</string>
     <string name="ram_region_apu">APU RAM (64 KB)</string>
     <string name="sgw_tab_bsx">Nintendo Satellaview</string>
     <string name="sgw_tab_msu1">Super Nintendo Entertainment System (MSU-1)</string>
     <string name="sgw_tab_nss">Nintendo Super System</string>
-    <string name="sgw_tab_sfc">Nintendo Super Famicom</string>
+    <string name="sgw_tab_sfc">Super Famicom</string>
     <string name="sgw_tab_snes">Super Nintendo Entertainment System</string>
     <string name="sgw_tab_sufami">Bandai Sufami Turbo</string>
     <string name="skin_bsx_base_unit">Satellaview Base Unit</string>

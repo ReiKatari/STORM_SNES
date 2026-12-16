@@ -9,9 +9,14 @@ import android.os.Build
 import android.os.LocaleList
 import androidx.annotation.StringRes
 import androidx.appcompat.app.AppCompatDelegate
-import com.stormsnes.emulator.data.GbcaPrefs
+import com.stormsnes.emulator.data.ShaderRepository
+import com.stormsnes.emulator.data.SnesPrefs
 import com.stormsnes.emulator.ui.theme.AppOrientationManager
 import com.stormsnes.emulator.ui.theme.AppThemeManager
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.SupervisorJob
+import kotlinx.coroutines.launch
 
 class StormSnesApplication : Application() {
     companion object {
@@ -38,13 +43,18 @@ class StormSnesApplication : Application() {
         }
     }
 
+    private val appInitScope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
+
     override fun onCreate() {
         super.onCreate()
         instance = this
-        GbcaPrefs.init(this)
+        SnesPrefs.init(this)
         AppOrientationManager.registerLifecycleCallbacks(this)
         AppThemeManager.init(this)
         createNotificationChannels()
+        appInitScope.launch {
+            ShaderRepository.ensureExtractedAsync(this@StormSnesApplication)
+        }
     }
 
     private fun createNotificationChannels() {
@@ -52,7 +62,7 @@ class StormSnesApplication : Application() {
             val manager = getSystemService(NotificationManager::class.java) ?: return
             val updatesChannel = NotificationChannel(
                 NOTIFICATION_CHANNEL_ID_APP_UPDATES,
-                getString(R.string.update_notif_channel_name),
+                appString(R.string.update_notif_channel_name),
                 NotificationManager.IMPORTANCE_LOW,
             )
             manager.createNotificationChannel(updatesChannel)

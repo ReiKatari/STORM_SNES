@@ -1,0 +1,80 @@
+{
+  "schema": "storm.emu.qa/1",
+  "emulator": "STORM SNES",
+  "package": "com.stormsnes.emulator",
+  "version": "1.4.5",
+  "version_code": 145,
+  "artifact_path": "releases/STORM_SNES_1.4.5.apk",
+  "artifact_sha256": "bdd271877533e72686118d5401e0ce45ebe0652d0f2ec5a08d0ed462e6431ac0",
+  "device": {
+    "avd": "STORM_Test_API36",
+    "model": "sdk_gphone64_x86_64",
+    "android_release": "16",
+    "sdk": 36,
+    "abi": "x86_64",
+    "resolution": "1108x2400",
+    "gpu": "swiftshader_indirect"
+  },
+  "rules_version_audited": 242,
+  "screen_categories_verified": [
+    "library",
+    "sgw_store",
+    "settings",
+    "shader_preview",
+    "ingame_hud",
+    "about_credits"
+  ],
+  "screenshots": {
+    "library": "qa/screenshots/01_library.png",
+    "library_landscape": "qa/screenshots/01b_library_landscape.png",
+    "library_with_rom": "qa/screenshots/01c_library_with_rom.png",
+    "sgw_store": "qa/screenshots/02_sgw_store.png",
+    "sgw_downloaded": "qa/screenshots/02b_sgw_downloaded.png",
+    "settings": "qa/screenshots/03_settings.png",
+    "settings_system": "qa/screenshots/03b_settings_system_bios.png",
+    "settings_bios_bsx": "qa/screenshots/03b4_bios_bsx.png",
+    "settings_bios_chips": "qa/screenshots/03b3_bios.png",
+    "settings_video": "qa/screenshots/03c_settings_video.png",
+    "settings_video_shaders": "qa/screenshots/03c2_settings_video_scroll.png",
+    "shader_preview": "qa/screenshots/04_shader_preview.png",
+    "about_credits": "qa/screenshots/05_about_credits.png",
+    "about_credits_list": "qa/screenshots/05b_about_credits_scroll.png",
+    "ingame_hud_portrait": "qa/screenshots/06_ingame_hud_portrait.png",
+    "ingame_hud_landscape": "qa/screenshots/07_ingame_hud_landscape.png",
+    "ingame_pause_menu": "qa/screenshots/08_pause_menu.png",
+    "ingame_pause_extended": "qa/screenshots/08b_extended_pause.png",
+    "ingame_audio_sdsp": "qa/screenshots/08c_audio_sdsp.png",
+    "ingame_gles_cold": "qa/screenshots/09d_gles_after_start.png",
+    "ingame_gles_pause": "qa/screenshots/09b_gles_pause.png",
+    "verify_library_portrait": "qa/captures/verify_snes_library_portrait.png",
+    "verify_landscape_lh": "qa/captures/verify_snes_landscape_lh.png"
+  },
+  "runtime_checks": {
+    "vulkan_and_gles_boot": true,
+    "frame_pacing_60fps": false,
+    "shader_live_preview_verified": true,
+    "sgw_one_tap_verified": true,
+    "save_reload_verified": true,
+    "ra_hardcore_lock_verified": false,
+    "settings_zero_crashes": true
+  },
+  "notes": "Verified live on STORM_Test_API36 (x86_64, Android 16 SDK 36, 1108x2400, SwiftShader). Vulkan 1.2.0 and cold-start OpenGL ES 3.0 both booted Albert Odyssey (downloaded via SGW one-tap) and rendered live non-black gameplay frames with 0 crashes/ANRs. All 6 EQ5 screen categories visually inspected. Physical 60.0988 FPS pacing and authenticated RetroAchievements Hardcore session left false on software GPU / unauthenticated AVD. Minor visual note: small cover card platform pill in library list crops 'Nintendo Super Famicom' to 'Nintendo', and landscape HUD places 3 hotkeys (2+1) per side rather than 2x2.",
+  "verified_at_utc": "2026-12-16T23:05:48Z",
+  "release_artifacts": {
+    "windows_setup": {
+      "path": "releases/STORM_SNES_1.4.5_Setup.exe",
+      "sha256": "001ee60327d22953ab3b98d48ac4dbbfbd0c6c51317300b4c9b7e3d662b211e5",
+      "size_bytes": 127814056
+    },
+    "windows_zip": {
+      "path": "releases/STORM_SNES_1.4.5_Windows.zip",
+      "sha256": "477b9500ff3a4109c64d56d36ae9dbe325a04e7653af0ce9453975f4e299d001",
+      "size_bytes": 75750500
+    },
+    "android_apk": {
+      "path": "releases/STORM_SNES_1.4.5.apk",
+      "sha256": "bdd271877533e72686118d5401e0ce45ebe0652d0f2ec5a08d0ed462e6431ac0",
+      "size_bytes": 32968017
+    }
+  }
+}

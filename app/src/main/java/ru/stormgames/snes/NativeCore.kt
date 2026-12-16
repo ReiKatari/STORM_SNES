@@ -32,6 +32,8 @@ object NativeCore {
         System.loadLibrary("storm_snes_core")
     }
 
+    const val VERSION = "1.4.0"
+
     // Key bitmask (matches storm_snes_core.h)
     const val KEY_B = 1 shl 0
     const val KEY_Y = 1 shl 1
@@ -48,6 +50,20 @@ object NativeCore {
     const val KEY_COIN = 1 shl 12
     const val KEY_1P = 1 shl 13
     const val KEY_INST = 1 shl 14
+    const val KEY_NSS_2P = 1 shl 15
+    const val KEY_NSS_SERVICE = 1 shl 16
+    const val KEY_NSS_COIN = KEY_COIN
+    const val KEY_NSS_1P = KEY_1P
+    const val KEY_NSS_INST = KEY_INST
+    const val KEY_2P = KEY_NSS_2P
+    const val KEY_SERVICE = KEY_NSS_SERVICE
+
+    // Peripheral device modes (matches storm_snes_core.h)
+    const val EXP_DEVICE_PAD = 0
+    const val EXP_DEVICE_MOUSE = 1
+    const val EXP_DEVICE_SUPERSCOPE = 2
+    const val EXP_DEVICE_JUSTIFIER = 3
+    const val EXP_DEVICE_MULTITAP = 4
 
     // 6 SNES-family Platform IDs
     const val PLATFORM_NONE = 0
@@ -193,9 +209,16 @@ object NativeCore {
 
     @JvmStatic external fun nativeSetKeys(handle: Long, mask: Int)
     @JvmStatic external fun nativeSetPortKeys(handle: Long, port: Int, mask: Int)
+    @JvmStatic external fun nativeSetPlayerKeys(handle: Long, playerIndex: Int, mask: Int)
+    @JvmStatic external fun nativeSetPeripheralDevice(handle: Long, device: Int)
+    @JvmStatic external fun nativeSetPointerInput(handle: Long, normX: Float, normY: Float, buttonsMask: Int, offscreen: Boolean)
+    @JvmStatic external fun nativeSetSufamiSlotB(handle: Long, slotBPath: String?): Int
+    @JvmStatic external fun nativeNssGetState(handle: Long, outState4: IntArray?): Int
+    @JvmStatic external fun nativeNssSetDip(handle: Long, dipMask: Int)
     @JvmStatic external fun nativeRunFrame(handle: Long): Int
     @JvmStatic external fun nativeSetFastForward(handle: Long, mult: Float)
     @JvmStatic external fun nativeGetVideoInfo(handle: Long, outWH: IntArray): Float
+    @JvmStatic external fun nativeGetFrameDimensions(handle: Long, outWH: IntArray?): Int
     @JvmStatic external fun nativeCopyFrame(handle: Long, dstPixels: IntArray, dstStridePx: Int, pixelFormat: Int): Int
     @JvmStatic external fun nativeRewindStep(handle: Long): Int
     @JvmStatic external fun nativeRewindAvailableFrames(handle: Long): Int
@@ -215,6 +238,21 @@ object NativeCore {
     @JvmStatic external fun nativeAudioStart(handle: Long): Boolean
     @JvmStatic external fun nativeAudioStop()
     @JvmStatic external fun nativeAudioPause(paused: Boolean)
+    @JvmStatic external fun nativeSetAudioConfig(
+        handle: Long,
+        highpassMode: Int,
+        interpMode: Int,
+        channelVolumes: FloatArray?,
+        masterVolume: Float,
+        msu1Volume: Float,
+        dynamicRateControl: Boolean,
+        drcMaxSkew: Float,
+        targetSampleRate: Int,
+        audioLatencyMs: Int,
+    ): Int
+    @JvmStatic external fun nativeSetChannelVolumes(handle: Long, vols: FloatArray)
+    @JvmStatic external fun nativeSetMsu1Volume(handle: Long, volume: Float)
+    @JvmStatic external fun nativeIsMsu1Active(handle: Long): Boolean
     @JvmStatic external fun nativeSetRewindActive(handle: Long, active: Boolean)
     @JvmStatic external fun nativeFlushRewindAudio(handle: Long)
 
@@ -263,6 +301,28 @@ object NativeCore {
     @JvmStatic external fun nativeSetRetroArchShader(presetPath: String)
 
     @JvmStatic external fun nativeSetCacheDir(cacheDir: String)
+    @JvmStatic external fun nativeClearShaderCache(): Int
+    @JvmStatic external fun nativeRenderPostProcessPreview(
+        srcPixels: IntArray,
+        srcW: Int,
+        srcH: Int,
+        displayMode: Int,
+        colorCorrectionMode: Int,
+        dstPixels: IntArray,
+        dstW: Int,
+        dstH: Int,
+    ): Int
+    @JvmStatic external fun nativeRenderSlangPresetPreview(
+        srcPixels: IntArray,
+        srcW: Int,
+        srcH: Int,
+        presetPath: String,
+        dstPixels: IntArray,
+        dstW: Int,
+        dstH: Int,
+        colorCorrectionMode: Int,
+    ): Boolean
+    @JvmStatic external fun nativeReleaseSlangPreviewer()
     @JvmStatic external fun nativeSetEmulationThreadTuning(pinBigCores: Boolean, adpfEnabled: Boolean)
 
     @JvmStatic external fun nativeIsVulkanSupported(): Boolean
@@ -378,10 +438,28 @@ object NativeCore {
     @JvmStatic external fun nativeNetplayStartLanHost(handle: Long, gameTitle: String, roomName: String, tcpPort: Int): Int
     @JvmStatic external fun nativeNetplayStartLanClient(handle: Long, hostIp: String, tcpPort: Int): Int
     @JvmStatic external fun nativeNetplayStartInternet(handle: Long, mode: Int, roomCode: String, playerSlot: Int, gameTitle: String): Int
+    @JvmStatic external fun nativeNetplaySetRelayInfo(handle: Long, playerCount: Int, pingMs: Int): Int
     @JvmStatic external fun nativeNetplayDiscoverLan(timeoutMs: Int): Array<String>?
     @JvmStatic external fun nativeNetplayPushRelayPacket(handle: Long, frame: Int, channel: Int, playerSlot: Int, flags: Int, payload: ByteArray?): Int
     @JvmStatic external fun nativeNetplayGetStatus(handle: Long): String?
+    @JvmStatic external fun nativeNetplaySendInput(handle: Long, frame: Int, playerSlot: Int, padMask: Int): Int
+    @JvmStatic external fun nativeNetplayPollInput(handle: Long, outFrameSlotMask3: IntArray?): Int
+    @JvmStatic external fun nativeNetplaySyncState(handle: Long): Int
     @JvmStatic external fun nativeNetplayStop(handle: Long)
+
+    @Volatile var relayOutboundCallback: ((String, Int, Int, Int, Int, ByteArray) -> Unit)? = null
+
+    @JvmStatic
+    fun onNativeRelayOutboundPacket(
+        roomCode: String,
+        frame: Int,
+        channel: Int,
+        playerSlot: Int,
+        flags: Int,
+        payload: ByteArray?,
+    ) {
+        relayOutboundCallback?.invoke(roomCode, frame, channel, playerSlot, flags, payload ?: ByteArray(0))
+    }
 
     data class NetplayStatusInfo(
         val mode: Int = NETPLAY_MODE_NONE,

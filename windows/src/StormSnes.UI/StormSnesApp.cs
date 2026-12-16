@@ -44,7 +44,7 @@ public class StormSnesApp : Application
 
         if (!string.IsNullOrWhiteSpace(uiState.Settings.Language))
         {
-            GbcaLoc.CurrentLanguage = uiState.Settings.Language;
+            SnesLoc.CurrentLanguage = uiState.Settings.Language;
         }
 
         if (ApplicationLifetime is IClassicDesktopStyleApplicationLifetime desktop)
@@ -52,7 +52,7 @@ public class StormSnesApp : Application
             var mainWindow = new StormSnesMainWindow();
             desktop.MainWindow = mainWindow;
 
-            var trayIcon = new TrayIcon { ToolTipText = $"STORM SNES {GbcaLoc.AppVersion}" };
+            var trayIcon = new TrayIcon { ToolTipText = $"STORM SNES {SnesLoc.AppVersion}" };
             string iconPath = Path.Combine(AppContext.BaseDirectory, "assets", "AppIcon.ico");
             if (File.Exists(iconPath))
             {
@@ -60,16 +60,16 @@ public class StormSnesApp : Application
             }
 
             var trayMenu = new NativeMenu();
-            trayMenu.Items.Add(new NativeMenuItem($"STORM SNES {GbcaLoc.AppVersion}") { IsEnabled = false });
-            var statusItem = new NativeMenuItem(GbcaLoc.T("TrayReady")) { IsEnabled = false };
+            trayMenu.Items.Add(new NativeMenuItem($"STORM SNES {SnesLoc.AppVersion}") { IsEnabled = false });
+            var statusItem = new NativeMenuItem(SnesLoc.T("TrayReady")) { IsEnabled = false };
             trayMenu.Items.Add(statusItem);
             trayMenu.Items.Add(new NativeMenuItemSeparator());
 
-            var openItem = new NativeMenuItem(GbcaLoc.T("TrayOpenWindow"));
+            var openItem = new NativeMenuItem(SnesLoc.T("TrayOpenWindow"));
             openItem.Click += (_, _) => AuroraTrayManager.Instance.ShowAndActivate();
             trayMenu.Items.Add(openItem);
 
-            var resumeItem = new NativeMenuItem(GbcaLoc.T("TrayContinue"));
+            var resumeItem = new NativeMenuItem(SnesLoc.T("TrayContinue"));
             resumeItem.Click += (_, _) =>
             {
                 AuroraTrayManager.Instance.ShowAndActivate();
@@ -78,7 +78,7 @@ public class StormSnesApp : Application
             };
             trayMenu.Items.Add(resumeItem);
 
-            var pauseItem = new NativeMenuItem(GbcaLoc.T("TrayPause"));
+            var pauseItem = new NativeMenuItem(SnesLoc.T("TrayPause"));
             pauseItem.Click += (_, _) =>
             {
                 if (StormSnesUiState.Instance.IsEmulationActive && !StormSnesUiState.Instance.IsPaused)
@@ -88,7 +88,7 @@ public class StormSnesApp : Application
             };
             trayMenu.Items.Add(pauseItem);
 
-            var settingsItem = new NativeMenuItem(GbcaLoc.T("TraySettings"));
+            var settingsItem = new NativeMenuItem(SnesLoc.T("TraySettings"));
             settingsItem.Click += (_, _) =>
             {
                 AuroraTrayManager.Instance.ShowAndActivate();
@@ -97,7 +97,7 @@ public class StormSnesApp : Application
             trayMenu.Items.Add(settingsItem);
 
             trayMenu.Items.Add(new NativeMenuItemSeparator());
-            var exitItem = new NativeMenuItem(GbcaLoc.T("TrayExit"));
+            var exitItem = new NativeMenuItem(SnesLoc.T("TrayExit"));
             exitItem.Click += (_, _) =>
             {
                 StormSnesUiState.Instance.StopEmulation();
@@ -117,26 +117,26 @@ public class StormSnesApp : Application
                     if (active && state.SelectedRom != null)
                     {
                         statusItem.Header = paused
-                            ? $"{state.SelectedRom.Title} ({GbcaLoc.T("MenuPause")})"
+                            ? $"{state.SelectedRom.Title} ({SnesLoc.T("MenuPause")})"
                             : state.SelectedRom.Title;
                     }
                     else
                     {
-                        statusItem.Header = GbcaLoc.T("TrayReady");
+                        statusItem.Header = SnesLoc.T("TrayReady");
                     }
 
-                    openItem.Header = GbcaLoc.T("TrayOpenWindow");
-                    resumeItem.Header = GbcaLoc.T("TrayContinue");
+                    openItem.Header = SnesLoc.T("TrayOpenWindow");
+                    resumeItem.Header = SnesLoc.T("TrayContinue");
                     resumeItem.IsEnabled = !active || paused || state.SelectedRom != null;
-                    pauseItem.Header = GbcaLoc.T("TrayPause");
+                    pauseItem.Header = SnesLoc.T("TrayPause");
                     pauseItem.IsEnabled = active && !paused;
-                    settingsItem.Header = GbcaLoc.T("TraySettings");
-                    exitItem.Header = GbcaLoc.T("TrayExit");
+                    settingsItem.Header = SnesLoc.T("TraySettings");
+                    exitItem.Header = SnesLoc.T("TrayExit");
                 });
             }
 
-            AuroraLocalizationService.Instance.SetLanguageCode(GbcaLoc.CurrentLanguage);
-            GbcaLoc.LanguageChanged += lang =>
+            AuroraLocalizationService.Instance.SetLanguageCode(SnesLoc.CurrentLanguage);
+            SnesLoc.LanguageChanged += lang =>
             {
                 AuroraLocalizationService.Instance.SetLanguageCode(lang);
                 RefreshTrayMenu();
@@ -150,7 +150,7 @@ public class StormSnesApp : Application
             AuroraTrayManager.Instance.AttachToWindow(
                 mainWindow,
                 "STORM SNES",
-                GbcaLoc.AppVersion,
+                SnesLoc.AppVersion,
                 trayIcon,
                 onShowRequested: () =>
                 {

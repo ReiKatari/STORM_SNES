@@ -128,20 +128,24 @@ bool apply_ups(const uint8_t* rom, size_t rom_size,
     out.assign(static_cast<size_t>(out_len), 0);
     std::memcpy(out.data(), rom, std::min(rom_size, static_cast<size_t>(out_len)));
 
-    size_t out_off = 0;
+    uint64_t out_off = 0;
     while (pos < patch_size - 12) {
         uint64_t skip = 0;
         if (!read_vli(patch, patch_size - 12, pos, skip)) return false;
-        out_off += static_cast<size_t>(skip);
+        if (skip > kMaxPatchedRomSize - out_off) return false;
+        out_off += skip;
+        if (out_off > out.size()) return false;
         while (pos < patch_size - 12) {
             uint8_t x = patch[pos++];
             if (x == 0) {
+                if (out_off > kMaxPatchedRomSize - 1u) return false;
                 ++out_off;
                 break;
             }
             if (out_off < out.size()) {
-                out[out_off] ^= x;
+                out[static_cast<size_t>(out_off)] ^= x;
             }
+            if (out_off > kMaxPatchedRomSize - 1u) return false;
             ++out_off;
         }
     }
@@ -166,6 +170,7 @@ bool apply_bps(const uint8_t* rom, size_t rom_size,
     if (!read_vli(patch, body_end, pos, src_len)) return false;
     if (!read_vli(patch, body_end, pos, dst_len)) return false;
     if (!read_vli(patch, body_end, pos, meta_len)) return false;
+    if (src_len > kMaxPatchedRomSize || src_len > rom_size) return false;
     if (dst_len == 0 || dst_len > kMaxPatchedRomSize) return false;
     if (meta_len > body_end - pos) return false;
     pos += static_cast<size_t>(meta_len);
@@ -180,32 +185,36 @@ bool apply_bps(const uint8_t* rom, size_t rom_size,
         if (!read_vli(patch, body_end, pos, data)) return false;
         uint8_t mode = static_cast<uint8_t>(data & 3u);
         uint64_t length = (data >> 2) + 1;
+        if (length > out.size() - out_off) return false;
 
         if (mode == 0) { // SourceRead
             while (length--) {
-                if (out_off >= out.size()) return false;
                 out[out_off] = (out_off < rom_size) ? rom[out_off] : 0;
                 ++out_off;
             }
         } else if (mode == 1) { // TargetRead
+            if (length > body_end - pos) return false;
             while (length--) {
-                if (out_off >= out.size() || pos >= body_end) return false;
                 out[out_off++] = patch[pos++];
             }
         } else if (mode == 2) { // SourceCopy
             uint64_t d = 0;
             if (!read_vli(patch, body_end, pos, d)) return false;
-            src_rel += (d & 1u) ? -static_cast<int64_t>(d >> 1) : static_cast<int64_t>(d >> 1);
+            const int64_t delta = (d & 1u) ? -static_cast<int64_t>(d >> 1) : static_cast<int64_t>(d >> 1);
+            if ((delta < 0 && src_rel < -delta) || (delta > 0 && src_rel > static_cast<int64_t>(rom_size) - delta)) return false;
+            src_rel += delta;
             while (length--) {
-                if (out_off >= out.size() || src_rel < 0 || static_cast<size_t>(src_rel) >= rom_size) return false;
+                if (src_rel < 0 || static_cast<size_t>(src_rel) >= rom_size) return false;
                 out[out_off++] = rom[static_cast<size_t>(src_rel++)];
             }
         } else { // TargetCopy
             uint64_t d = 0;
             if (!read_vli(patch, body_end, pos, d)) return false;
-            dst_rel += (d & 1u) ? -static_cast<int64_t>(d >> 1) : static_cast<int64_t>(d >> 1);
+            const int64_t delta = (d & 1u) ? -static_cast<int64_t>(d >> 1) : static_cast<int64_t>(d >> 1);
+            if ((delta < 0 && dst_rel < -delta) || (delta > 0 && dst_rel > static_cast<int64_t>(out.size()) - delta)) return false;
+            dst_rel += delta;
             while (length--) {
-                if (out_off >= out.size() || dst_rel < 0 || static_cast<size_t>(dst_rel) >= out.size()) return false;
+                if (dst_rel < 0 || static_cast<size_t>(dst_rel) >= out.size()) return false;
                 out[out_off++] = out[static_cast<size_t>(dst_rel++)];
             }
         }

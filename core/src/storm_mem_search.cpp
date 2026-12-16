@@ -41,9 +41,9 @@ void MemSearchSession::reset(int region, int value_size, const uint8_t* mem, siz
         return;
     }
     prev_snapshot_.assign(mem, mem + mem_len);
-    const size_t step = static_cast<size_t>(value_size_);
-    candidates_.reserve(mem_len / step);
-    for (size_t off = 0; off + step <= mem_len; off += step) {
+    const size_t vsize = static_cast<size_t>(value_size_);
+    candidates_.reserve((mem_len - vsize) + 1);
+    for (size_t off = 0; off + vsize <= mem_len; ++off) {
         uint32_t v = read_le_val(mem + off, value_size_);
         candidates_.push_back({static_cast<uint32_t>(off), v});
     }

@@ -1706,10 +1706,13 @@ bool8 CMemory::LoadMultiCartInt ()
 		return (FALSE);
 	}
 
-	if (Multi.cartSizeA)
-		ROMFilename = Multi.fileNameA;
-	else if (Multi.cartSizeB)
-		ROMFilename = Multi.fileNameB;
+	if (ROMFilename.empty())
+	{
+		if (Multi.cartSizeA)
+			ROMFilename = Multi.fileNameA;
+		else if (Multi.cartSizeB)
+			ROMFilename = Multi.fileNameB;
+	}
 
 	memset(&SNESGameFixes, 0, sizeof(SNESGameFixes));
 	SNESGameFixes.SRAMInitialValue = 0x60;
@@ -2209,8 +2212,6 @@ void CMemory::InitROM (void)
 		// ST018
 		case 0xF530:
 			Settings.SETA = ST_018;
-			SetSETA = NULL;
-			GetSETA = NULL;
 			SRAMSize = 2;
 			SNESGameFixes.SRAMInitialValue = 0x00;
 			break;

@@ -10,7 +10,7 @@ import androidx.lifecycle.AndroidViewModel
 import androidx.lifecycle.viewModelScope
 import com.stormsnes.emulator.R
 import com.stormsnes.emulator.data.BoxArtRepository
-import com.stormsnes.emulator.data.GbcaPrefs
+import com.stormsnes.emulator.data.SnesPrefs
 import com.stormsnes.emulator.model.RomEntry
 import com.stormsnes.emulator.sgw.RomFileReplacementManager
 import com.stormsnes.emulator.sgw.SgwCatalogRepository
@@ -67,10 +67,10 @@ class StormGamesWorldViewModel(application: Application) : AndroidViewModel(appl
     private val _lastReplaceResult = MutableStateFlow<SgwReplaceResult?>(null)
     val lastReplaceResult: StateFlow<SgwReplaceResult?> = _lastReplaceResult.asStateFlow()
 
-    private val _installedRoms = MutableStateFlow<List<RomEntry>>(GbcaPrefs.getCachedRoms())
+    private val _installedRoms = MutableStateFlow<List<RomEntry>>(SnesPrefs.getCachedRoms())
     val installedRoms: StateFlow<List<RomEntry>> = _installedRoms.asStateFlow()
 
-    private val _installedMetaByUri = MutableStateFlow(GbcaPrefs.getSgwInstalledMeta())
+    private val _installedMetaByUri = MutableStateFlow(SnesPrefs.getSgwInstalledMeta())
     val installedMetaByUri = _installedMetaByUri.asStateFlow()
 
     private val _coverFilesByKey = MutableStateFlow<Map<String, File?>>(emptyMap())
@@ -86,8 +86,8 @@ class StormGamesWorldViewModel(application: Application) : AndroidViewModel(appl
     init {
         viewModelScope.launch {
             combine(
-                GbcaPrefs.cachedRomsFlow,
-                GbcaPrefs.sgwInstalledMetaFlow,
+                SnesPrefs.cachedRomsFlow,
+                SnesPrefs.sgwInstalledMetaFlow,
             ) { roms, meta -> roms to meta }
                 .distinctUntilChanged()
                 .collect { (roms, meta) ->
@@ -161,10 +161,10 @@ class StormGamesWorldViewModel(application: Application) : AndroidViewModel(appl
 
     suspend fun syncLocalLibraryFromDisk(context: Context = getApplication()): List<RomEntry> {
         val existing = withContext(Dispatchers.IO) {
-            GbcaPrefs.pruneMissingCachedRoms(context)
+            SnesPrefs.pruneMissingCachedRoms(context)
         }
         _installedRoms.value = existing
-        _installedMetaByUri.value = GbcaPrefs.getSgwInstalledMeta()
+        _installedMetaByUri.value = SnesPrefs.getSgwInstalledMeta()
         SgwCatalogRepository.recomputeUpdates(existing)
         return existing
     }
@@ -172,10 +172,10 @@ class StormGamesWorldViewModel(application: Application) : AndroidViewModel(appl
     fun refreshCatalog(force: Boolean = true) {
         viewModelScope.launch {
             val localRoms = withContext(Dispatchers.IO) {
-                GbcaPrefs.pruneMissingCachedRoms(getApplication())
+                SnesPrefs.pruneMissingCachedRoms(getApplication())
             }
             _installedRoms.value = localRoms
-            _installedMetaByUri.value = GbcaPrefs.getSgwInstalledMeta()
+            _installedMetaByUri.value = SnesPrefs.getSgwInstalledMeta()
             SgwCatalogRepository.refreshCatalog(localRoms, forceRefresh = force)
         }
     }

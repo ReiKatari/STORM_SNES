@@ -29,7 +29,7 @@ public class StormSnesMainWindow : Window
     public StormSnesMainWindow()
     {
         var cfg = StormSnesUiState.Instance.Settings;
-        Title = $"STORM SNES {GbcaLoc.AppVersion}";
+        Title = $"STORM SNES {SnesLoc.AppVersion}";
         MinWidth = 760;
         MinHeight = 520;
         Width = Math.Clamp(cfg.WindowWidth > 0 ? cfg.WindowWidth : 1360, MinWidth, 3840);

@@ -2,10 +2,10 @@ package com.stormsnes.emulator.ui.romdetails
 
 import android.view.KeyEvent
 import androidx.compose.foundation.ExperimentalFoundationApi
+import androidx.compose.foundation.LocalIndication
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
-import androidx.compose.foundation.focusable
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.interaction.collectIsFocusedAsState
@@ -35,6 +35,7 @@ import androidx.compose.material.icons.filled.Star
 import androidx.compose.material.icons.filled.Tune
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.SideEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
@@ -56,8 +57,12 @@ import com.stormsnes.emulator.R
 import com.stormsnes.emulator.data.RaGameSession
 import com.stormsnes.emulator.model.RomEntry
 import com.stormsnes.emulator.sgw.SgwInstalledMeta
+import com.stormsnes.emulator.ui.common.LocalIsTvMode
 import com.stormsnes.emulator.ui.common.StormBottomBackBar
+import com.stormsnes.emulator.ui.common.StormRequestInitialFocus
 import com.stormsnes.emulator.ui.common.stormHorizontalSafePadding
+import com.stormsnes.emulator.ui.common.stormTvFocusRing
+import com.stormsnes.emulator.ui.common.tvOverscanPadding
 import com.stormsnes.emulator.ui.theme.SpaceGrotesk
 import com.stormsnes.emulator.ui.theme.watermelon
 import kotlinx.coroutines.launch
@@ -82,6 +87,7 @@ fun RomDetailsScreen(
     isRaLoggedIn: Boolean,
     raSession: RaGameSession?,
     raLoading: Boolean,
+    onRegisterTabCycler: (((Int) -> Unit) -> Unit)? = null,
     onNavigateBack: () -> Unit,
     onLaunchRom: () -> Unit,
     onToggleFavorite: () -> Unit,
@@ -146,9 +152,17 @@ fun RomDetailsScreen(
     }
 
     val currentTab = RomDetailsTab.entries[pagerState.currentPage]
+    val isTv = LocalIsTvMode.current
+    SideEffect {
+        onRegisterTabCycler?.invoke { delta ->
+            val nextIdx = (pagerState.currentPage + delta + RomDetailsTab.entries.size) % RomDetailsTab.entries.size
+            navigateToTab(RomDetailsTab.entries[nextIdx])
+        }
+    }
+    StormRequestInitialFocus(focusRequester, initialTab)
 
     Surface(color = colors.bg, modifier = Modifier.fillMaxSize().then(keyHandlingModifier)) {
-        Column(modifier = Modifier.fillMaxSize()) {
+        Column(modifier = Modifier.fillMaxSize().tvOverscanPadding(isTv)) {
             RomDetailsCompactTopBar(
                 rom = rom,
                 boxArtPath = boxArtPath,
@@ -293,8 +307,8 @@ private fun RomDetailsTabRow(
                             },
                             shape = RoundedCornerShape(10.dp),
                         )
-                        .focusable(interactionSource = tabInteraction)
-                        .clickable(interactionSource = tabInteraction, indication = null) { onTabClicked(tab) }
+                        .stormTvFocusRing(tabInteraction, shape = RoundedCornerShape(10.dp))
+                        .clickable(interactionSource = tabInteraction, indication = LocalIndication.current) { onTabClicked(tab) }
                         .padding(horizontal = 12.dp, vertical = 7.dp),
                 ) {
                     Icon(

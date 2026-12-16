@@ -44,6 +44,35 @@ public static partial class RetroArchSkslShaderEngine
         }
     }
 
+    public static string GetCanonicalShaderKey(string filePath)
+    {
+        if (string.IsNullOrWhiteSpace(filePath)) return string.Empty;
+        string stem = Path.GetFileNameWithoutExtension(filePath).Trim().ToLowerInvariant();
+        return stem switch
+        {
+            "dot" => "alias:dot",
+            "lcd3x" or "lcd3x-sharp" => "alias:lcd3x",
+            "lcd-grid-v2" => "alias:lcd-grid-v2",
+            "hq2x" or "hq4x" => "alias:hqx",
+            "sabr" or "sabr-v3" => "alias:sabr",
+            "vhs" or "vhs-retro" => "alias:vhs",
+            "fsr1-easu-rcas" => "alias:fsr1",
+            "fsr3-temporal-rcas" => "alias:fsr3",
+            "crt-scanlines" => "alias:crt-scanlines",
+            "sharp-bilinear" => "alias:sharp-bilinear",
+            "nearest" => "alias:nearest",
+            "bilinear" => "alias:bilinear",
+            _ => "stem:" + stem,
+        };
+    }
+
+    public static string NormalizeShaderPath(string? path)
+    {
+        if (string.IsNullOrWhiteSpace(path)) return string.Empty;
+        try { return Path.GetFullPath(path.Trim()).Replace('\\', '/'); }
+        catch { return path.Trim().Replace('\\', '/'); }
+    }
+
     public static List<string> DiscoverAllShaders()
     {
         var dirs = new[]
@@ -55,19 +84,22 @@ public static partial class RetroArchSkslShaderEngine
         };
 
         var found = new List<string>();
-        var seenNames = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
+        var seenCanonical = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
+        var seenFullPaths = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
 
         foreach (var d in dirs)
         {
             if (!Directory.Exists(d)) continue;
             bool isCustom = string.Equals(d, CustomShadersDirectory, StringComparison.OrdinalIgnoreCase);
-            var opt = isCustom ? SearchOption.AllDirectories : SearchOption.TopDirectoryOnly;
+            var opt = SearchOption.AllDirectories;
             foreach (var ext in new[] { "*.slangp", "*.glslp" })
             {
                 foreach (var f in Directory.EnumerateFiles(d, ext, opt).OrderBy(p => p, StringComparer.OrdinalIgnoreCase))
                 {
-                    string name = Path.GetFileName(f);
-                    if (isCustom || seenNames.Add(name))
+                    string normFull = NormalizeShaderPath(f);
+                    if (!seenFullPaths.Add(normFull)) continue;
+                    string canon = GetCanonicalShaderKey(f);
+                    if (isCustom || seenCanonical.Add(canon))
                     {
                         found.Add(f);
                     }
@@ -76,10 +108,10 @@ public static partial class RetroArchSkslShaderEngine
             // Standalone dot.glsl / standalone custom .glsl if no matching .slangp/.glslp
             foreach (var f in Directory.EnumerateFiles(d, "*.glsl", opt).OrderBy(p => p, StringComparer.OrdinalIgnoreCase))
             {
-                string name = Path.GetFileName(f);
-                if (!seenNames.Contains(Path.GetFileNameWithoutExtension(f) + ".slangp") &&
-                    !seenNames.Contains(Path.GetFileNameWithoutExtension(f) + ".glslp") &&
-                    (isCustom || seenNames.Add(name)))
+                string normFull = NormalizeShaderPath(f);
+                if (!seenFullPaths.Add(normFull)) continue;
+                string canon = GetCanonicalShaderKey(f);
+                if (isCustom || seenCanonical.Add(canon))
                 {
                     found.Add(f);
                 }

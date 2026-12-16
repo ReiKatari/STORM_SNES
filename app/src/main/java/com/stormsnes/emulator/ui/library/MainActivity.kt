@@ -2,59 +2,46 @@ package com.stormsnes.emulator.ui.library
 
 import android.content.Intent
 import android.net.Uri
+import android.os.Build
 import android.os.Bundle
+import android.os.Environment
+import android.provider.Settings
+import android.view.KeyEvent
+import android.view.MotionEvent
 import android.widget.Toast
 import androidx.activity.compose.setContent
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.appcompat.app.AppCompatActivity
-import androidx.compose.foundation.background
-import androidx.compose.foundation.border
-import androidx.compose.foundation.clickable
-import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.Box
-import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.material.Text
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Save
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.SideEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableStateMapOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
-import androidx.compose.ui.Alignment
-import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.clip
-import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.focus.FocusManager
+import androidx.compose.ui.platform.LocalFocusManager
 import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.text.font.FontWeight
-import androidx.compose.ui.unit.dp
-import androidx.compose.ui.unit.sp
+import androidx.lifecycle.ViewModelProvider
 import androidx.lifecycle.lifecycleScope
 import com.stormsnes.emulator.R
 import com.stormsnes.emulator.data.BoxArtRepository
-import com.stormsnes.emulator.data.GbcaPrefs
 import com.stormsnes.emulator.data.RaGameSession
-import com.stormsnes.emulator.data.RetroAchievementsClient
 import com.stormsnes.emulator.data.RomRepository
 import com.stormsnes.emulator.data.RomSaveFileManager
 import com.stormsnes.emulator.data.ShaderRepository
+import com.stormsnes.emulator.data.SnesPrefs
 import com.stormsnes.emulator.model.RomEntry
-import com.stormsnes.emulator.model.RomFilter
-import com.stormsnes.emulator.model.RomModFilter
-import com.stormsnes.emulator.model.RomModTagExtractor
-import com.stormsnes.emulator.model.RomSortMode
-import com.stormsnes.emulator.model.RomViewMode
 import com.stormsnes.emulator.sgw.SgwCatalogRepository
-import com.stormsnes.emulator.sgw.SgwInstalledMeta
-import com.stormsnes.emulator.sgw.SgwVersionMatcher
+import com.stormsnes.emulator.sgw.SgwStreamProgress
+import com.stormsnes.emulator.ui.common.ProvideStormTvMode
 import com.stormsnes.emulator.ui.common.StormDsCompactConfirmDialog
-import com.stormsnes.emulator.ui.common.StormDsDialogScaffold
+import com.stormsnes.emulator.ui.common.StormFolderPickerLogic
+import com.stormsnes.emulator.ui.common.StormPickerMode
+import com.stormsnes.emulator.ui.common.StormTvInputDispatcher
+import com.stormsnes.emulator.ui.common.StormTvMode
 import com.stormsnes.emulator.ui.emulator.EmulatorActivity
 import com.stormsnes.emulator.ui.emulator.MultiplayerHubOverlay
 import com.stormsnes.emulator.ui.ra.GameAchievementsDialog
@@ -64,8 +51,6 @@ import com.stormsnes.emulator.ui.settings.SettingsActivity
 import com.stormsnes.emulator.ui.sgw.SgwStoreTab
 import com.stormsnes.emulator.ui.sgw.StormGamesWorldActivity
 import com.stormsnes.emulator.ui.theme.AppThemeManager
-import com.stormsnes.emulator.ui.theme.Manrope
-import com.stormsnes.emulator.ui.theme.SpaceGrotesk
 import com.stormsnes.emulator.ui.theme.StormWatermelonTheme
 import com.stormsnes.emulator.ui.theme.watermelon
 import com.stormsnes.emulator.update.DualMirrorUpdateBundle
@@ -75,34 +60,18 @@ import com.stormsnes.emulator.update.StormUpdateInfoMode
 import com.stormsnes.emulator.update.StormUpdateMirrorClient
 import com.stormsnes.emulator.update.StormUpdateProgressDialog
 import com.stormsnes.emulator.update.StormUpdateSession
-import com.stormsnes.emulator.update.UpdateCheckResult
 import com.stormsnes.emulator.update.UpdateDownloadState
+import com.stormsnes.emulator.utils.DirectoryPickerContract
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
-import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.launch
-import kotlinx.coroutines.sync.Semaphore
-import kotlinx.coroutines.sync.withPermit
 import kotlinx.coroutines.withContext
 import kotlinx.serialization.json.Json
-import ru.stormgames.snes.NativeCore
-import java.util.concurrent.ConcurrentHashMap
 
 class MainActivity : AppCompatActivity() {
     private val json = Json { encodeDefaults = true }
+    private lateinit var libraryViewModel: LibraryViewModel
 
-    private val romsState = mutableStateOf<List<RomEntry>>(emptyList())
-    private val installedMetaByUriState = mutableStateOf<Map<String, SgwInstalledMeta>>(emptyMap())
-    private val romsWithSavesState = mutableStateOf<Set<String>>(emptySet())
-    private val boxArtMap = mutableStateMapOf<String, String>()
-    private val confirmedRaHashesState = mutableStateOf<Set<String>>(emptySet())
-    private val filterState = mutableStateOf(RomFilter.ALL)
-    private val modFilterState = mutableStateOf<RomModFilter>(RomModFilter.NONE)
-    private val sortModeState = mutableStateOf(RomSortMode.TITLE)
-    private val sortAscendingState = mutableStateOf(true)
-    private val viewModeState = mutableStateOf(RomViewMode.LIST)
-    private val searchQueryState = mutableStateOf("")
-    private val isScanningState = mutableStateOf(false)
     private val latestUpdateState = mutableStateOf<DualMirrorUpdateBundle?>(null)
     private val showUpdateDialogState = mutableStateOf(false)
     private val activeProgressVersionState = mutableStateOf<String?>(null)
@@ -112,44 +81,82 @@ class MainActivity : AppCompatActivity() {
     private val raGameSessionState = mutableStateOf<RaGameSession?>(null)
     private val raGameLoadingState = mutableStateOf(false)
 
-    private var coverLoadJob: Job? = null
-    private var sgwUpdateCheckJob: Job? = null
     private var pendingPatchRom: RomEntry? = null
     private var pendingCoverRom: RomEntry? = null
     private var pendingImportSaveTargetRom: RomEntry? = null
     private val pendingImportSaveConfirmState = mutableStateOf<Pair<RomEntry, Uri>?>(null)
-    private val quickResumeHasSaveState = mutableStateOf(false)
-    private val quickResumeTimestampState = mutableStateOf<Long?>(null)
+    private val showMultiplayerHubState = mutableStateOf(false)
+    private val tvPickerModeState = mutableStateOf<Pair<StormPickerMode, String?>?>(null)
+    private val pendingDeleteRomState = mutableStateOf<RomEntry?>(null)
+    private val sgwStreamProgressState = mutableStateOf<SgwStreamProgress?>(null)
+    private val sgwStreamJobState = mutableStateOf<Job?>(null)
+    private var activeFocusManager: FocusManager? = null
 
-    private val folderPicker = registerForActivityResult(
-        com.stormsnes.emulator.utils.DirectoryPickerContract()
-    ) { uri ->
+    private val tvInputDispatcher = StormTvInputDispatcher(
+        focusManagerProvider = { activeFocusManager },
+        onBack = {
+            when {
+                sgwStreamProgressState.value != null -> { sgwStreamJobState.value?.cancel(); sgwStreamJobState.value = null; sgwStreamProgressState.value = null; true }
+                pendingDeleteRomState.value != null -> { pendingDeleteRomState.value = null; true }
+                tvPickerModeState.value != null -> { tvPickerModeState.value = null; true }
+                showMultiplayerHubState.value -> { showMultiplayerHubState.value = false; true }
+                pendingImportSaveConfirmState.value != null -> { pendingImportSaveConfirmState.value = null; true }
+                showRaAccountDialogState.value -> { showRaAccountDialogState.value = false; true }
+                raGameDialogRomState.value != null -> { raGameDialogRomState.value = null; true }
+                showUpdateDialogState.value -> { showUpdateDialogState.value = false; true }
+                updateInfoDialogState.value != null -> { updateInfoDialogState.value = null; true }
+                else -> false
+            }
+        },
+        onMenu = { startActivity(Intent(this, SettingsActivity::class.java)); true },
+        onPrevTab = { cycleLibraryFilter(-1); true },
+        onNextTab = { cycleLibraryFilter(1); true },
+    )
+
+    private fun cycleLibraryFilter(delta: Int) {
+        val cur = libraryViewModel.uiState.value.filter
+        val idx = LIBRARY_TV_FILTER_ORDER.indexOf(cur).let { if (it < 0) 0 else it }
+        libraryViewModel.setFilter(LIBRARY_TV_FILTER_ORDER[(idx + delta + LIBRARY_TV_FILTER_ORDER.size) % LIBRARY_TV_FILTER_ORDER.size])
+    }
+
+    private fun launchFolderPickerSafe(initialUri: Uri?, initialPath: String? = null, openTreeIntent: Intent? = null) {
+        if (StormTvMode.isTv(this)) { tvPickerModeState.value = StormPickerMode.FOLDER to initialPath; return }
+        if (openTreeIntent != null && runCatching { directTreePicker.launch(openTreeIntent) }.isSuccess) return
+        StormFolderPickerLogic.safeLaunchSaf(folderPicker, initialUri) { tvPickerModeState.value = StormPickerMode.FOLDER to initialPath }
+    }
+
+    private fun launchSingleRomPickerSafe() {
+        if (StormTvMode.isTv(this)) { tvPickerModeState.value = StormPickerMode.FILE to null; return }
+        StormFolderPickerLogic.safeLaunchSaf(singleFilePicker, arrayOf("*/*")) { tvPickerModeState.value = StormPickerMode.FILE to null }
+    }
+
+    private val directTreePicker = registerForActivityResult(ActivityResultContracts.StartActivityForResult()) { res ->
+        val uri = if (res.resultCode == RESULT_OK) res.data?.data else null
         if (uri != null) {
-            com.stormsnes.emulator.utils.DirectoryPickerContract.takePersistableUriPermissionSafe(
-                contentResolver,
-                uri,
-            )
-            GbcaPrefs.addRomFolder(uri.toString())
-            rescanLibrary()
+            DirectoryPickerContract.takePersistableUriPermissionSafe(contentResolver, uri)
+            SnesPrefs.addRomFolder(uri.toString())
+            libraryViewModel.rescanLibrary(this, forceRescan = true)
+        }
+    }
+
+    private val folderPicker = registerForActivityResult(DirectoryPickerContract()) { uri ->
+        if (uri != null) {
+            DirectoryPickerContract.takePersistableUriPermissionSafe(contentResolver, uri)
+            SnesPrefs.addRomFolder(uri.toString())
+            libraryViewModel.rescanLibrary(this, forceRescan = true)
         }
     }
 
     private val singleFilePicker = registerForActivityResult(ActivityResultContracts.OpenDocument()) { uri ->
-        if (uri != null) {
-            openRomFromUri(uri)
-        }
+        if (uri != null) openRomFromUri(uri)
     }
 
     private val patchPicker = registerForActivityResult(ActivityResultContracts.OpenDocument()) { uri ->
         val rom = pendingPatchRom ?: return@registerForActivityResult
         pendingPatchRom = null
         if (uri != null) {
-            runCatching { contentResolver.takePersistableUriPermission(uri, Intent.FLAG_GRANT_READ_URI_PERMISSION) }
-            val updated = romsState.value.map {
-                if (it.uriString == rom.uriString) it.copy(softPatchUri = uri.toString()) else it
-            }
-            romsState.value = updated
-            GbcaPrefs.saveCachedRoms(updated)
+            DirectoryPickerContract.takePersistableUriPermissionSafe(contentResolver, uri)
+            libraryViewModel.linkSoftPatch(rom, uri)
             Toast.makeText(this, getString(R.string.toast_patch_linked), Toast.LENGTH_SHORT).show()
         }
     }
@@ -158,14 +165,9 @@ class MainActivity : AppCompatActivity() {
         val rom = pendingCoverRom ?: return@registerForActivityResult
         pendingCoverRom = null
         if (uri != null) {
-            lifecycleScope.launch {
-                val saved = BoxArtRepository.saveCustomCover(this@MainActivity, rom, uri)
-                if (saved != null) {
-                    boxArtMap[rom.uriString] = saved
-                    Toast.makeText(this@MainActivity, getString(R.string.custom_cover_updated), Toast.LENGTH_SHORT).show()
-                } else {
-                    Toast.makeText(this@MainActivity, getString(R.string.custom_cover_error), Toast.LENGTH_SHORT).show()
-                }
+            libraryViewModel.saveCustomCover(this, rom, uri) { success ->
+                val msg = if (success) R.string.custom_cover_updated else R.string.custom_cover_error
+                Toast.makeText(this, getString(msg), Toast.LENGTH_SHORT).show()
             }
         }
     }
@@ -173,9 +175,7 @@ class MainActivity : AppCompatActivity() {
     private val saveImportPicker = registerForActivityResult(ActivityResultContracts.OpenDocument()) { uri ->
         val rom = pendingImportSaveTargetRom ?: return@registerForActivityResult
         pendingImportSaveTargetRom = null
-        if (uri != null) {
-            pendingImportSaveConfirmState.value = rom to uri
-        }
+        if (uri != null) pendingImportSaveConfirmState.value = rom to uri
     }
 
     override fun onCreate(savedInstanceState: Bundle?) {
@@ -183,29 +183,23 @@ class MainActivity : AppCompatActivity() {
         supportActionBar?.hide()
         AppThemeManager.applyEdgeToEdgeTheme(this)
 
+        libraryViewModel = ViewModelProvider(this)[LibraryViewModel::class.java]
+        libraryViewModel.initialize(this)
+
         checkAndRequestStoragePermission()
         lifecycleScope.launch(Dispatchers.IO) {
-            ShaderRepository.ensureExtracted(this@MainActivity)
+            ShaderRepository.ensureExtractedAsync(this@MainActivity)
         }
 
-        filterState.value = GbcaPrefs.getRomFilter()
-        val initialSort = GbcaPrefs.getRomSortMode()
-        sortModeState.value = initialSort
-        sortAscendingState.value = initialSort == RomSortMode.TITLE || initialSort == RomSortMode.PLATFORM
-        viewModeState.value = GbcaPrefs.getRomViewMode()
-        romsState.value = GbcaPrefs.getCachedRoms()
-        installedMetaByUriState.value = GbcaPrefs.getSgwInstalledMeta()
-
         setContent {
-            StormWatermelonTheme {
-                val coreCfg = GbcaPrefs.coreConfigState.value
-                var showMultiplayerHub by remember { mutableStateOf(false) }
-                var hasNearbyRooms by remember { mutableStateOf(false) }
-                LaunchedEffect(showMultiplayerHub) {
-                    hasNearbyRooms = withContext(Dispatchers.IO) {
-                        false
-                    }
-                }
+            ProvideStormTvMode {
+                StormWatermelonTheme {
+                    val fm = LocalFocusManager.current
+                    SideEffect { activeFocusManager = fm }
+                    val uiState by libraryViewModel.uiState.collectAsState()
+                    val coreCfg = SnesPrefs.coreConfigState.value
+                    var showMultiplayerHub by showMultiplayerHubState
+
                 val sgwSnapshot by SgwCatalogRepository.snapshot.collectAsState()
                 val sgwUpdatesMap = remember(sgwSnapshot.updates, coreCfg.autoCheckGameUpdates) {
                     if (coreCfg.autoCheckGameUpdates) {
@@ -214,168 +208,62 @@ class MainActivity : AppCompatActivity() {
                         emptyMap()
                     }
                 }
-                val continuePlayingRoms = remember(romsState.value) {
-                    romsState.value
-                        .filter { it.lastPlayedEpochMs > 0L }
-                        .sortedByDescending { it.lastPlayedEpochMs }
-                        .take(10)
-                }
-                val (availableModOptions, totalModRomsCount) = remember(romsState.value) {
-                    RomModTagExtractor.collectAvailableModOptions(romsState.value)
-                }
-                val filteredRoms = remember(
-                    romsState.value,
-                    filterState.value,
-                    modFilterState.value,
-                    sortModeState.value,
-                    sortAscendingState.value,
-                    searchQueryState.value,
-                    confirmedRaHashesState.value,
-                    romsWithSavesState.value,
-                    installedMetaByUriState.value,
-                    coreCfg.romDisplayNameMode,
-                ) {
-                    val q = searchQueryState.value.trim().lowercase()
-                    val useHeader = coreCfg.romDisplayNameMode == 1
-                    romsState.value
-                        .filter { rom ->
-                            val matchesFilter = when (val activeFilter = filterState.value) {
-                                RomFilter.ALL -> true
-                                RomFilter.FAVORITES -> rom.isFavorite
-                                RomFilter.RECENTLY_PLAYED -> rom.lastPlayedEpochMs > 0L
-                                RomFilter.UNPLAYED -> rom.lastPlayedEpochMs == 0L && rom.totalPlaySeconds == 0L
-                                RomFilter.HAS_SAVES -> rom.uriString in romsWithSavesState.value
-                                RomFilter.RUS_TRANSLATIONS -> SgwVersionMatcher.hasTranslationMarker(rom.fileName) ||
-                                    installedMetaByUriState.value[rom.uriString]?.isRussian == true
-                                RomFilter.RETRO_ACHIEVEMENTS -> rom.md5.lowercase() in confirmedRaHashesState.value
-                                else -> activeFilter.matchesPlatform(rom.platform)
-                            }
-                            val matchesMod = RomModTagExtractor.matchesModFilter(rom, modFilterState.value)
-                            val matchesQuery = q.isEmpty() ||
-                                rom.displayTitle.lowercase().contains(q) ||
-                                rom.internalTitle.lowercase().contains(q) ||
-                                rom.gameCode.lowercase().contains(q)
-                            matchesFilter && matchesMod && matchesQuery
-                        }
-                        .let { list ->
-                            val sorted = when (sortModeState.value) {
-                                RomSortMode.TITLE -> list.sortedBy { it.formattedTitle(useHeader).lowercase() }
-                                RomSortMode.RECENT -> list.sortedBy { it.lastPlayedEpochMs }
-                                RomSortMode.PLATFORM -> list.sortedWith(compareBy({ it.platform }, { it.formattedTitle(useHeader).lowercase() }))
-                                RomSortMode.PLAY_TIME -> list.sortedBy { it.totalPlaySeconds }
-                            }
-                            if (sortAscendingState.value) sorted else sorted.asReversed()
-                        }
+
+                LaunchedEffect(coreCfg.romDisplayNameMode) {
+                    libraryViewModel.refreshDerivedForDisplayMode()
                 }
 
-                // Re-evaluate covers whenever ROM list, cover toggles, or cache clear generation changes!
-                val coverCacheGen = GbcaPrefs.coverCacheGenState.value
-                LaunchedEffect(romsState.value, coreCfg.showLibretroCovers, coreCfg.showRaCovers, coverCacheGen) {
-                    if (coverCacheGen > 0) boxArtMap.clear()
-                    preloadCovers(romsState.value, coreCfg.showLibretroCovers, coreCfg.showRaCovers)
+                val coverCacheGen = SnesPrefs.coverCacheGenState.value
+                LaunchedEffect(uiState.roms, coreCfg.showLibretroCovers, coreCfg.showRaCovers, coverCacheGen) {
+                    libraryViewModel.refreshCovers(
+                        context = this@MainActivity,
+                        useLibretro = coreCfg.showLibretroCovers,
+                        useRa = coreCfg.showRaCovers,
+                        coverCacheGen = coverCacheGen,
+                    )
                 }
 
-                // Refresh local saves/states index for HAS_SAVES filter + Quick Resume card metadata
-                LaunchedEffect(romsState.value, continuePlayingRoms) {
-                    val (savedUris, qrHasSave, qrTimestamp) = withContext(Dispatchers.IO) {
-                        val set = romsState.value.filter { rom ->
-                            RomRepository.getSramFile(this@MainActivity, rom).exists() ||
-                                (0..10).any { slot -> RomRepository.getStateFile(this@MainActivity, rom, slot).exists() }
-                        }.mapTo(HashSet()) { it.uriString }
-
-                        val topRom = continuePlayingRoms.firstOrNull()
-                        var hasQuickSave = false
-                        var quickTs: Long? = null
-                        if (topRom != null) {
-                            val activeSlot = GbcaPrefs.getActiveQuickSlot()
-                            val candidateFiles = listOf(
-                                RomRepository.getStateFile(this@MainActivity, topRom, 0),
-                                RomRepository.getStateFile(this@MainActivity, topRom, activeSlot),
-                            ).filter { it.isFile && it.length() > 0L }
-                            val newest = candidateFiles.maxByOrNull { it.lastModified() }
-                            if (newest != null) {
-                                hasQuickSave = true
-                                quickTs = newest.lastModified()
-                            } else {
-                                val sram = RomRepository.getSramFile(this@MainActivity, topRom)
-                                if (sram.isFile && sram.length() > 0L) {
-                                    hasQuickSave = true
-                                    quickTs = sram.lastModified()
-                                }
-                            }
-                        }
-                        Triple(set, hasQuickSave, quickTs)
-                    }
-                    romsWithSavesState.value = savedUris
-                    quickResumeHasSaveState.value = qrHasSave
-                    quickResumeTimestampState.value = qrTimestamp
+                LaunchedEffect(uiState.roms, uiState.continuePlayingRoms) {
+                    libraryViewModel.refreshSavesIndex(this@MainActivity)
                 }
 
-                // Verify real RetroAchievements game support per ROM when RA badge or RA filter is used
-                LaunchedEffect(romsState.value, coreCfg.showRaBadge, filterState.value) {
-                    if ((coreCfg.showRaBadge || filterState.value == RomFilter.RETRO_ACHIEVEMENTS) && romsState.value.isNotEmpty()) {
-                        verifyRaBadges(romsState.value)
-                    }
+                LaunchedEffect(uiState.roms, coreCfg.showRaBadge, uiState.filter) {
+                    libraryViewModel.verifyRaBadgesIfNeeded(coreCfg.showRaBadge)
                 }
 
                 RomBrowserScreen(
-                    roms = filteredRoms,
-                    continuePlayingRoms = continuePlayingRoms,
-                    quickResumeHasSave = quickResumeHasSaveState.value,
-                    quickResumeSaveTimestampMs = quickResumeTimestampState.value,
-                    boxArtMap = boxArtMap,
-                    installedMetaByUri = installedMetaByUriState.value,
-                    confirmedRaHashes = confirmedRaHashesState.value,
+                    roms = uiState.filteredRoms,
+                    continuePlayingRoms = uiState.continuePlayingRoms,
+                    quickResumeHasSave = uiState.quickResumeHasSave,
+                    quickResumeSaveTimestampMs = uiState.quickResumeSaveTimestampMs,
+                    boxArtMap = uiState.boxArtMap,
+                    installedMetaByUri = uiState.installedMetaByUri,
+                    confirmedRaHashes = uiState.confirmedRaHashes,
                     gameUpdatesMap = sgwUpdatesMap,
-                    filter = filterState.value,
-                    modFilter = modFilterState.value,
-                    availableModOptions = availableModOptions,
-                    totalModRomsCount = totalModRomsCount,
-                    sortMode = sortModeState.value,
-                    sortAscending = sortAscendingState.value,
-                    viewMode = viewModeState.value,
-                    searchQuery = searchQueryState.value,
-                    isScanning = isScanningState.value,
+                    filter = uiState.filter,
+                    modFilter = uiState.modFilter,
+                    availableModOptions = uiState.availableModOptions,
+                    totalModRomsCount = uiState.totalModRomsCount,
+                    sortMode = uiState.sortMode,
+                    sortAscending = uiState.sortAscending,
+                    viewMode = uiState.viewMode,
+                    searchQuery = uiState.searchQuery,
+                    isScanning = uiState.isScanning,
                     hasUpdateAvailable = latestUpdateState.value != null,
-                    onSearchQueryChange = { searchQueryState.value = it },
-                    onFilterChange = { f ->
-                        filterState.value = f
-                        GbcaPrefs.setRomFilter(f)
-                        if (f == RomFilter.ALL) {
-                            modFilterState.value = RomModFilter.NONE
-                        }
-                    },
-                    onModFilterChange = { sel ->
-                        modFilterState.value = if (modFilterState.value == sel) RomModFilter.NONE else sel
-                    },
-                    onSortChange = { m ->
-                        if (m == sortModeState.value) {
-                            sortAscendingState.value = !sortAscendingState.value
-                        } else {
-                            sortModeState.value = m
-                            sortAscendingState.value = (m == RomSortMode.TITLE || m == RomSortMode.PLATFORM)
-                            GbcaPrefs.setRomSortMode(m)
-                        }
-                    },
-                    onToggleViewMode = {
-                        val next = if (viewModeState.value == RomViewMode.GRID) RomViewMode.LIST else RomViewMode.GRID
-                        viewModeState.value = next
-                        GbcaPrefs.setRomViewMode(next)
-                    },
-                    onOpenCatalog = { openUpdates ->
-                        openStormGamesWorld(openUpdates = openUpdates)
-                    },
+                    onSearchQueryChange = libraryViewModel::setSearchQuery,
+                    onFilterChange = libraryViewModel::setFilter,
+                    onModFilterChange = libraryViewModel::toggleModFilter,
+                    onSortChange = libraryViewModel::toggleSort,
+                    onToggleViewMode = libraryViewModel::toggleViewMode,
+                    onOpenCatalog = { openUpdates -> openStormGamesWorld(openUpdates = openUpdates) },
                     onUpdateRomFromSgw = { cand ->
-                        openStormGamesWorld(
-                            openUpdates = true,
-                            highlightRomUri = cand.localRom.uriString,
-                        )
+                        openStormGamesWorld(openUpdates = true, highlightRomUri = cand.localRom.uriString)
                     },
-                    onAddFolder = { folderPicker.launch(null) },
-                    storageVolumes = remember { com.stormsnes.emulator.utils.RemovableStorageHelper.listStorageVolumes(this@MainActivity) },
-                    onPickStorageVolume = { vol -> folderPicker.launch(vol.rootTreeUri) },
-                    onOpenSingleFile = { singleFilePicker.launch(arrayOf("*/*")) },
-                    onRefresh = { rescanLibrary(forceRescan = true) },
+                    onAddFolder = { launchFolderPickerSafe(null) },
+                    storageVolumes = uiState.storageVolumes,
+                    onPickStorageVolume = { vol -> launchFolderPickerSafe(vol.rootTreeUri, vol.path, vol.openTreeIntent) },
+                    onOpenSingleFile = { launchSingleRomPickerSafe() },
+                    onRefresh = { libraryViewModel.rescanLibrary(this@MainActivity, forceRescan = true) },
                     onCheckUpdates = { runManualUpdateCheck() },
                     onOpenSettings = { startActivity(Intent(this@MainActivity, SettingsActivity::class.java)) },
                     onOpenUpdateDialog = {
@@ -387,58 +275,51 @@ class MainActivity : AppCompatActivity() {
                         }
                     },
                     onLaunchRom = { launchRom(it) },
-                    onOpenRomDetails = { rom ->
-                        startActivity(RomDetailsActivity.createIntent(this@MainActivity, rom))
-                    },
-                    onToggleFavorite = { rom ->
-                        val updated = romsState.value.map {
-                            if (it.uriString == rom.uriString) it.copy(isFavorite = !it.isFavorite) else it
-                        }
-                        romsState.value = updated
-                        GbcaPrefs.saveCachedRoms(updated)
-                    },
-                    onSendSaveFile = { rom ->
-                        RomSaveFileManager.shareSaveFile(this@MainActivity, rom)
-                    },
+                    onOpenRomDetails = { rom -> startActivity(RomDetailsActivity.createIntent(this@MainActivity, rom)) },
+                    onToggleFavorite = libraryViewModel::toggleFavorite,
+                    onDeleteRom = { rom -> if (!rom.isCloudSgw) pendingDeleteRomState.value = rom },
+                    onSendSaveFile = { rom -> RomSaveFileManager.shareSaveFile(this@MainActivity, rom) },
                     onImportSaveFile = { rom ->
                         pendingImportSaveTargetRom = rom
-                        saveImportPicker.launch(arrayOf("*/*"))
+                        StormFolderPickerLogic.safeLaunchSaf(saveImportPicker, arrayOf("*/*")) {
+                            Toast.makeText(this@MainActivity, getString(R.string.tv_picker_no_saf), Toast.LENGTH_SHORT).show()
+                        }
                     },
                     onPickCustomCover = { rom ->
-                        pendingCoverRom = rom
-                        coverPicker.launch(arrayOf("image/*"))
+                        if (!rom.isCloudSgw) {
+                            pendingCoverRom = rom
+                            StormFolderPickerLogic.safeLaunchSaf(coverPicker, arrayOf("image/*")) {
+                                Toast.makeText(this@MainActivity, getString(R.string.tv_picker_no_saf), Toast.LENGTH_SHORT).show()
+                            }
+                        }
                     },
                     onClearCustomCover = { rom ->
-                        lifecycleScope.launch {
-                            val removed = withContext(Dispatchers.IO) {
-                                BoxArtRepository.clearCustomCover(this@MainActivity, rom)
-                            }
-                            val cfg = GbcaPrefs.coreConfigState.value
-                            val fallback = withContext(Dispatchers.IO) {
-                                BoxArtRepository.getCachedBoxArtPath(
-                                    this@MainActivity,
-                                    rom,
-                                    allowLibretro = cfg.showLibretroCovers,
-                                    allowRa = cfg.showRaCovers,
-                                )
-                            }
-                            if (fallback != null) {
-                                boxArtMap[rom.uriString] = fallback
-                            } else {
-                                boxArtMap.remove(rom.uriString)
-                            }
-                            if (removed) {
-                                Toast.makeText(this@MainActivity, getString(R.string.custom_cover_removed), Toast.LENGTH_SHORT).show()
+                        if (!rom.isCloudSgw) {
+                            libraryViewModel.clearCustomCover(this@MainActivity, rom) { removed ->
+                                if (removed) Toast.makeText(this@MainActivity, getString(R.string.custom_cover_removed), Toast.LENGTH_SHORT).show()
                             }
                         }
                     },
                     hasCustomCover = { rom -> BoxArtRepository.hasCustomCover(this@MainActivity, rom) },
                     onOpenMultiplayer = { showMultiplayerHub = true },
-                    hasNearbyRooms = hasNearbyRooms,
+                    hasNearbyRooms = uiState.hasNearbyRooms,
                 )
 
                 if (showMultiplayerHub) {
                     MultiplayerHubOverlay(onDismiss = { showMultiplayerHub = false })
+                }
+                pendingDeleteRomState.value?.let { targetRom ->
+                    RomDeleteConfirmDialog(
+                        rom = targetRom,
+                        onDismiss = { pendingDeleteRomState.value = null },
+                        onConfirm = {
+                            pendingDeleteRomState.value = null
+                            libraryViewModel.deleteRom(this@MainActivity, targetRom) { res -> showDeleteRomResultToast(this@MainActivity, targetRom, res) }
+                        },
+                    )
+                }
+                sgwStreamProgressState.value?.let { progress ->
+                    SgwDirectPlayStreamOverlay(progress = progress, onCancel = { sgwStreamJobState.value?.cancel(); sgwStreamJobState.value = null; sgwStreamProgressState.value = null })
                 }
 
                 pendingImportSaveConfirmState.value?.let { (targetRom, importUri) ->
@@ -452,7 +333,7 @@ class MainActivity : AppCompatActivity() {
                                 val res = RomSaveFileManager.validateAndImportSaveFile(this@MainActivity, targetRom, importUri)
                                 val msgRes = when (res) {
                                     RomSaveFileManager.ImportResult.SUCCESS -> {
-                                        romsWithSavesState.value = romsWithSavesState.value + targetRom.uriString
+                                        libraryViewModel.markRomHasSave(targetRom.uriString)
                                         R.string.rom_save_file_import_success
                                     }
                                     RomSaveFileManager.ImportResult.INVALID_FILE -> R.string.rom_save_file_import_invalid
@@ -473,9 +354,7 @@ class MainActivity : AppCompatActivity() {
                 }
 
                 if (showRaAccountDialogState.value) {
-                    RetroAchievementsAccountDialog(
-                        onDismiss = { showRaAccountDialogState.value = false },
-                    )
+                    RetroAchievementsAccountDialog(onDismiss = { showRaAccountDialogState.value = false })
                 }
 
                 raGameDialogRomState.value?.let { rom ->
@@ -516,7 +395,7 @@ class MainActivity : AppCompatActivity() {
                         release = updateRes.primary,
                         stormRelease = updateRes.stormRelease,
                         githubRelease = updateRes.githubRelease,
-                        preferredSource = GbcaPrefs.coreConfigState.value.updateSourcePref,
+                        preferredSource = SnesPrefs.coreConfigState.value.updateSourcePref,
                         downloadState = sessionDownloadState,
                         onStartDownload = { selectedRel ->
                             activeProgressVersionState.value = selectedRel.version
@@ -527,7 +406,7 @@ class MainActivity : AppCompatActivity() {
                             StormUpdateMirrorClient.installApkWithPermissionCheck(this@MainActivity, apk)
                         },
                         onSkipVersion = {
-                            GbcaPrefs.setSkippedUpdateVersion(updateRes.primary.version)
+                            SnesPrefs.setSkippedUpdateVersion(updateRes.primary.version)
                             showUpdateDialogState.value = false
                         },
                         onDismiss = { showUpdateDialogState.value = false },
@@ -544,15 +423,48 @@ class MainActivity : AppCompatActivity() {
                         onDismiss = { updateInfoDialogState.value = null },
                     )
                 }
+
+                tvPickerModeState.value?.let { (pickerMode, initialPath) ->
+                    LibraryTvFolderPickerHost(
+                        pickerMode = pickerMode,
+                        initialPath = initialPath,
+                        onSelectFolderUri = { uri ->
+                            SnesPrefs.addRomFolder(uri.toString())
+                            libraryViewModel.rescanLibrary(this@MainActivity, forceRescan = true)
+                        },
+                        onSelectRomUri = { uri -> openRomFromUri(uri) },
+                        onOpenSystemFolderPicker = {
+                            StormFolderPickerLogic.safeLaunchSaf(folderPicker, null) {
+                                Toast.makeText(this@MainActivity, getString(R.string.tv_picker_no_saf), Toast.LENGTH_SHORT).show()
+                            }
+                        },
+                        onOpenSystemFilePicker = {
+                            StormFolderPickerLogic.safeLaunchSaf(singleFilePicker, arrayOf("*/*")) {
+                                Toast.makeText(this@MainActivity, getString(R.string.tv_picker_no_saf), Toast.LENGTH_SHORT).show()
+                            }
+                        },
+                        onDismiss = { tvPickerModeState.value = null },
+                    )
+                }
+            }
             }
         }
 
-        if (intent?.action == Intent.ACTION_VIEW && intent.data != null) {
-            openRomFromUri(intent.data!!)
+        val viewData = intent?.data
+        if (intent?.action == Intent.ACTION_VIEW && viewData != null) {
+            openRomFromUri(viewData)
         } else {
-            rescanLibrary()
+            libraryViewModel.rescanLibrary(this)
             checkUpdatesOnLaunch()
         }
+    }
+
+    override fun dispatchKeyEvent(event: KeyEvent): Boolean {
+        return tvInputDispatcher.dispatchKeyEvent(event) { super.dispatchKeyEvent(it) }
+    }
+
+    override fun dispatchGenericMotionEvent(event: MotionEvent): Boolean {
+        return tvInputDispatcher.dispatchGenericMotionEvent(event) { super.dispatchGenericMotionEvent(it) }
     }
 
     override fun onResume() {
@@ -560,41 +472,8 @@ class MainActivity : AppCompatActivity() {
         supportActionBar?.hide()
         AppThemeManager.applyImmersiveFullscreen(this)
         StormUpdateSession.retryPendingInstallIfPermitted(this)
-        installedMetaByUriState.value = GbcaPrefs.getSgwInstalledMeta()
-        if (GbcaPrefs.consumeRomFoldersDirty()) {
-            if (!RomRepository.hasAnyScanSource(this)) {
-                GbcaPrefs.saveCachedRoms(emptyList())
-                GbcaPrefs.saveSgwInstalledMetaMap(emptyMap())
-                installedMetaByUriState.value = emptyMap()
-                romsState.value = emptyList()
-                sgwUpdateCheckJob?.cancel()
-                sgwUpdateCheckJob = lifecycleScope.launch { SgwCatalogRepository.recomputeUpdates(emptyList()) }
-            } else {
-                rescanLibrary()
-            }
-        } else {
-            val cachedInitial = GbcaPrefs.getCachedRoms()
-            romsState.value = cachedInitial
-            sgwUpdateCheckJob?.cancel()
-            sgwUpdateCheckJob = lifecycleScope.launch {
-                val cached = withContext(Dispatchers.IO) {
-                    GbcaPrefs.pruneMissingCachedRoms(this@MainActivity)
-                }
-                romsState.value = cached
-                installedMetaByUriState.value = GbcaPrefs.getSgwInstalledMeta()
-                val cfg = GbcaPrefs.coreConfigState.value
-                preloadCovers(cached, cfg.showLibretroCovers, cfg.showRaCovers)
-                if (cfg.autoCheckGameUpdates && cached.isNotEmpty()) {
-                    if (SgwCatalogRepository.snapshot.value.fetchedAtEpochMs == 0L) {
-                        SgwCatalogRepository.refreshCatalog(cached, forceRefresh = false)
-                    } else {
-                        SgwCatalogRepository.recomputeUpdates(cached)
-                    }
-                } else if (cfg.autoCheckGameUpdates) {
-                    SgwCatalogRepository.recomputeUpdates(emptyList())
-                }
-            }
-        }
+        libraryViewModel.refreshStorageVolumes(this)
+        libraryViewModel.onResumeRefresh(this)
     }
 
     override fun onWindowFocusChanged(hasFocus: Boolean) {
@@ -604,194 +483,36 @@ class MainActivity : AppCompatActivity() {
         }
     }
 
-
     private fun checkAndRequestStoragePermission() {
         val prefs = getSharedPreferences("storm_storage_prefs", MODE_PRIVATE)
-        if (android.os.Build.VERSION.SDK_INT >= android.os.Build.VERSION_CODES.R) {
-            if (!android.os.Environment.isExternalStorageManager()) {
-                val alreadyPrompted = prefs.getBoolean("storage_all_files_prompted", false)
-                if (!alreadyPrompted) {
-                    prefs.edit().putBoolean("storage_all_files_prompted", true).apply()
-                    val intent = Intent(android.provider.Settings.ACTION_MANAGE_APP_ALL_FILES_ACCESS_PERMISSION).apply {
-                        data = Uri.parse("package:$packageName")
-                    }
-                    if (runCatching { startActivity(intent) }.isFailure) {
-                        runCatching { startActivity(Intent(android.provider.Settings.ACTION_MANAGE_ALL_FILES_ACCESS_PERMISSION)) }
-                    }
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.R && !Environment.isExternalStorageManager()) {
+            if (!prefs.getBoolean("storage_all_files_prompted", false)) {
+                prefs.edit().putBoolean("storage_all_files_prompted", true).apply()
+                val intent = Intent(Settings.ACTION_MANAGE_APP_ALL_FILES_ACCESS_PERMISSION).apply {
+                    data = Uri.parse("package:$packageName")
+                }
+                if (runCatching { startActivity(intent) }.isFailure) {
+                    runCatching { startActivity(Intent(Settings.ACTION_MANAGE_ALL_FILES_ACCESS_PERMISSION)) }
                 }
             }
         }
     }
 
-    private fun openRomAchievements(rom: RomEntry) {
-        raGameDialogRomState.value = rom
-        raGameSessionState.value = null
-        if (GbcaPrefs.getRaUsername().isBlank() || GbcaPrefs.getRaToken().isBlank()) {
-            raGameLoadingState.value = false
-            return
-        }
-        raGameLoadingState.value = true
-        lifecycleScope.launch {
-            val hash = withContext(Dispatchers.IO) {
-                val uri = runCatching { Uri.parse(rom.uriString) }.getOrNull() ?: return@withContext rom.md5
-                val f = RomRepository.materializeUriToCache(this@MainActivity, uri, "ra_lookup")
-                val computed = f?.let { NativeCore.nativeComputeRaHash(it.absolutePath, rom.platform) }
-                f?.delete()
-                computed ?: rom.md5
-            }
-            raGameSessionState.value = RetroAchievementsClient.lookupGameSession(hash)
-            raGameLoadingState.value = false
-        }
-    }
-
-    private fun rescanLibrary(forceRescan: Boolean = false) {
-        if (!RomRepository.hasAnyScanSource(this)) {
-            GbcaPrefs.saveCachedRoms(emptyList())
-            GbcaPrefs.saveSgwInstalledMetaMap(emptyMap())
-            installedMetaByUriState.value = emptyMap()
-            romsState.value = emptyList()
-            sgwUpdateCheckJob?.cancel()
-            sgwUpdateCheckJob = lifecycleScope.launch { SgwCatalogRepository.recomputeUpdates(emptyList()) }
-            isScanningState.value = false
-            return
-        }
-        lifecycleScope.launch {
-            isScanningState.value = true
-            val scanned = RomRepository.scanFolders(this@MainActivity, forceRescan = forceRescan)
-            withContext(Dispatchers.IO) {
-                GbcaPrefs.pruneMissingCachedRoms(this@MainActivity)
-            }
-            installedMetaByUriState.value = GbcaPrefs.getSgwInstalledMeta()
-            romsState.value = scanned
-            isScanningState.value = false
-            checkSgwGameUpdates(scanned)
-        }
-    }
-
-    private fun checkSgwGameUpdates(roms: List<RomEntry>) {
-        if (!GbcaPrefs.coreConfigState.value.autoCheckGameUpdates) {
-            return
-        }
-        sgwUpdateCheckJob?.cancel()
-        sgwUpdateCheckJob = lifecycleScope.launch {
-            if (roms.isEmpty()) {
-                SgwCatalogRepository.recomputeUpdates(emptyList())
-            } else {
-                SgwCatalogRepository.refreshCatalog(roms, forceRefresh = false)
-            }
-        }
-    }
+    private fun openRomAchievements(rom: RomEntry) =
+        LibraryActivityHelpers.openRomAchievements(
+            this, lifecycleScope, rom, raGameDialogRomState, raGameSessionState, raGameLoadingState,
+        )
 
     private fun openStormGamesWorld(openUpdates: Boolean = false, highlightRomUri: String? = null) {
         val intent = Intent(this, StormGamesWorldActivity::class.java).apply {
-            if (openUpdates) {
-                putExtra(StormGamesWorldActivity.EXTRA_INITIAL_TAB, SgwStoreTab.UPDATES.name)
-            }
-            if (!highlightRomUri.isNullOrBlank()) {
-                putExtra(StormGamesWorldActivity.EXTRA_HIGHLIGHT_ROM_URI, highlightRomUri)
-            }
+            if (openUpdates) putExtra(StormGamesWorldActivity.EXTRA_INITIAL_TAB, SgwStoreTab.UPDATES.name)
+            if (!highlightRomUri.isNullOrBlank()) putExtra(StormGamesWorldActivity.EXTRA_HIGHLIGHT_ROM_URI, highlightRomUri)
         }
         startActivity(intent)
     }
 
-    private var raBadgeJob: Job? = null
-
-    private fun verifyRaBadges(roms: List<RomEntry>) {
-        raBadgeJob?.cancel()
-        raBadgeJob = lifecycleScope.launch {
-            val (initialConfirmed, toCheck) = withContext(Dispatchers.IO) {
-                val cached = GbcaPrefs.getCachedRaGameIds()
-                val confirmed = HashSet<String>()
-                for ((hash, id) in cached) {
-                    if (id > 0) confirmed.add(hash)
-                }
-                val missing = roms.map { it.md5.trim().lowercase() }
-                    .filter { it.length == 32 && !cached.containsKey(it) }
-                    .distinct()
-                confirmed.toSet() to missing
-            }
-            confirmedRaHashesState.value = initialConfirmed
-            if (toCheck.isEmpty()) return@launch
-
-            val sem = Semaphore(4)
-            val newlyConfirmed = ConcurrentHashMap.newKeySet<String>()
-            coroutineScope {
-                toCheck.forEach { hash ->
-                    launch(Dispatchers.IO) {
-                        sem.withPermit {
-                            if (RetroAchievementsClient.verifyRomHasAchievements(hash)) {
-                                newlyConfirmed.add(hash)
-                            }
-                        }
-                    }
-                }
-            }
-            if (newlyConfirmed.isNotEmpty()) {
-                confirmedRaHashesState.value = initialConfirmed + newlyConfirmed
-            }
-        }
-    }
-
-    private fun preloadCovers(roms: List<RomEntry>, useLibretro: Boolean, useRa: Boolean) {
-        coverLoadJob?.cancel()
-        if (roms.isEmpty()) {
-            boxArtMap.clear()
-            return
-        }
-
-        coverLoadJob = lifecycleScope.launch {
-            val (cachedMap, pending) = withContext(Dispatchers.IO) {
-                val found = HashMap<String, String>(roms.size)
-                val toFetch = ArrayList<RomEntry>()
-                for (rom in roms) {
-                    val cached = BoxArtRepository.getCachedBoxArtPath(
-                        this@MainActivity,
-                        rom,
-                        allowLibretro = useLibretro,
-                        allowRa = useRa,
-                    )
-                    if (cached != null) {
-                        found[rom.uriString] = cached
-                    } else if (useLibretro || useRa) {
-                        toFetch.add(rom)
-                    }
-                }
-                found to toFetch
-            }
-            val activeUris = roms.mapTo(HashSet(roms.size)) { it.uriString }
-            boxArtMap.keys.toList().forEach { key ->
-                if (key !in activeUris) boxArtMap.remove(key)
-            }
-            if (cachedMap.isNotEmpty()) {
-                boxArtMap.putAll(cachedMap)
-            }
-            if (pending.isEmpty()) return@launch
-
-            val semaphore = Semaphore(6)
-            coroutineScope {
-                pending.forEach { rom ->
-                    launch(Dispatchers.IO) {
-                        semaphore.withPermit {
-                            val fetched = BoxArtRepository.fetchOrGetBoxArt(
-                                this@MainActivity,
-                                rom,
-                                useLibretro = useLibretro,
-                                useRa = useRa,
-                            )
-                            if (fetched != null) {
-                                withContext(Dispatchers.Main) {
-                                    boxArtMap[rom.uriString] = fetched
-                                }
-                            }
-                        }
-                    }
-                }
-            }
-        }
-    }
-
     private fun openRomFromUri(uri: Uri) {
-        runCatching { contentResolver.takePersistableUriPermission(uri, Intent.FLAG_GRANT_READ_URI_PERMISSION) }
+        DirectoryPickerContract.takePersistableUriPermissionSafe(contentResolver, uri)
         lifecycleScope.launch {
             val entry = withContext(Dispatchers.IO) { RomRepository.inspectUri(this@MainActivity, uri) }
             if (entry != null) {
@@ -803,48 +524,21 @@ class MainActivity : AppCompatActivity() {
     }
 
     private fun launchRom(rom: RomEntry) {
-        val intent = Intent(this, EmulatorActivity::class.java).apply {
-            putExtra(EmulatorActivity.EXTRA_ROM_JSON, json.encodeToString(rom))
-        }
-        startActivity(intent)
-    }
-
-    private fun runManualUpdateCheck() {
-        lifecycleScope.launch {
-            val cfg = GbcaPrefs.coreConfigState.value
-            when (
-                val res = StormUpdateMirrorClient.checkLatestUpdateDetailed(
-                    preferredSource = cfg.updateSourcePref,
-                    updateChannel = cfg.updateChannel,
-                )
-            ) {
-                is UpdateCheckResult.Available -> {
-                    latestUpdateState.value = res.bundle
-                    showUpdateDialogState.value = true
-                }
-                is UpdateCheckResult.UpToDate -> {
-                    updateInfoDialogState.value = StormUpdateInfoMode.UP_TO_DATE to null
-                }
-                is UpdateCheckResult.Error -> {
-                    updateInfoDialogState.value = StormUpdateInfoMode.ERROR to res.message
-                }
+        launchOrStreamRom(this, lifecycleScope, rom, sgwStreamProgressState, sgwStreamJobState) { readyRom ->
+            val intent = Intent(this, EmulatorActivity::class.java).apply {
+                putExtra(EmulatorActivity.EXTRA_ROM_JSON, json.encodeToString(readyRom))
             }
+            startActivity(intent)
         }
     }
 
-    private fun checkUpdatesOnLaunch() {
-        val cfg = GbcaPrefs.coreConfigState.value
-        if (!cfg.autoCheckUpdates) return
-        lifecycleScope.launch {
-            val res = StormUpdateMirrorClient.checkLatestUpdate(
-                preferredSource = cfg.updateSourcePref,
-                updateChannel = cfg.updateChannel,
-            )
-            if (res != null && res.primary.version != GbcaPrefs.getSkippedUpdateVersion()) {
-                latestUpdateState.value = res
-                // Automatically pop up the update dialog on launch when a newer release exists!
-                showUpdateDialogState.value = true
-            }
-        }
-    }
+    private fun runManualUpdateCheck() =
+        LibraryActivityHelpers.runManualUpdateCheck(
+            lifecycleScope, latestUpdateState, showUpdateDialogState, updateInfoDialogState,
+        )
+
+    private fun checkUpdatesOnLaunch() =
+        LibraryActivityHelpers.checkUpdatesOnLaunch(
+            lifecycleScope, latestUpdateState, showUpdateDialogState,
+        )
 }

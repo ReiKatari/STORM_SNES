@@ -30,9 +30,13 @@ bool is_hex_str(const std::string& s) {
 
 } // namespace
 
-std::vector<NormalizedCheatLine> parse_and_normalize_cheat_lines(const char* raw_code) {
+std::vector<NormalizedCheatLine> parse_and_normalize_cheat_lines(const char* raw_code, bool* out_all_valid) {
     std::vector<NormalizedCheatLine> out;
-    if (!raw_code) return out;
+    if (out_all_valid) *out_all_valid = true;
+    if (!raw_code) {
+        if (out_all_valid) *out_all_valid = false;
+        return out;
+    }
 
     std::string cur;
     auto flush = [&]() {
@@ -86,8 +90,8 @@ std::vector<NormalizedCheatLine> parse_and_normalize_cheat_lines(const char* raw
             return;
         }
 
-        item.code = compact;
-        out.push_back(std::move(item));
+        // Reject invalid/unrecognized cheat syntax cleanly (SNES-059)
+        if (out_all_valid) *out_all_valid = false;
     };
 
     for (const char* p = raw_code; *p; ++p) {

@@ -6,6 +6,9 @@
 
 // Abstract the details of reading from zip files versus FILE *'s.
 
+#ifndef _LARGEFILE64_SOURCE
+#define _LARGEFILE64_SOURCE 1
+#endif
 #include <string>
 #include "snes9x.h"
 #ifdef UNZIP_SUPPORT
@@ -67,22 +70,22 @@ std::string Stream::getline (bool &eof)
 	return (ret);
 }
 
-size_t Stream::pos_from_origin_offset(uint8 origin, int32 offset)
+size_t Stream::pos_from_origin_offset(uint8 origin, int64 offset)
 {
-    size_t position = 0;
+    int64 position = 0;
     switch (origin)
     {
         case SEEK_SET:
             position = offset;
             break;
         case SEEK_END:
-            position = size() + offset;
+            position = static_cast<int64>(size()) + offset;
             break;
         case SEEK_CUR:
-            position = pos() + offset;
+            position = static_cast<int64>(pos()) + offset;
             break;
     }
-    return position;
+    return position < 0 ? 0 : static_cast<size_t>(position);
 }
 
 // snes9x.h FSTREAM Stream
@@ -119,21 +122,44 @@ size_t fStream::write (void *buf, size_t len)
 
 size_t fStream::pos (void)
 {
+#ifndef ZLIB
+#ifdef _WIN32
+    __int64 p = _ftelli64(fp);
+    return p < 0 ? 0 : static_cast<size_t>(p);
+#elif defined(__USE_LARGEFILE64)
+    off64_t p = ftello64(fp);
+    return p < 0 ? 0 : static_cast<size_t>(p);
+#else
+    off_t p = ftello(fp);
+    return p < 0 ? 0 : static_cast<size_t>(p);
+#endif
+#else
     return (FIND_FSTREAM(fp));
+#endif
 }
 
 size_t fStream::size (void)
 {
     size_t sz;
-    REVERT_FSTREAM(fp,0L,SEEK_END);
-    sz = FIND_FSTREAM(fp);
-    REVERT_FSTREAM(fp,0L,SEEK_SET);
+    revert(SEEK_END, 0);
+    sz = pos();
+    revert(SEEK_SET, 0);
     return sz;
 }
 
-int fStream::revert (uint8 origin, int32 offset)
+int fStream::revert (uint8 origin, int64 offset)
 {
-    return (REVERT_FSTREAM(fp, offset, origin));
+#ifndef ZLIB
+#ifdef _WIN32
+    return _fseeki64(fp, static_cast<__int64>(offset), origin);
+#elif defined(__USE_LARGEFILE64)
+    return fseeko64(fp, static_cast<off64_t>(offset), origin);
+#else
+    return fseeko(fp, static_cast<off_t>(offset), origin);
+#endif
+#else
+    return (REVERT_FSTREAM(fp, static_cast<z_off_t>(offset), origin));
+#endif
 }
 
 void fStream::closeStream()
@@ -260,7 +286,7 @@ size_t unzStream::size (void)
     return info.uncompressed_size;
 }
 
-int unzStream::revert (uint8 origin, int32 offset)
+int unzStream::revert (uint8 origin, int64 offset)
 {
     size_t target_pos = pos_from_origin_offset(origin, offset);
 
@@ -379,7 +405,7 @@ size_t memStream::size (void)
     return msize;
 }
 
-int memStream::revert (uint8 origin, int32 offset)
+int memStream::revert (uint8 origin, int64 offset)
 {
     size_t pos = pos_from_origin_offset(origin, offset);
 
@@ -442,7 +468,7 @@ size_t nulStream::size (void)
     return bytes_written;
 }
 
-int nulStream::revert (uint8 origin, int32 offset)
+int nulStream::revert (uint8 origin, int64 offset)
 {
     size_t target_pos = pos_from_origin_offset(origin, offset);
     bytes_written = target_pos;

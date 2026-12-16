@@ -8,12 +8,12 @@
     <ImplicitUsings>enable</ImplicitUsings>
     <AssemblyName>STORM SNES</AssemblyName>
     <RootNamespace>StormSnes.Desktop</RootNamespace>
-    <Version>1.3.0</Version>
-    <AssemblyVersion>1.1.1.0</AssemblyVersion>
-    <FileVersion>1.1.1.0</FileVersion>
+    <Version>1.4.5</Version>
+    <AssemblyVersion>1.4.5.0</AssemblyVersion>
+    <FileVersion>1.4.5.0</FileVersion>
     <Company>STORM TEAM</Company>
     <Product>STORM SNES</Product>
-    <Description>STORM SNES - Game Boy, Game Boy Color, Game Boy Advance and Pokemon Mini Emulator</Description>
+    <Description>STORM SNES - Super Nintendo Entertainment System, Super Famicom, Satellaview, Sufami Turbo, NSS and MSU-1 Emulator</Description>
     <ApplicationIcon>..\..\..\assets\AppIcon.ico</ApplicationIcon>
     <ApplicationManifest>app.manifest</ApplicationManifest>
     <AllowUnsafeBlocks>true</AllowUnsafeBlocks>

@@ -112,4 +112,25 @@ inline float fsr_quality_sharpness_bias(int quality) {
     }
 }
 
+// Mixes graphics backend (0=GLES, 1=Vulkan), API major/minor version, precision/filter flags, and driver salt.
+inline uint64_t GetShaderCacheSettingsHash(int backend_kind,
+                                           int api_major,
+                                           int api_minor,
+                                           uint32_t filter_precision_flags,
+                                           uint64_t driver_salt = 0) {
+    uint64_t h = 14695981039346656037ULL;
+    auto mix_u64 = [&](uint64_t v) {
+        for (int i = 0; i < 8; ++i) {
+            h ^= static_cast<uint8_t>((v >> (i * 8)) & 0xFFu);
+            h *= 1099511628211ULL;
+        }
+    };
+    mix_u64(static_cast<uint64_t>(static_cast<uint32_t>(backend_kind)));
+    mix_u64(static_cast<uint64_t>(static_cast<uint32_t>(api_major)));
+    mix_u64(static_cast<uint64_t>(static_cast<uint32_t>(api_minor)));
+    mix_u64(static_cast<uint64_t>(filter_precision_flags));
+    mix_u64(driver_salt);
+    return h;
+}
+
 } // namespace storm

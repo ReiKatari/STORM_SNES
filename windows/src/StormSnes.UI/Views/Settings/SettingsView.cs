@@ -18,6 +18,7 @@ using Storm.AuroraFluid.Kit.Services;
 using Storm.AuroraFluid.Kit.Themes;
 using StormSnes.Core.Configuration;
 using StormSnes.Core.Engine;
+using StormSnes.Core.Input;
 using StormSnes.Core.Localization;
 using StormSnes.Core.Native;
 using StormSnes.Core.Paths;
@@ -48,6 +49,10 @@ public class SettingsView : Grid
     private int _activeTabIndex;
     private string _filterQuery = string.Empty;
     private string? _listeningActionKey;
+    private string? _listeningXInputHotkeyAction;
+    private DispatcherTimer? _xinputCaptureTimer;
+    private GamepadPollResult _xinputCaptureBaseline;
+    private UniformGrid? _xinputHotkeysGrid;
     private bool _pendingDebouncedBanner;
     private bool _isCompactLayout;
     private bool _isWideInputCols = true;
@@ -55,7 +60,7 @@ public class SettingsView : Grid
     private UniformGrid? _inputBindingsGrid;
 
     private StormLinkMode _mpSelectedMode = StormLinkMode.Local2P;
-    private readonly List<GbcaLanRoomInfo> _discoveredRooms = [];
+    private readonly List<SnesLanRoomInfo> _discoveredRooms = [];
     private string _mpFeedback = string.Empty;
     private bool _pendingHardcoreConfirm;
     private bool _fsr3BlockedNotice;
@@ -63,6 +68,7 @@ public class SettingsView : Grid
     private ScrollViewer? _activeTabScroll;
 
     public void FocusSearchBox() => _searchBox.Focus();
+    public void RefreshAllContent() => RefreshTabLabelsAndContent(force: true);
 
     public SettingsView()
     {
@@ -88,7 +94,7 @@ public class SettingsView : Grid
 
         _searchBox = new AuroraSearchBox
         {
-            PlaceholderText = GbcaLoc.T("SearchSettingsPlaceholder"),
+            PlaceholderText = SnesLoc.T("SearchSettingsPlaceholder"),
             HotkeyHint = "Ctrl+F",
             Height = 36,
             HorizontalAlignment = HorizontalAlignment.Stretch
@@ -132,7 +138,7 @@ public class SettingsView : Grid
         spStack.Children.Add(new AuroraVectorIcon { Kind = AuroraIconKind.CheckSuccess, Size = 14, VerticalAlignment = VerticalAlignment.Center });
         _savePillLabel = new TextBlock
         {
-            Text = GbcaLoc.T("SaveSettingsBtn"),
+            Text = SnesLoc.T("SaveSettingsBtn"),
             FontSize = 11.5,
             FontWeight = FontWeight.Bold,
             Foreground = GetSuccessTextBrush(),
@@ -181,13 +187,13 @@ public class SettingsView : Grid
 
         KeyDown += OnKeyCaptureKeyDown;
         SizeChanged += (_, e) => UpdateResponsiveLayout(e.NewSize.Width);
-        GbcaLoc.LanguageChanged += _ => Dispatcher.UIThread.Post(() => RefreshTabLabelsAndContent(force: false));
+        SnesLoc.LanguageChanged += _ => Dispatcher.UIThread.Post(() => RefreshTabLabelsAndContent(force: false));
         StormThemeBrushes.BindTheme(this, () => RefreshTabLabelsAndContent(force: false));
         SkiaLcdViewportControl.RendererInfoDetected += info =>
         {
             if (_videoRendererTitle != null)
             {
-                _videoRendererTitle.Text = $"{GbcaLoc.T("GpuRendererLabel")} {info}";
+                _videoRendererTitle.Text = $"{SnesLoc.T("GpuRendererLabel")} {info}";
             }
         };
     }
@@ -263,6 +269,10 @@ public class SettingsView : Grid
             {
                 _inputBindingsGrid.Columns = wideInput ? 2 : 1;
             }
+            if (_xinputHotkeysGrid != null)
+            {
+                _xinputHotkeysGrid.Columns = wideInput ? 2 : 1;
+            }
         }
     }
 
@@ -272,7 +282,7 @@ public class SettingsView : Grid
         _pendingDebouncedBanner = false;
         StormSnesUiState.Instance.SaveSettings(showBanner);
         _savedFeedbackText.Foreground = GetSuccessTextBrush();
-        _savedFeedbackText.Text = GbcaLoc.T("SettingsSavedMsg");
+        _savedFeedbackText.Text = SnesLoc.T("SettingsSavedMsg");
         _savedFeedbackText.IsVisible = true;
         DispatcherTimer.RunOnce(() => _savedFeedbackText.IsVisible = false, TimeSpan.FromSeconds(2));
     }
@@ -287,15 +297,15 @@ public class SettingsView : Grid
     private void RefreshTabLabelsAndContent(bool force)
     {
         var theme = AuroraThemeManager.Instance.CurrentTheme;
-        string signature = $"{theme.Id}|{AuroraThemeManager.Instance.CurrentAccentOverride}|{AuroraThemeManager.Instance.CurrentTypography}|{GbcaLoc.CurrentLanguage}";
+        string signature = $"{theme.Id}|{AuroraThemeManager.Instance.CurrentAccentOverride}|{AuroraThemeManager.Instance.CurrentTypography}|{SnesLoc.CurrentLanguage}";
         if (!force && string.Equals(_lastRefreshSignature, signature, StringComparison.Ordinal))
         {
             return;
         }
         _lastRefreshSignature = signature;
 
-        _searchBox.PlaceholderText = GbcaLoc.T("SearchSettingsPlaceholder");
-        _savePillLabel.Text = GbcaLoc.T("SaveSettingsBtn");
+        _searchBox.PlaceholderText = SnesLoc.T("SearchSettingsPlaceholder");
+        _savePillLabel.Text = SnesLoc.T("SaveSettingsBtn");
         _savePillLabel.Foreground = GetSuccessTextBrush();
         _savedFeedbackText.Foreground = GetSuccessTextBrush();
 
@@ -303,7 +313,7 @@ public class SettingsView : Grid
         {
             if (item.Button.Child is Grid g && g.Children.Count > 1 && g.Children[1] is TextBlock tb)
             {
-                tb.Text = GbcaLoc.T(item.Title);
+                tb.Text = SnesLoc.T(item.Title);
             }
         }
         LoadTab(_activeTabIndex, preserveScroll: true);
@@ -333,7 +343,7 @@ public class SettingsView : Grid
         };
         var row = new Grid { ColumnDefinitions = new ColumnDefinitions("Auto,*") };
         row.Children.Add(new AuroraVectorIcon { Kind = icon, Size = 18, VerticalAlignment = VerticalAlignment.Center, Margin = new Thickness(0, 0, 10, 0) });
-        var tb = new TextBlock { Text = GbcaLoc.T(title), FontSize = 12, FontWeight = FontWeight.Medium, VerticalAlignment = VerticalAlignment.Center };
+        var tb = new TextBlock { Text = SnesLoc.T(title), FontSize = 12, FontWeight = FontWeight.Medium, VerticalAlignment = VerticalAlignment.Center };
         row.Children.Add(tb);
         Grid.SetColumn(tb, 1);
         btn.Child = row;
@@ -355,6 +365,8 @@ public class SettingsView : Grid
         Vector savedOffset = preserveScroll && _activeTabScroll != null ? _activeTabScroll.Offset : default;
         _activeTabIndex = index;
         _inputBindingsGrid = null;
+        _xinputHotkeysGrid = null;
+        StopXInputCapture();
         var primary = StormThemeBrushes.AccentPrimaryColor;
 
         foreach (var item in _tabButtons)
@@ -396,7 +408,7 @@ public class SettingsView : Grid
             }
             if (container.Children.Count == 0)
             {
-                container.Children.Add(new TextBlock { Text = GbcaLoc.Format("SetSearchNotFoundFmt", q), FontSize = 12, Foreground = StormThemeBrushes.SecondaryText });
+                container.Children.Add(new TextBlock { Text = SnesLoc.Format("SetSearchNotFoundFmt", q), FontSize = 12, Foreground = StormThemeBrushes.SecondaryText });
             }
         }
         else
@@ -449,7 +461,7 @@ public class SettingsView : Grid
         string compBrand = string.IsNullOrWhiteSpace(caps.GetCompilerName()) ? "STORM COMPILER" : caps.GetCompilerName();
         string simdBackend = string.IsNullOrWhiteSpace(caps.GetSimdBackend()) ? "SSE2" : caps.GetSimdBackend();
 
-        p.Children.Add(CreateSectionTitle(GbcaLoc.T("SetSecStormCoreCompiler")));
+        p.Children.Add(CreateSectionTitle(SnesLoc.T("SetSecStormCoreCompiler")));
         var coreStatusCard = new Border
         {
             Padding = new Thickness(12, 9),
@@ -472,7 +484,7 @@ public class SettingsView : Grid
         {
             Text = caps.fastmem_hits > 0
                 ? $"FastMem: {caps.fastmem_hits} | Zero-Copy: {caps.zero_copy_frames} | Frame: {caps.avg_frame_time_us:0.1} us"
-                : GbcaLoc.Format("SetCpuCoresInfoFmt", Environment.ProcessorCount, Environment.Is64BitOperatingSystem, Environment.ProcessorCount <= 4 ? GbcaLoc.T("OptLite") : GbcaLoc.T("OptBalanced")),
+                : SnesLoc.Format("SetCpuCoresInfoFmt", Environment.ProcessorCount, Environment.Is64BitOperatingSystem, Environment.ProcessorCount <= 4 ? SnesLoc.T("OptLite") : SnesLoc.T("OptBalanced")),
             FontSize = 11,
             Foreground = StormThemeBrushes.SecondaryText,
             TextWrapping = TextWrapping.Wrap
@@ -481,7 +493,7 @@ public class SettingsView : Grid
         p.Children.Add(coreStatusCard);
 
         Grid? compilerCombo = null;
-        p.Children.Add(CreateCheck(GbcaLoc.T("SetEnableStormCompiler"), s.EnableStormCompiler, v =>
+        p.Children.Add(CreateCheck(SnesLoc.T("SetEnableStormCompiler"), s.EnableStormCompiler, v =>
         {
             s.EnableStormCompiler = v;
             if (v && s.StormCompilerMode == 0) s.StormCompilerMode = 4;
@@ -497,20 +509,20 @@ public class SettingsView : Grid
             : Array.IndexOf(compilerProfileValues, Math.Clamp(s.StormCompilerMode, 0, 4));
         if (initialCompilerIdx < 0) initialCompilerIdx = 0;
         compilerCombo = CreateComboWithDesc(
-            GbcaLoc.T("SetStormCompilerModeLabel"),
+            SnesLoc.T("SetStormCompilerModeLabel"),
             [
-                GbcaLoc.T("StormCompilerModeAuto"),
-                GbcaLoc.T("StormCompilerModeCompatibility"),
-                GbcaLoc.T("StormCompilerModeBalanced"),
-                GbcaLoc.T("StormCompilerModePerformance"),
-                GbcaLoc.T("StormCompilerModeUltra")
+                SnesLoc.T("StormCompilerModeAuto"),
+                SnesLoc.T("StormCompilerModeCompatibility"),
+                SnesLoc.T("StormCompilerModeBalanced"),
+                SnesLoc.T("StormCompilerModePerformance"),
+                SnesLoc.T("StormCompilerModeUltra")
             ],
             [
-                GbcaLoc.T("StormCompilerModeAutoDesc"),
-                GbcaLoc.T("StormCompilerModeCompatibilityDesc"),
-                GbcaLoc.T("StormCompilerModeBalancedDesc"),
-                GbcaLoc.T("StormCompilerModePerformanceDesc"),
-                GbcaLoc.T("StormCompilerModeUltraDesc")
+                SnesLoc.T("StormCompilerModeAutoDesc"),
+                SnesLoc.T("StormCompilerModeCompatibilityDesc"),
+                SnesLoc.T("StormCompilerModeBalancedDesc"),
+                SnesLoc.T("StormCompilerModePerformanceDesc"),
+                SnesLoc.T("StormCompilerModeUltraDesc")
             ],
             initialCompilerIdx,
             i =>
@@ -523,19 +535,19 @@ public class SettingsView : Grid
         compilerCombo.Opacity = s.EnableStormCompiler ? 1.0 : 0.5;
         p.Children.Add(compilerCombo);
 
-        p.Children.Add(CreateSectionTitle(GbcaLoc.T("OptProfileTitle")));
-        p.Children.Add(CreateComboWithDesc(GbcaLoc.T("OptProfileTitle") + ":",
+        p.Children.Add(CreateSectionTitle(SnesLoc.T("OptProfileTitle")));
+        p.Children.Add(CreateComboWithDesc(SnesLoc.T("OptProfileTitle") + ":",
         [
-            GbcaLoc.T("OptLite"),
-            GbcaLoc.T("OptBalanced"),
-            GbcaLoc.T("OptPerformance"),
-            GbcaLoc.T("OptAccuracy")
+            SnesLoc.T("OptLite"),
+            SnesLoc.T("OptBalanced"),
+            SnesLoc.T("OptPerformance"),
+            SnesLoc.T("OptAccuracy")
         ],
         [
-            GbcaLoc.T("OptLiteDesc"),
-            GbcaLoc.T("OptBalancedDesc"),
-            GbcaLoc.T("OptPerformanceDesc"),
-            GbcaLoc.T("OptAccuracyDesc")
+            SnesLoc.T("OptLiteDesc"),
+            SnesLoc.T("OptBalancedDesc"),
+            SnesLoc.T("OptPerformanceDesc"),
+            SnesLoc.T("OptAccuracyDesc")
         ],
         (int)s.OptimizationProfile, i =>
         {
@@ -569,9 +581,9 @@ public class SettingsView : Grid
             }
         }, reloadAfter: true));
 
-        p.Children.Add(CreateSectionTitle(GbcaLoc.T("SetSecPerformanceTiming")));
+        p.Children.Add(CreateSectionTitle(SnesLoc.T("SetSecPerformanceTiming")));
         bool hcCore = StormSnesUiState.Instance.IsEmulationActive && StormSnesUiState.Instance.Emulator.IsHardcoreMode;
-        var ocSlider = CreateSlider(hcCore ? GbcaLoc.T("SetCpuOverclockHardcore") : GbcaLoc.T("SetCpuOverclockLabel"), 50, 400, hcCore ? 100 : s.CpuOverclockPct, "%", v =>
+        var ocSlider = CreateSlider(hcCore ? SnesLoc.T("SetCpuOverclockHardcore") : SnesLoc.T("SetCpuOverclockLabel"), 50, 400, hcCore ? 100 : s.CpuOverclockPct, "%", v =>
         {
             if (!hcCore) s.CpuOverclockPct = Math.Clamp((int)v, 50, 400);
         }, v => Math.Clamp(Math.Round(v / 25.0) * 25.0, 50, 400));
@@ -581,31 +593,45 @@ public class SettingsView : Grid
             ocSlider.Opacity = 0.5;
         }
         p.Children.Add(ocSlider);
-        p.Children.Add(CreateCombo(GbcaLoc.T("SetFrameSkipLabel"), [GbcaLoc.T("SetFrameSkip0"), GbcaLoc.T("SetFrameSkip1"), GbcaLoc.T("SetFrameSkip2"), GbcaLoc.T("SetFrameSkip3"), GbcaLoc.T("SetFrameSkip4")], Math.Clamp(s.FrameSkip, 0, 4), i => s.FrameSkip = i));
-        p.Children.Add(CreateSlider(GbcaLoc.T("SetRunAheadLabel"), 0, 2, s.RunAheadFrames, GbcaLoc.T("UnitFrames"), v => s.RunAheadFrames = (int)v));
-        var rwCheck = CreateCheck(hcCore ? GbcaLoc.T("SetRewindBlocked") : GbcaLoc.T("SetRewindEnable"), hcCore ? false : s.RewindEnabled, v => { if (!hcCore) s.RewindEnabled = v; });
+        p.Children.Add(CreateCombo(SnesLoc.T("SetFrameSkipLabel"), [SnesLoc.T("SetFrameSkip0"), SnesLoc.T("SetFrameSkip1"), SnesLoc.T("SetFrameSkip2"), SnesLoc.T("SetFrameSkip3"), SnesLoc.T("SetFrameSkip4")], Math.Clamp(s.FrameSkip, 0, 4), i => s.FrameSkip = i));
+        p.Children.Add(CreateSlider(SnesLoc.T("SetRunAheadLabel"), 0, 2, s.RunAheadFrames, SnesLoc.T("UnitFrames"), v => s.RunAheadFrames = (int)v));
+        var rwCheck = CreateCheck(hcCore ? SnesLoc.T("SetRewindBlocked") : SnesLoc.T("SetRewindEnable"), hcCore ? false : s.RewindEnabled, v => { if (!hcCore) s.RewindEnabled = v; });
         if (hcCore)
         {
             rwCheck.IsEnabled = false;
             rwCheck.Opacity = 0.5;
         }
         p.Children.Add(rwCheck);
-        p.Children.Add(CreateSlider(GbcaLoc.T("SetRewindBufLabel"), 8, 64, s.RewindBufferMb, GbcaLoc.T("UnitMb"), v => s.RewindBufferMb = (int)v));
-        p.Children.Add(CreateSlider(GbcaLoc.T("SetFastForwardLabel"), 1, 8, s.FastForwardMultiplier, "x", v => s.FastForwardMultiplier = (float)v));
-        p.Children.Add(CreateCombo(GbcaLoc.T("SetFfModeLabel"), [GbcaLoc.T("FfModeToggle"), GbcaLoc.T("FfModeHold")], string.Equals(s.FastForwardMode, "hold", StringComparison.OrdinalIgnoreCase) ? 1 : 0, i => s.FastForwardMode = i == 1 ? "hold" : "toggle"));
-        p.Children.Add(CreateCheck(GbcaLoc.T("SetShowTouchTitle"), s.ShowTouchControls, v => { s.ShowTouchControls = v; StormSnesUiState.Instance.NotifySkinOrOverlayChanged(); }));
-        p.Children.Add(CreateCheck(GbcaLoc.T("SetHideTouchGamepadTitle"), s.HideTouchOnGamepad, v => { s.HideTouchOnGamepad = v; StormSnesUiState.Instance.NotifySkinOrOverlayChanged(); }));
-        p.Children.Add(CreateCheck(GbcaLoc.T("KeyLockScreenView"), s.ScreenViewLocked, v => { s.ScreenViewLocked = v; StormSnesUiState.Instance.NotifySkinOrOverlayChanged(); }));
-        p.Children.Add(CreateSectionTitle(GbcaLoc.T("SetSecCoreBios")));
-        p.Children.Add(CreateSlider(GbcaLoc.T("SetSuperFxLabel"), 100, 800, s.SuperFxOverclockPct, "%", v => s.SuperFxOverclockPct = Math.Clamp((int)v, 100, 800), v => Math.Clamp(Math.Round(v / 50.0) * 50.0, 100, 800)));
-        p.Children.Add(CreateCheck(GbcaLoc.T("SetReduceSlowdown"), s.ReduceSlowdown, v => s.ReduceSlowdown = v));
-        p.Children.Add(CreateSectionTitle(GbcaLoc.T("SetSecBiosFiles")));
-        p.Children.Add(CreatePathRow(GbcaLoc.T("SetBsxBios"), s.BsxBiosPath, ["*.bin", "*.bs", "*.sfc"], t => { s.BsxBiosPath = t; ScheduleDebouncedSave(); }, tImmediate => { s.BsxBiosPath = tImmediate; CommitSave(); }));
-        p.Children.Add(CreatePathRow(GbcaLoc.T("SetSufamiBios"), s.SufamiBiosPath, ["*.bin", "*.st", "*.sfc"], t => { s.SufamiBiosPath = t; ScheduleDebouncedSave(); }, tImmediate => { s.SufamiBiosPath = tImmediate; CommitSave(); }));
-        p.Children.Add(CreatePathRow(GbcaLoc.T("SetSufamiSlotB"), s.SufamiSlotBPath, ["*.st", "*.sfc"], t => { s.SufamiSlotBPath = t; ScheduleDebouncedSave(); }, tImmediate => { s.SufamiSlotBPath = tImmediate; CommitSave(); }));
+        p.Children.Add(CreateSlider(SnesLoc.T("SetRewindBufLabel"), 8, 64, s.RewindBufferMb, SnesLoc.T("UnitMb"), v => s.RewindBufferMb = (int)v));
+        float[] rwSpeedPresets = [0.5f, 1.0f, 1.5f, 2.0f, 3.0f, 4.0f];
+        string[] rwSpeedLabels = ["0.5x", "1x", "1.5x", "2x", "3x", "4x"];
+        int rwSpeedIdx = 1;
+        float rwMinDist = float.MaxValue;
+        for (int idx = 0; idx < rwSpeedPresets.Length; idx++)
+        {
+            float dist = Math.Abs(s.RewindSpeedMultiplier - rwSpeedPresets[idx]);
+            if (dist < rwMinDist) { rwMinDist = dist; rwSpeedIdx = idx; }
+        }
+        p.Children.Add(CreateCombo(SnesLoc.T("SetRewindSpeedLabel"), rwSpeedLabels, rwSpeedIdx, i =>
+        {
+            s.RewindSpeedMultiplier = rwSpeedPresets[Math.Clamp(i, 0, rwSpeedPresets.Length - 1)];
+            StormSnesUiState.Instance.Emulator.ApplySettings(s);
+        }));
+        p.Children.Add(CreateSlider(SnesLoc.T("SetFastForwardLabel"), 1, 8, s.FastForwardMultiplier, "x", v => s.FastForwardMultiplier = (float)v));
+        p.Children.Add(CreateCombo(SnesLoc.T("SetFfModeLabel"), [SnesLoc.T("FfModeToggle"), SnesLoc.T("FfModeHold")], string.Equals(s.FastForwardMode, "hold", StringComparison.OrdinalIgnoreCase) ? 1 : 0, i => s.FastForwardMode = i == 1 ? "hold" : "toggle"));
+        p.Children.Add(CreateCheck(SnesLoc.T("SetShowTouchTitle"), s.ShowTouchControls, v => { s.ShowTouchControls = v; StormSnesUiState.Instance.NotifySkinOrOverlayChanged(); }));
+        p.Children.Add(CreateCheck(SnesLoc.T("SetHideTouchGamepadTitle"), s.HideTouchOnGamepad, v => { s.HideTouchOnGamepad = v; StormSnesUiState.Instance.NotifySkinOrOverlayChanged(); }));
+        p.Children.Add(CreateCheck(SnesLoc.T("KeyLockScreenView"), s.ScreenViewLocked, v => { s.ScreenViewLocked = v; StormSnesUiState.Instance.NotifySkinOrOverlayChanged(); }));
+        p.Children.Add(CreateSectionTitle(SnesLoc.T("SetSecCoreBios")));
+        p.Children.Add(CreateSlider(SnesLoc.T("SetSuperFxLabel"), 100, 800, s.SuperFxOverclockPct, "%", v => s.SuperFxOverclockPct = Math.Clamp((int)v, 100, 800), v => Math.Clamp(Math.Round(v / 50.0) * 50.0, 100, 800)));
+        p.Children.Add(CreateCheck(SnesLoc.T("SetReduceSlowdown"), s.ReduceSlowdown, v => s.ReduceSlowdown = v));
+        p.Children.Add(CreateSectionTitle(SnesLoc.T("SetSecBiosFiles")));
+        p.Children.Add(CreatePathRow(SnesLoc.T("SetBsxBios"), s.BsxBiosPath, ["*.bin", "*.bs", "*.sfc"], t => { s.BsxBiosPath = t; ScheduleDebouncedSave(); }, tImmediate => { s.BsxBiosPath = tImmediate; CommitSave(); }));
+        p.Children.Add(CreatePathRow(SnesLoc.T("SetSufamiBios"), s.SufamiBiosPath, ["*.bin", "*.st", "*.sfc"], t => { s.SufamiBiosPath = t; ScheduleDebouncedSave(); }, tImmediate => { s.SufamiBiosPath = tImmediate; CommitSave(); }));
+        p.Children.Add(CreatePathRow(SnesLoc.T("SetSufamiSlotB"), s.SufamiSlotBPath, ["*.st", "*.sfc"], t => { s.SufamiSlotBPath = t; ScheduleDebouncedSave(); }, tImmediate => { s.SufamiSlotBPath = tImmediate; CommitSave(); }));
     }
 
-    private Border BuildRomFoldersCard(GbcaAppSettings s)
+    private Border BuildRomFoldersCard(SnesAppSettings s)
     {
         var card = new Border
         {
@@ -618,7 +644,7 @@ public class SettingsView : Grid
         var col = new StackPanel { Spacing = 8 };
         col.Children.Add(new TextBlock
         {
-            Text = $"{GbcaLoc.T("RomFoldersDesc")} ({StormSnesPaths.RomsDirectory})",
+            Text = $"{SnesLoc.T("RomFoldersDesc")} ({StormSnesPaths.RomsDirectory})",
             FontSize = 11,
             Foreground = StormThemeBrushes.SecondaryText,
             TextWrapping = TextWrapping.Wrap
@@ -628,7 +654,7 @@ public class SettingsView : Grid
         {
             col.Children.Add(new TextBlock
             {
-                Text = GbcaLoc.T("RomFoldersEmpty"),
+                Text = SnesLoc.T("RomFoldersEmpty"),
                 FontSize = 11.5,
                 Foreground = StormThemeBrushes.SecondaryText
             });
@@ -663,7 +689,7 @@ public class SettingsView : Grid
                 };
                 removeBtn.Content = new TextBlock
                 {
-                    Text = GbcaLoc.T("BtnRemoveFolder"),
+                    Text = SnesLoc.T("BtnRemoveFolder"),
                     FontSize = 11,
                     FontWeight = FontWeight.SemiBold,
                     Foreground = StormThemeBrushes.PrimaryText,
@@ -692,7 +718,7 @@ public class SettingsView : Grid
         };
         addBtn.Content = new TextBlock
         {
-            Text = GbcaLoc.T("BtnAddFolder"),
+            Text = SnesLoc.T("BtnAddFolder"),
             FontSize = 11.5,
             FontWeight = FontWeight.SemiBold,
             Foreground = StormThemeBrushes.PrimaryText,
@@ -704,7 +730,7 @@ public class SettingsView : Grid
             if (top?.StorageProvider == null) return;
             var folders = await top.StorageProvider.OpenFolderPickerAsync(new FolderPickerOpenOptions
             {
-                Title = GbcaLoc.T("MenuScanFolder"),
+                Title = SnesLoc.T("MenuScanFolder"),
                 AllowMultiple = false
             });
             string? folder = folders.Count > 0 ? folders[0].TryGetLocalPath() : null;
@@ -729,7 +755,7 @@ public class SettingsView : Grid
         };
         rescanBtn.Content = new TextBlock
         {
-            Text = GbcaLoc.T("MenuRescanLibrary"),
+            Text = SnesLoc.T("MenuRescanLibrary"),
             FontSize = 11.5,
             FontWeight = FontWeight.SemiBold,
             Foreground = StormThemeBrushes.PrimaryText,
@@ -738,11 +764,48 @@ public class SettingsView : Grid
         rescanBtn.Click += (_, _) =>
         {
             _ = StormSnesUiState.Instance.Library.RescanAsync(s.RomDirectories);
-            StormSnesUiState.Instance.NotifyStatus(GbcaLoc.T("MenuRescanLibrary"));
+            StormSnesUiState.Instance.NotifyStatus(SnesLoc.T("MenuRescanLibrary"));
         };
         actions.Children.Add(rescanBtn);
         col.Children.Add(actions);
-
+        try
+        {
+            var removableDrives = DriveInfo.GetDrives()
+                .Where(dr => dr.IsReady && dr.DriveType == DriveType.Removable)
+                .ToList();
+            if (removableDrives.Count > 0)
+            {
+                col.Children.Add(new TextBlock
+                {
+                    Text = SnesLoc.T("RemovableDrivesLabel"),
+                    FontSize = 11,
+                    FontWeight = FontWeight.SemiBold,
+                    Foreground = StormThemeBrushes.SecondaryText,
+                    Margin = new Thickness(0, 4, 0, 0)
+                });
+                var remRow = new WrapPanel { Orientation = Orientation.Horizontal };
+                foreach (var drv in removableDrives)
+                {
+                    string rootPath = drv.RootDirectory.FullName;
+                    string volLabel = string.IsNullOrWhiteSpace(drv.VolumeLabel) ? drv.Name : $"{drv.Name} ({drv.VolumeLabel})";
+                    var drvBtn = new AuroraVolumetricButton { Height = 28, Padding = new Thickness(10, 0), Margin = new Thickness(0, 0, 6, 4) };
+                    drvBtn.Content = new TextBlock { Text = "+ " + volLabel, FontSize = 11, Foreground = StormThemeBrushes.PrimaryText, VerticalAlignment = VerticalAlignment.Center };
+                    drvBtn.Click += (_, _) =>
+                    {
+                        if (!s.RomDirectories.Contains(rootPath, StringComparer.OrdinalIgnoreCase))
+                        {
+                            s.RomDirectories.Add(rootPath);
+                            CommitSave();
+                            _ = StormSnesUiState.Instance.Library.RescanAsync(s.RomDirectories);
+                            LoadTab(_activeTabIndex);
+                        }
+                    };
+                    remRow.Children.Add(drvBtn);
+                }
+                col.Children.Add(remRow);
+            }
+        }
+        catch { }
         card.Child = col;
         return card;
     }
@@ -763,7 +826,7 @@ public class SettingsView : Grid
         var gpuRow = new StackPanel { Spacing = 3 };
         var rendererTitle = new TextBlock
         {
-            Text = $"{GbcaLoc.T("GpuRendererLabel")} {SkiaLcdViewportControl.ActiveRendererInfo}",
+            Text = $"{SnesLoc.T("GpuRendererLabel")} {SkiaLcdViewportControl.ActiveRendererInfo}",
             FontSize = 12,
             FontWeight = FontWeight.SemiBold,
             Foreground = StormThemeBrushes.Accent,
@@ -775,7 +838,7 @@ public class SettingsView : Grid
         gpuRow.Children.Add(rendererTitle);
         gpuRow.Children.Add(new TextBlock
         {
-            Text = string.Format(GbcaLoc.T("RendererApiInfoFormat"), vkVer, glVer),
+            Text = string.Format(SnesLoc.T("RendererApiInfoFormat"), vkVer, glVer),
             FontSize = 11,
             Foreground = StormThemeBrushes.SecondaryText,
             TextWrapping = TextWrapping.Wrap
@@ -785,19 +848,19 @@ public class SettingsView : Grid
         p.Children.Add(gpuCard);
 
         p.Children.Add(CreateComboWithDesc(
-            GbcaLoc.T("GpuRendererLabel"),
+            SnesLoc.T("GpuRendererLabel"),
             ["OpenGL", "Vulkan"],
-            [GbcaLoc.T("RendererOpenGlDesc"), GbcaLoc.T("RendererVulkanDesc")],
+            [SnesLoc.T("RendererOpenGlDesc"), SnesLoc.T("RendererVulkanDesc")],
             Math.Clamp(s.GraphicsBackend, 0, 1),
             i => s.GraphicsBackend = Math.Clamp(i, 0, 1)));
 
-        p.Children.Add(CreateSectionTitle(GbcaLoc.T("SetSecVidScale")));
-        p.Children.Add(CreateCombo(GbcaLoc.T("SetVidInternalScale"),
+        p.Children.Add(CreateSectionTitle(SnesLoc.T("SetSecVidScale")));
+        p.Children.Add(CreateCombo(SnesLoc.T("SetVidInternalScale"),
         [
-            GbcaLoc.T("SetScale1xLong"),
-            GbcaLoc.T("SetScale2xLong"),
-            GbcaLoc.T("SetScale3xLong"),
-            GbcaLoc.T("SetScale4xLong")
+            SnesLoc.T("SetScale1xLong"),
+            SnesLoc.T("SetScale2xLong"),
+            SnesLoc.T("SetScale3xLong"),
+            SnesLoc.T("SetScale4xLong")
         ], Math.Clamp(s.ResolutionScale - 1, 0, 3), i =>
         {
             s.ResolutionScale = i + 1;
@@ -807,14 +870,14 @@ public class SettingsView : Grid
             }
         }, reloadAfter: true));
 
-        p.Children.Add(CreateCombo(GbcaLoc.T("UpscalingAlgorithmLabel"),
+        p.Children.Add(CreateCombo(SnesLoc.T("UpscalingAlgorithmLabel"),
         [
-            GbcaLoc.T("SetUpscalerNearestDesc"),
-            GbcaLoc.T("SetUpscalerXbrzDesc"),
-            GbcaLoc.T("SetUpscalerScale2xDesc"),
-            GbcaLoc.T("SetUpscalerMmpxDesc"),
-            GbcaLoc.T("SetUpscalerLcdDesc"),
-            GbcaLoc.T("SetUpscalerCrtDesc")
+            SnesLoc.T("SetUpscalerNearestDesc"),
+            SnesLoc.T("SetUpscalerXbrzDesc"),
+            SnesLoc.T("SetUpscalerScale2xDesc"),
+            SnesLoc.T("SetUpscalerMmpxDesc"),
+            SnesLoc.T("SetUpscalerLcdDesc"),
+            SnesLoc.T("SetUpscalerCrtDesc")
         ], (int)s.UpscaleMode, i =>
         {
             s.UpscaleMode = (StormUpscaleMode)i;
@@ -827,20 +890,20 @@ public class SettingsView : Grid
                 s.ResolutionScale = 2;
             }
         }, reloadAfter: true));
-        p.Children.Add(CreateSectionTitle(GbcaLoc.T("SetSecVidColor")));
-        p.Children.Add(CreateCombo(GbcaLoc.T("SetColorModesLabel"),
+        p.Children.Add(CreateSectionTitle(SnesLoc.T("SetSecVidColor")));
+        p.Children.Add(CreateCombo(SnesLoc.T("SetColorModesLabel"),
         [
-            GbcaLoc.T("SetColorOff"),
-            GbcaLoc.T("SetColorCurves"),
-            GbcaLoc.T("SetColorModBal"),
-            GbcaLoc.T("SetColorModBoost"),
-            GbcaLoc.T("SetColorReduce"),
-            GbcaLoc.T("SetColorLow"),
-            GbcaLoc.T("SetColorModAcc")
+            SnesLoc.T("SetColorOff"),
+            SnesLoc.T("SetColorCurves"),
+            SnesLoc.T("SetColorModBal"),
+            SnesLoc.T("SetColorModBoost"),
+            SnesLoc.T("SetColorReduce"),
+            SnesLoc.T("SetColorLow"),
+            SnesLoc.T("SetColorModAcc")
         ], (int)s.ColorCorrectionMode, i => s.ColorCorrectionMode = (StormColorCorrectionMode)i));
 
-        p.Children.Add(CreateCheck(GbcaLoc.T("SetOverscanCrop"), s.OverscanCrop, v => s.OverscanCrop = v));
-        p.Children.Add(CreateCombo(GbcaLoc.T("SetHiresBlend"), ["Off", "Merge", "Blur"], (int)s.HiresBlend, i => s.HiresBlend = (StormHiresBlend)i));
+        p.Children.Add(CreateCheck(SnesLoc.T("SetOverscanCrop"), s.OverscanCrop, v => s.OverscanCrop = v));
+        p.Children.Add(CreateCombo(SnesLoc.T("SetHiresBlend"), [SnesLoc.T("HiresBlendOff"), SnesLoc.T("HiresBlendMerge"), SnesLoc.T("HiresBlendBlur")], (int)s.HiresBlend, i => s.HiresBlend = (StormHiresBlend)i));
 
         bool isLiteProfile = s.OptimizationProfile == StormOptimizationProfile.Lite;
         if (isLiteProfile)
@@ -861,31 +924,31 @@ public class SettingsView : Grid
         p.Children.Add(BuildVideoInterlockBanner(s, isLiteProfile, activeShaderPath, canTuneFsr, out var interlockBannerText));
 
         string fsr3OptionLabel = isLiteProfile
-            ? $"{GbcaLoc.T("FilterFsr3")} [{GbcaLoc.T("FsrInterlockLockedTag")}]"
-            : GbcaLoc.T("FilterFsr3");
+            ? $"{SnesLoc.T("FilterFsr3")} [{SnesLoc.T("FsrInterlockLockedTag")}]"
+            : SnesLoc.T("FilterFsr3");
 
-        p.Children.Add(CreateComboWithDesc(GbcaLoc.T("SetVideoFilterLabel"),
+        p.Children.Add(CreateComboWithDesc(SnesLoc.T("SetVideoFilterLabel"),
         [
-            GbcaLoc.T("FilterNearest"),
-            GbcaLoc.T("FilterBilinear"),
-            GbcaLoc.T("FilterLcdGrid"),
-            GbcaLoc.T("FilterRgbSubpixel"),
-            GbcaLoc.T("FilterXbrzLite"),
-            GbcaLoc.T("FilterCrtScanlines"),
-            GbcaLoc.T("FilterSharpBilinear"),
-            GbcaLoc.T("FilterFsr1"),
+            SnesLoc.T("FilterNearest"),
+            SnesLoc.T("FilterBilinear"),
+            SnesLoc.T("FilterLcdGrid"),
+            SnesLoc.T("FilterRgbSubpixel"),
+            SnesLoc.T("FilterXbrzLite"),
+            SnesLoc.T("FilterCrtScanlines"),
+            SnesLoc.T("FilterSharpBilinear"),
+            SnesLoc.T("FilterFsr1"),
             fsr3OptionLabel
         ],
         [
-            GbcaLoc.T("FilterNearestDesc"),
-            GbcaLoc.T("FilterBilinearDesc"),
-            GbcaLoc.T("FilterLcdGridDesc"),
-            GbcaLoc.T("FilterRgbSubpixelDesc"),
-            GbcaLoc.T("FilterXbrzLiteDesc"),
-            GbcaLoc.T("FilterCrtScanlinesDesc"),
-            GbcaLoc.T("FilterSharpBilinearDesc"),
-            GbcaLoc.T("FilterFsr1Desc"),
-            GbcaLoc.T("FilterFsr3Desc")
+            SnesLoc.T("FilterNearestDesc"),
+            SnesLoc.T("FilterBilinearDesc"),
+            SnesLoc.T("FilterLcdGridDesc"),
+            SnesLoc.T("FilterRgbSubpixelDesc"),
+            SnesLoc.T("FilterXbrzLiteDesc"),
+            SnesLoc.T("FilterCrtScanlinesDesc"),
+            SnesLoc.T("FilterSharpBilinearDesc"),
+            SnesLoc.T("FilterFsr1Desc"),
+            SnesLoc.T("FilterFsr3Desc")
         ],
         (int)s.VideoFilter, i =>
         {
@@ -909,7 +972,7 @@ public class SettingsView : Grid
         {
             p.Children.Add(new TextBlock
             {
-                Text = _fsr3BlockedNotice ? GbcaLoc.T("FsrInterlockFsr3RejectedMsg") : GbcaLoc.T("FsrInterlockFsr3LockHint"),
+                Text = _fsr3BlockedNotice ? SnesLoc.T("FsrInterlockFsr3RejectedMsg") : SnesLoc.T("FsrInterlockFsr3LockHint"),
                 FontSize = 10.5,
                 FontWeight = _fsr3BlockedNotice ? FontWeight.SemiBold : FontWeight.Normal,
                 Foreground = GetWarningTextBrush(),
@@ -918,22 +981,22 @@ public class SettingsView : Grid
             });
         }
 
-        var fsrQualityRow = CreateComboWithDesc(GbcaLoc.T("FsrQualityLabel"),
+        var fsrQualityRow = CreateComboWithDesc(SnesLoc.T("FsrQualityLabel"),
         [
-            GbcaLoc.T("FsrQuality0"),
-            GbcaLoc.T("FsrQuality1"),
-            GbcaLoc.T("FsrQuality2"),
-            GbcaLoc.T("FsrQuality3"),
-            GbcaLoc.T("FsrQuality4"),
-            GbcaLoc.T("FsrQuality5")
+            SnesLoc.T("FsrQuality0"),
+            SnesLoc.T("FsrQuality1"),
+            SnesLoc.T("FsrQuality2"),
+            SnesLoc.T("FsrQuality3"),
+            SnesLoc.T("FsrQuality4"),
+            SnesLoc.T("FsrQuality5")
         ],
         [
-            GbcaLoc.T("FsrQuality0Desc"),
-            GbcaLoc.T("FsrQuality1Desc"),
-            GbcaLoc.T("FsrQuality2Desc"),
-            GbcaLoc.T("FsrQuality3Desc"),
-            GbcaLoc.T("FsrQuality4Desc"),
-            GbcaLoc.T("FsrQuality5Desc")
+            SnesLoc.T("FsrQuality0Desc"),
+            SnesLoc.T("FsrQuality1Desc"),
+            SnesLoc.T("FsrQuality2Desc"),
+            SnesLoc.T("FsrQuality3Desc"),
+            SnesLoc.T("FsrQuality4Desc"),
+            SnesLoc.T("FsrQuality5Desc")
         ],
         Math.Clamp(s.FsrQualityMode, 0, 5), i =>
         {
@@ -947,7 +1010,7 @@ public class SettingsView : Grid
         fsrQualityRow.Opacity = canTuneFsr ? 1.0 : 0.48;
         p.Children.Add(fsrQualityRow);
 
-        var fsrSharpnessRow = CreateSlider(GbcaLoc.T("FsrSharpnessLabel"), 0, 100, s.FsrSharpness, "%", v =>
+        var fsrSharpnessRow = CreateSlider(SnesLoc.T("FsrSharpnessLabel"), 0, 100, s.FsrSharpness, "%", v =>
         {
             s.FsrSharpness = Math.Clamp((int)Math.Round(v), 0, 100);
             if (canTuneFsr && interlockBannerText != null)
@@ -963,7 +1026,7 @@ public class SettingsView : Grid
         {
             p.Children.Add(new TextBlock
             {
-                Text = hasCustomShader ? GbcaLoc.T("FsrInterlockControlsShaderDisabled") : GbcaLoc.T("FsrInterlockRequiresFsrHint"),
+                Text = hasCustomShader ? SnesLoc.T("FsrInterlockControlsShaderDisabled") : SnesLoc.T("FsrInterlockRequiresFsrHint"),
                 FontSize = 10.5,
                 Foreground = hasCustomShader ? GetWarningTextBrush() : StormThemeBrushes.SecondaryText,
                 TextWrapping = TextWrapping.Wrap,
@@ -971,7 +1034,7 @@ public class SettingsView : Grid
             });
         }
 
-        var fgCheck = CreateCheck(GbcaLoc.T("FrameGenToggle"), !isLiteProfile && s.FrameGeneration, v =>
+        var fgCheck = CreateCheck(SnesLoc.T("FrameGenToggle"), !isLiteProfile && s.FrameGeneration, v =>
         {
             if (s.OptimizationProfile == StormOptimizationProfile.Lite)
             {
@@ -989,7 +1052,7 @@ public class SettingsView : Grid
         {
             p.Children.Add(new TextBlock
             {
-                Text = GbcaLoc.T("FsrInterlockFrameGenLockReason"),
+                Text = SnesLoc.T("FsrInterlockFrameGenLockReason"),
                 FontSize = 10.5,
                 FontWeight = FontWeight.SemiBold,
                 Foreground = GetWarningTextBrush(),
@@ -999,26 +1062,26 @@ public class SettingsView : Grid
         }
         p.Children.Add(new TextBlock
         {
-            Text = GbcaLoc.T("FrameGenNote"),
+            Text = SnesLoc.T("FrameGenNote"),
             FontSize = 10.5,
             Foreground = StormThemeBrushes.SecondaryText,
             TextWrapping = TextWrapping.Wrap,
             Margin = new Thickness(24, 0, 0, 6)
         });
-        p.Children.Add(CreateSectionTitle(GbcaLoc.T("Depth3dSection")));
+        p.Children.Add(CreateSectionTitle(SnesLoc.T("Depth3dSection")));
         p.Children.Add(CreateComboWithDesc(
-            GbcaLoc.T("Depth3dModeLabel"),
+            SnesLoc.T("Depth3dModeLabel"),
             [
-                GbcaLoc.T("Depth3dMode0"),
-                GbcaLoc.T("Depth3dMode1"),
-                GbcaLoc.T("Depth3dMode2"),
-                GbcaLoc.T("Depth3dMode3")
+                SnesLoc.T("Depth3dMode0"),
+                SnesLoc.T("Depth3dMode1"),
+                SnesLoc.T("Depth3dMode2"),
+                SnesLoc.T("Depth3dMode3")
             ],
             [
-                GbcaLoc.T("Depth3dMode0Desc"),
-                GbcaLoc.T("Depth3dMode1Desc"),
-                GbcaLoc.T("Depth3dMode2Desc"),
-                GbcaLoc.T("Depth3dMode3Desc")
+                SnesLoc.T("Depth3dMode0Desc"),
+                SnesLoc.T("Depth3dMode1Desc"),
+                SnesLoc.T("Depth3dMode2Desc"),
+                SnesLoc.T("Depth3dMode3Desc")
             ],
             Math.Clamp(s.Depth3dMode, 0, 3),
             i =>
@@ -1033,7 +1096,7 @@ public class SettingsView : Grid
         int curDepthStrengthIdx = Array.IndexOf(depthStrengthValues, s.Depth3dStrength);
         if (curDepthStrengthIdx < 0) curDepthStrengthIdx = 1;
         var depthStrengthRow = CreateCombo(
-            GbcaLoc.T("Depth3dStrengthLabel"),
+            SnesLoc.T("Depth3dStrengthLabel"),
             ["25%", "50%", "75%", "100%"],
             curDepthStrengthIdx,
             i =>
@@ -1047,31 +1110,32 @@ public class SettingsView : Grid
         p.Children.Add(depthStrengthRow);
 
         p.Children.Add(CreateComboWithDesc(
-            GbcaLoc.T("SetAspectModeLabel"),
-            [GbcaLoc.T("SetAspectKeep"), GbcaLoc.T("SetAspectInt"), GbcaLoc.T("SetAspectStretch")],
-            [GbcaLoc.T("SetAspectKeepDesc"), GbcaLoc.T("SetAspectIntDesc"), GbcaLoc.T("SetAspectStretchDesc")],
+            SnesLoc.T("SetAspectModeLabel"),
+            [SnesLoc.T("SetAspectKeep"), SnesLoc.T("SetAspectInt"), SnesLoc.T("SetAspectStretch")],
+            [SnesLoc.T("SetAspectKeepDesc"), SnesLoc.T("SetAspectIntDesc"), SnesLoc.T("SetAspectStretchDesc")],
             (int)s.ScaleMode,
             i =>
             {
-                s.ScaleMode = (GbcaScaleMode)i;
+                s.ScaleMode = (SnesScaleMode)i;
                 StormSnesUiState.Instance.NotifySkinOrOverlayChanged();
             }));
 
         
         
-        p.Children.Add(CreateCheck(GbcaLoc.T("SetBoot3dCheck"), s.Show3DBootSplash, v => s.Show3DBootSplash = v));
-        p.Children.Add(CreateCheck(GbcaLoc.T("SetShowFpsOverlayChk"), s.ShowFpsOverlay, v =>
+        p.Children.Add(CreateCheck(SnesLoc.T("SetBoot3dCheck"), s.Show3DBootSplash, v => s.Show3DBootSplash = v));
+        p.Children.Add(CreateCheck(SnesLoc.T("SetShowFpsOverlayChk"), s.ShowFpsOverlay, v =>
         {
             s.ShowFpsOverlay = v;
             StormSnesUiState.Instance.NotifySkinOrOverlayChanged();
         }));
 
         // Interactive Shader Gallery + Categories + Search + Before/After Live Skia Preview + Apply/Cancel
-        p.Children.Add(CreateSectionTitle(GbcaLoc.T("ShaderGalleryTitle")));
+        p.Children.Add(CreateSectionTitle(SnesLoc.T("ShaderGalleryTitle")));
         var shaderPanel = new StackPanel { Spacing = 8 };
         var shaderAccent = StormThemeBrushes.AccentPrimaryColor;
         StormVideoFilter stagedFilter = s.VideoFilter;
         string stagedCustomShader = activeShaderPath;
+        string? stagedSelectedId = null;
         string activeCategory = "all";
         string shaderQuery = string.Empty;
 
@@ -1095,8 +1159,8 @@ public class SettingsView : Grid
             BorderThickness = new Thickness(1),
             Child = new TextBlock { Text = text, FontSize = 10, FontWeight = FontWeight.Bold, Foreground = Brushes.White }
         };
-        previewOverlayGrid.Children.Add(BuildPreviewTag(GbcaLoc.T("ShaderPreviewBefore"), HorizontalAlignment.Left));
-        previewOverlayGrid.Children.Add(BuildPreviewTag(GbcaLoc.T("ShaderPreviewAfter"), HorizontalAlignment.Right));
+        previewOverlayGrid.Children.Add(BuildPreviewTag(SnesLoc.T("ShaderPreviewBefore"), HorizontalAlignment.Left));
+        previewOverlayGrid.Children.Add(BuildPreviewTag(SnesLoc.T("ShaderPreviewAfter"), HorizontalAlignment.Right));
         var previewBox = new Border
         {
             CornerRadius = new CornerRadius(12),
@@ -1109,36 +1173,70 @@ public class SettingsView : Grid
 
         var activeShaderLabel = new TextBlock { FontSize = 11, Foreground = StormThemeBrushes.SecondaryText, TextWrapping = TextWrapping.Wrap };
         var applyShaderBtn = new AuroraVolumetricButton { IsHero = true, Height = 32, Padding = new Thickness(14, 0) };
-        applyShaderBtn.Content = new TextBlock { Text = GbcaLoc.T("ShaderApplyBtn"), FontSize = 11.5, FontWeight = FontWeight.Bold, Foreground = Brushes.White, VerticalAlignment = VerticalAlignment.Center };
+        applyShaderBtn.Content = new TextBlock { Text = SnesLoc.T("ShaderApplyBtn"), FontSize = 11.5, FontWeight = FontWeight.Bold, Foreground = Brushes.White, VerticalAlignment = VerticalAlignment.Center };
         var cancelShaderBtn = new AuroraVolumetricButton { Height = 32, Padding = new Thickness(14, 0) };
-        cancelShaderBtn.Content = new TextBlock { Text = GbcaLoc.T("ActionCancel"), FontSize = 11.5, FontWeight = FontWeight.SemiBold, Foreground = StormThemeBrushes.PrimaryText, VerticalAlignment = VerticalAlignment.Center };
+        cancelShaderBtn.Content = new TextBlock { Text = SnesLoc.T("ActionCancel"), FontSize = 11.5, FontWeight = FontWeight.SemiBold, Foreground = StormThemeBrushes.PrimaryText, VerticalAlignment = VerticalAlignment.Center };
 
         var catRow = new WrapPanel { Orientation = Orientation.Horizontal };
-        var shaderSearchBox = new AuroraSearchBox { PlaceholderText = GbcaLoc.T("ShaderSearchHint"), HorizontalAlignment = HorizontalAlignment.Stretch };
+        var shaderSearchBox = new AuroraSearchBox { PlaceholderText = SnesLoc.T("ShaderSearchHint"), HorizontalAlignment = HorizontalAlignment.Stretch };
         var shaderCardsHost = new StackPanel { Spacing = 4 };
         var shaderScroll = new ScrollViewer { MaxHeight = 160, Content = shaderCardsHost };
 
         var catalogEntries = new List<(string Id, string Category, string Title, string Desc, StormVideoFilter Filter, string CustomPath)>
         {
-            ("nearest", "pixel", GbcaLoc.T("FilterNearest"), GbcaLoc.T("FilterNearestDesc"), StormVideoFilter.Nearest, string.Empty),
-            ("bilinear", "upscale", GbcaLoc.T("FilterBilinear"), GbcaLoc.T("FilterBilinearDesc"), StormVideoFilter.Bilinear, string.Empty),
-            ("lcd_grid", "handheld", GbcaLoc.T("FilterLcdGrid"), GbcaLoc.T("FilterLcdGridDesc"), StormVideoFilter.CrtMask, string.Empty),
-            ("rgb_subpixel", "handheld", GbcaLoc.T("FilterRgbSubpixel"), GbcaLoc.T("FilterRgbSubpixelDesc"), StormVideoFilter.RgbSubpixel, string.Empty),
-            ("xbrz_lite", "upscale", GbcaLoc.T("FilterXbrzLite"), GbcaLoc.T("FilterXbrzLiteDesc"), StormVideoFilter.XbrzLite, string.Empty),
-            ("crt_scanlines", "crt", GbcaLoc.T("FilterCrtScanlines"), GbcaLoc.T("FilterCrtScanlinesDesc"), StormVideoFilter.CrtScanlines, string.Empty),
-            ("sharp_bilinear", "pixel", GbcaLoc.T("FilterSharpBilinear"), GbcaLoc.T("FilterSharpBilinearDesc"), StormVideoFilter.SharpBilinear, string.Empty),
-            ("fsr1", "upscale", GbcaLoc.T("FilterFsr1"), GbcaLoc.T("FilterFsr1Desc"), StormVideoFilter.Fsr1, string.Empty),
-            ("fsr3", "upscale", GbcaLoc.T("FilterFsr3"), GbcaLoc.T("FilterFsr3Desc"), StormVideoFilter.Fsr3, string.Empty),
+            ("nearest", "pixel", SnesLoc.T("FilterNearest"), SnesLoc.T("FilterNearestDesc"), StormVideoFilter.Nearest, string.Empty),
+            ("bilinear", "upscale", SnesLoc.T("FilterBilinear"), SnesLoc.T("FilterBilinearDesc"), StormVideoFilter.Bilinear, string.Empty),
+            ("lcd_grid", "handheld", SnesLoc.T("FilterLcdGrid"), SnesLoc.T("FilterLcdGridDesc"), StormVideoFilter.CrtMask, string.Empty),
+            ("rgb_subpixel", "handheld", SnesLoc.T("FilterRgbSubpixel"), SnesLoc.T("FilterRgbSubpixelDesc"), StormVideoFilter.RgbSubpixel, string.Empty),
+            ("xbrz_lite", "upscale", SnesLoc.T("FilterXbrzLite"), SnesLoc.T("FilterXbrzLiteDesc"), StormVideoFilter.XbrzLite, string.Empty),
+            ("crt_scanlines", "crt", SnesLoc.T("FilterCrtScanlines"), SnesLoc.T("FilterCrtScanlinesDesc"), StormVideoFilter.CrtScanlines, string.Empty),
+            ("sharp_bilinear", "pixel", SnesLoc.T("FilterSharpBilinear"), SnesLoc.T("FilterSharpBilinearDesc"), StormVideoFilter.SharpBilinear, string.Empty),
+            ("fsr1", "upscale", SnesLoc.T("FilterFsr1"), SnesLoc.T("FilterFsr1Desc"), StormVideoFilter.Fsr1, string.Empty),
+            ("fsr3", "upscale", SnesLoc.T("FilterFsr3"), SnesLoc.T("FilterFsr3Desc"), StormVideoFilter.Fsr3, string.Empty),
         };
+        var builtinCanonicalSkip = new HashSet<string>(StringComparer.OrdinalIgnoreCase)
+        {
+            "alias:nearest", "alias:bilinear", "alias:sharp-bilinear",
+            "alias:crt-scanlines", "alias:fsr1", "alias:fsr3",
+        };
+        string normActiveCustom = RetroArchSkslShaderEngine.NormalizeShaderPath(activeShaderPath);
+        var seenShaderIds = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
+        foreach (var e in catalogEntries) seenShaderIds.Add(e.Id);
         foreach (var shPath in RetroArchSkslShaderEngine.DiscoverAllShaders())
         {
+            string normPath = RetroArchSkslShaderEngine.NormalizeShaderPath(shPath);
+            string canon = RetroArchSkslShaderEngine.GetCanonicalShaderKey(shPath);
+            bool isCurrentlyActive = !string.IsNullOrEmpty(normActiveCustom) &&
+                string.Equals(normPath, normActiveCustom, StringComparison.OrdinalIgnoreCase);
+            if (!isCurrentlyActive && builtinCanonicalSkip.Contains(canon)) continue;
+            string entryId = "custom:" + normPath;
+            if (!seenShaderIds.Add(entryId)) continue;
             catalogEntries.Add((
-                "custom:" + shPath,
+                entryId,
                 "custom",
                 Path.GetFileNameWithoutExtension(shPath),
                 Path.GetFileName(shPath),
                 StormVideoFilter.Nearest,
                 shPath));
+        }
+
+        string? ResolveSelectedShaderId()
+        {
+            if (!string.IsNullOrEmpty(stagedSelectedId) && catalogEntries.Any(e => string.Equals(e.Id, stagedSelectedId, StringComparison.Ordinal)))
+            {
+                return stagedSelectedId;
+            }
+            string normStaged = RetroArchSkslShaderEngine.NormalizeShaderPath(stagedCustomShader);
+            if (!string.IsNullOrEmpty(normStaged))
+            {
+                var exactMatch = catalogEntries.FirstOrDefault(e =>
+                    !string.IsNullOrWhiteSpace(e.CustomPath) &&
+                    string.Equals(RetroArchSkslShaderEngine.NormalizeShaderPath(e.CustomPath), normStaged, StringComparison.OrdinalIgnoreCase));
+                if (!string.IsNullOrEmpty(exactMatch.Id)) return exactMatch.Id;
+                return null;
+            }
+            var builtinMatch = catalogEntries.FirstOrDefault(e => string.IsNullOrWhiteSpace(e.CustomPath) && e.Filter == stagedFilter);
+            return string.IsNullOrEmpty(builtinMatch.Id) ? null : builtinMatch.Id;
         }
 
         void RefreshShaderGalleryUi()
@@ -1154,17 +1252,17 @@ public class SettingsView : Grid
             string stagedName = !string.IsNullOrWhiteSpace(stagedCustomShader)
                 ? Path.GetFileName(stagedCustomShader)
                 : (catalogEntries.FirstOrDefault(e => string.IsNullOrEmpty(e.CustomPath) && e.Filter == stagedFilter).Title ?? stagedFilter.ToString());
-            activeShaderLabel.Text = $"{GbcaLoc.T("SetVideoFilterLabel")} {stagedName}";
+            activeShaderLabel.Text = $"{SnesLoc.T("SetVideoFilterLabel")} {stagedName}";
 
             catRow.Children.Clear();
             (string Key, string Label)[] cats =
             [
-                ("all", GbcaLoc.T("ShaderCatAll")),
-                ("handheld", GbcaLoc.T("ShaderCatHandheld")),
-                ("crt", GbcaLoc.T("ShaderCatCrt")),
-                ("pixel", GbcaLoc.T("ShaderCatPixel")),
-                ("upscale", GbcaLoc.T("ShaderCatUpscale")),
-                ("custom", GbcaLoc.T("ShaderCatCustom")),
+                ("all", SnesLoc.T("ShaderCatAll")),
+                ("handheld", SnesLoc.T("ShaderCatHandheld")),
+                ("crt", SnesLoc.T("ShaderCatCrt")),
+                ("pixel", SnesLoc.T("ShaderCatPixel")),
+                ("upscale", SnesLoc.T("ShaderCatUpscale")),
+                ("custom", SnesLoc.T("ShaderCatCustom")),
             ];
             foreach (var (catKey, catLabel) in cats)
             {
@@ -1186,13 +1284,12 @@ public class SettingsView : Grid
 
             shaderCardsHost.Children.Clear();
             string q = shaderQuery.Trim();
+            string? resolvedSelectedId = ResolveSelectedShaderId();
             foreach (var entry in catalogEntries)
             {
                 if (activeCategory != "all" && !string.Equals(entry.Category, activeCategory, StringComparison.Ordinal)) continue;
                 if (!string.IsNullOrEmpty(q) && !entry.Title.Contains(q, StringComparison.OrdinalIgnoreCase) && !entry.Desc.Contains(q, StringComparison.OrdinalIgnoreCase)) continue;
-                bool selected = !string.IsNullOrWhiteSpace(entry.CustomPath)
-                    ? string.Equals(stagedCustomShader, entry.CustomPath, StringComparison.OrdinalIgnoreCase)
-                    : (string.IsNullOrWhiteSpace(stagedCustomShader) && stagedFilter == entry.Filter);
+                bool selected = string.Equals(entry.Id, resolvedSelectedId, StringComparison.Ordinal);
                 var card = new Border
                 {
                     Padding = new Thickness(10, 6),
@@ -1213,6 +1310,7 @@ public class SettingsView : Grid
                 };
                 card.PointerPressed += (_, _) =>
                 {
+                    stagedSelectedId = entry.Id;
                     stagedCustomShader = entry.CustomPath;
                     stagedFilter = entry.Filter;
                     RefreshShaderGalleryUi();
@@ -1247,6 +1345,7 @@ public class SettingsView : Grid
         cancelShaderBtn.Click += (_, _) =>
         {
             if (!cancelShaderBtn.IsEnabled) return;
+            stagedSelectedId = null;
             stagedFilter = s.VideoFilter;
             stagedCustomShader = activeShaderPath;
             RefreshShaderGalleryUi();
@@ -1270,7 +1369,7 @@ public class SettingsView : Grid
         p.Children.Add(shaderPanel);
     }
 
-    private static string GetActiveRetroArchShaderPath(GbcaAppSettings s)
+    private static string GetActiveRetroArchShaderPath(SnesAppSettings s)
     {
         if (StormSnesUiState.Instance.IsEmulationActive)
         {
@@ -1281,19 +1380,19 @@ public class SettingsView : Grid
         return string.Empty;
     }
 
-    private static string FormatActiveFsrBanner(GbcaAppSettings s)
+    private static string FormatActiveFsrBanner(SnesAppSettings s)
     {
         string baseText = s.VideoFilter == StormVideoFilter.Fsr3
-            ? GbcaLoc.T("FsrInterlockActiveFsr3")
-            : GbcaLoc.T("FsrInterlockActiveFsr1");
-        string qualityLabel = GbcaLoc.T($"FsrQuality{Math.Clamp(s.FsrQualityMode, 0, 5)}");
+            ? SnesLoc.T("FsrInterlockActiveFsr3")
+            : SnesLoc.T("FsrInterlockActiveFsr1");
+        string qualityLabel = SnesLoc.T($"FsrQuality{Math.Clamp(s.FsrQualityMode, 0, 5)}");
         string summary = $"{baseText} | {qualityLabel} | {s.FsrSharpness}%";
         return s.FrameGeneration
-            ? $"{summary} + {GbcaLoc.T("FsrInterlockFrameGenActive")}"
+            ? $"{summary} + {SnesLoc.T("FsrInterlockFrameGenActive")}"
             : summary;
     }
 
-    private Border BuildVideoInterlockBanner(GbcaAppSettings s, bool isLiteProfile, string activeShaderPath, bool canTuneFsr, out TextBlock? bannerText)
+    private Border BuildVideoInterlockBanner(SnesAppSettings s, bool isLiteProfile, string activeShaderPath, bool canTuneFsr, out TextBlock? bannerText)
     {
         bannerText = null;
         bool hasCustomShader = !string.IsNullOrWhiteSpace(activeShaderPath);
@@ -1309,8 +1408,8 @@ public class SettingsView : Grid
             borderColor = Color.Parse("#F59E0B");
             bgColor = Color.FromArgb(42, 245, 158, 11);
             textBrush = GetWarningTextBrush();
-            message = GbcaLoc.T("FsrInterlockLiteBanner");
-            actionLabel = GbcaLoc.T("FsrInterlockSwitchBalancedBtn");
+            message = SnesLoc.T("FsrInterlockLiteBanner");
+            actionLabel = SnesLoc.T("FsrInterlockSwitchBalancedBtn");
             actionCallback = () =>
             {
                 s.OptimizationProfile = StormOptimizationProfile.Balanced;
@@ -1326,8 +1425,8 @@ public class SettingsView : Grid
             borderColor = Color.Parse("#F59E0B");
             bgColor = Color.FromArgb(42, 245, 158, 11);
             textBrush = GetWarningTextBrush();
-            message = string.Format(GbcaLoc.T("FsrInterlockShaderBanner"), Path.GetFileName(activeShaderPath));
-            actionLabel = GbcaLoc.T("FsrInterlockResetShaderBtn");
+            message = string.Format(SnesLoc.T("FsrInterlockShaderBanner"), Path.GetFileName(activeShaderPath));
+            actionLabel = SnesLoc.T("FsrInterlockResetShaderBtn");
             actionCallback = () =>
             {
                 if (StormSnesUiState.Instance.IsEmulationActive)
@@ -1363,7 +1462,7 @@ public class SettingsView : Grid
                 BorderThickness = new Thickness(1),
                 Child = new TextBlock
                 {
-                    Text = GbcaLoc.T("FsrInterlockSelectFsrHint"),
+                    Text = SnesLoc.T("FsrInterlockSelectFsrHint"),
                     FontSize = 11,
                     Foreground = StormThemeBrushes.SecondaryText,
                     TextWrapping = TextWrapping.Wrap
@@ -1419,17 +1518,18 @@ public class SettingsView : Grid
     {
         var s = StormSnesUiState.Instance.Settings;
         var lib = StormSnesUiState.Instance.Library;
-        p.Children.Add(CreateSectionTitle(GbcaLoc.T("RomFoldersTitle")));
+        p.Children.Add(CreateSectionTitle(SnesLoc.T("RomFoldersTitle")));
         p.Children.Add(BuildRomFoldersCard(s));
-        p.Children.Add(CreateSectionTitle(GbcaLoc.T("SecCoversTitle")));
-        p.Children.Add(CreateCheck(GbcaLoc.T("OptLibretroCovers"), s.ShowLibretroCovers, v =>
+        p.Children.Add(CreateCheck(SnesLoc.T("OptSgwDirectPlay"), s.DirectSgwLaunchEnabled, v => StormSnesUiState.Instance.SetDirectSgwLaunchEnabled(v)));
+        p.Children.Add(CreateSectionTitle(SnesLoc.T("SecCoversTitle")));
+        p.Children.Add(CreateCheck(SnesLoc.T("OptLibretroCovers"), s.ShowLibretroCovers, v =>
         {
             s.ShowLibretroCovers = v;
             s.AutoFetchCovers = v;
             lib.ConfigureCoverSources(s.ShowLibretroCovers, s.ShowRaCovers, s.RetroAchievementsUsername, s.RetroAchievementsToken);
             if (v) _ = lib.PreloadAllMissingCoversAsync(s);
         }));
-        p.Children.Add(CreateCheck(GbcaLoc.T("OptRaCovers"), s.ShowRaCovers, v =>
+        p.Children.Add(CreateCheck(SnesLoc.T("OptRaCovers"), s.ShowRaCovers, v =>
         {
             s.ShowRaCovers = v;
             lib.ConfigureCoverSources(s.ShowLibretroCovers, s.ShowRaCovers, s.RetroAchievementsUsername, s.RetroAchievementsToken);
@@ -1438,7 +1538,7 @@ public class SettingsView : Grid
 
         var covActions = new WrapPanel { Orientation = Orientation.Horizontal, Margin = new Thickness(0, 6, 0, 4) };
         var fetchBtn = new AuroraVolumetricButton { IsHero = true, Height = 34, Padding = new Thickness(14, 0), Margin = new Thickness(0, 0, 10, 4) };
-        fetchBtn.Content = new TextBlock { Text = GbcaLoc.T("BtnFetchCoversNow"), FontSize = 11.5, FontWeight = FontWeight.Bold, Foreground = Brushes.White, VerticalAlignment = VerticalAlignment.Center };
+        fetchBtn.Content = new TextBlock { Text = SnesLoc.T("BtnFetchCoversNow"), FontSize = 11.5, FontWeight = FontWeight.Bold, Foreground = Brushes.White, VerticalAlignment = VerticalAlignment.Center };
         fetchBtn.Click += (_, _) =>
         {
             if (!s.ShowLibretroCovers && !s.ShowRaCovers)
@@ -1449,27 +1549,26 @@ public class SettingsView : Grid
             lib.ConfigureCoverSources(s.ShowLibretroCovers, s.ShowRaCovers, s.RetroAchievementsUsername, s.RetroAchievementsToken);
             CommitSave();
             _ = lib.PreloadAllMissingCoversAsync(s);
-            StormSnesUiState.Instance.NotifyStatus(GbcaLoc.T("SetDownloadingCovers"));
+            StormSnesUiState.Instance.NotifyStatus(SnesLoc.T("SetDownloadingCovers"));
             LoadTab(_activeTabIndex);
         };
         covActions.Children.Add(fetchBtn);
 
         var clearBtn = new AuroraVolumetricButton { Height = 34, Padding = new Thickness(14, 0), Margin = new Thickness(0, 0, 0, 4) };
-        clearBtn.Content = new TextBlock { Text = GbcaLoc.T("BtnClearCoverCache"), FontSize = 11.5, FontWeight = FontWeight.SemiBold, Foreground = StormThemeBrushes.PrimaryText, VerticalAlignment = VerticalAlignment.Center };
+        clearBtn.Content = new TextBlock { Text = SnesLoc.T("BtnClearCoverCache"), FontSize = 11.5, FontWeight = FontWeight.SemiBold, Foreground = StormThemeBrushes.PrimaryText, VerticalAlignment = VerticalAlignment.Center };
         clearBtn.Click += (_, _) =>
         {
             int removed = lib.ClearCoverCache();
-            StormSnesUiState.Instance.NotifyStatus(GbcaLoc.Format("SetCoverCacheClearedFmt", removed));
+            StormSnesUiState.Instance.NotifyStatus(SnesLoc.Format("SetCoverCacheClearedFmt", removed));
             CommitSave();
         };
         covActions.Children.Add(clearBtn);
         p.Children.Add(covActions);
 
-        p.Children.Add(CreateSectionTitle(GbcaLoc.T("SecBadgesTitle")));
-        p.Children.Add(CreateCheck(GbcaLoc.T("OptPlatformBadge"), s.ShowPlatformBadge, v => s.ShowPlatformBadge = v));
-        p.Children.Add(CreateCheck(GbcaLoc.T("OptRegionBadge"), s.ShowRegionBadge, v => s.ShowRegionBadge = v));
-        p.Children.Add(CreateCheck(GbcaLoc.T("OptHardwareBadges"), s.ShowHardwareBadges, v => s.ShowHardwareBadges = v));
-        p.Children.Add(CreateCheck(GbcaLoc.T("OptRaBadge"), s.ShowRaBadge, v => s.ShowRaBadge = v));
+        p.Children.Add(CreateSectionTitle(SnesLoc.T("SecBadgesTitle")));
+        p.Children.Add(CreateCheck(SnesLoc.T("OptRegionBadge"), s.ShowRegionBadge, v => s.ShowRegionBadge = v));
+        p.Children.Add(CreateCheck(SnesLoc.T("OptHardwareBadges"), s.ShowHardwareBadges, v => s.ShowHardwareBadges = v));
+        p.Children.Add(CreateCheck(SnesLoc.T("OptRaBadge"), s.ShowRaBadge, v => s.ShowRaBadge = v));
     }
 
     private void BuildMultiplayerTab(StackPanel p)
@@ -1478,7 +1577,7 @@ public class SettingsView : Grid
         var emu = StormSnesUiState.Instance.Emulator;
         var status = emu.GetLinkStatus();
 
-        p.Children.Add(CreateSectionTitle(GbcaLoc.T("MpSectionTitle")));
+        p.Children.Add(CreateSectionTitle(SnesLoc.T("MpSectionTitle")));
 
         var stBanner = new Border
         {
@@ -1492,8 +1591,8 @@ public class SettingsView : Grid
         stCol.Children.Add(new TextBlock
         {
             Text = status.Mode == StormLinkMode.None
-                ? GbcaLoc.Format("MpUiStatusFmt", GbcaLoc.T("MpDisconnected"))
-                : GbcaLoc.Format("MpUiActiveLineFmt", status.Mode, status.PlayerCount, status.Port, status.PingMs),
+                ? SnesLoc.Format("MpUiStatusFmt", SnesLoc.T("MpDisconnected"))
+                : SnesLoc.Format("MpUiActiveLineFmt", status.Mode, status.PlayerCount, status.Port, status.PingMs),
             FontSize = 12.5,
             FontWeight = FontWeight.Bold,
             Foreground = status.Connected ? GetSuccessTextBrush() : StormThemeBrushes.PrimaryText,
@@ -1501,7 +1600,7 @@ public class SettingsView : Grid
         });
         stCol.Children.Add(new TextBlock
         {
-            Text = string.IsNullOrWhiteSpace(status.StatusText) ? GbcaLoc.T("MpUiBannerDesc") : status.StatusText,
+            Text = string.IsNullOrWhiteSpace(status.StatusText) ? SnesLoc.T("MpUiBannerDesc") : status.StatusText,
             FontSize = 11,
             Foreground = StormThemeBrushes.SecondaryText,
             TextWrapping = TextWrapping.Wrap
@@ -1510,15 +1609,15 @@ public class SettingsView : Grid
         p.Children.Add(stBanner);
 
         StormLinkMode[] modes = [StormLinkMode.Local2P, StormLinkMode.Multitap];
-        string[] modeLabels = [GbcaLoc.T("MpModeLocal2p"), GbcaLoc.T("MpModeMultitap")];
+        string[] modeLabels = [SnesLoc.T("MpModeLocal2p"), SnesLoc.T("MpModeMultitap")];
         int mIdx = Math.Max(0, Array.IndexOf(modes, _mpSelectedMode));
-        p.Children.Add(CreateCombo(GbcaLoc.T("MpUiLinkModeLabel"), modeLabels, mIdx, i => { _mpSelectedMode = modes[i]; LoadTab(_activeTabIndex); }));
-        p.Children.Add(CreateTextRow(GbcaLoc.T("MpUiRoomNameLabel"), s.MultiplayerRoomName, t => s.MultiplayerRoomName = t));
-        p.Children.Add(CreateTextRow(GbcaLoc.T("MpUiHostIpLabel"), s.MultiplayerLastHostIp, t =>
+        p.Children.Add(CreateCombo(SnesLoc.T("MpUiLinkModeLabel"), modeLabels, mIdx, i => { _mpSelectedMode = modes[i]; LoadTab(_activeTabIndex); }));
+        p.Children.Add(CreateTextRow(SnesLoc.T("MpUiRoomNameLabel"), s.MultiplayerRoomName, t => s.MultiplayerRoomName = t));
+        p.Children.Add(CreateTextRow(SnesLoc.T("MpUiHostIpLabel"), s.MultiplayerLastHostIp, t =>
         {
             s.MultiplayerLastHostIp = t;
         }));
-        p.Children.Add(CreateTextRow(GbcaLoc.T("MpUiPortLabel"), s.MultiplayerPort.ToString(), t =>
+        p.Children.Add(CreateTextRow(SnesLoc.T("MpUiPortLabel"), s.MultiplayerPort.ToString(), t =>
         {
             if (int.TryParse(t, out int pv) && pv is >= 1024 and <= 65535)
             {
@@ -1528,46 +1627,46 @@ public class SettingsView : Grid
 
         var btnWrap = new WrapPanel { Orientation = Orientation.Horizontal, Margin = new Thickness(0, 6, 0, 2) };
         var startBtn = new AuroraVolumetricButton { IsHero = true, Height = 34, Padding = new Thickness(14, 0), Margin = new Thickness(0, 0, 8, 6) };
-        startBtn.Content = new TextBlock { Text = GbcaLoc.T("MpBtnConnect"), FontSize = 11.5, FontWeight = FontWeight.Bold, Foreground = Brushes.White, VerticalAlignment = VerticalAlignment.Center };
+        startBtn.Content = new TextBlock { Text = SnesLoc.T("MpBtnConnect"), FontSize = 11.5, FontWeight = FontWeight.Bold, Foreground = Brushes.White, VerticalAlignment = VerticalAlignment.Center };
         startBtn.Click += async (_, _) =>
         {
             CommitSave();
             string ip = s.MultiplayerLastHostIp;
             int port = s.MultiplayerPort;
             int clk = 0;
-            _mpFeedback = GbcaLoc.Format("MpUiConnectingFmt", _mpSelectedMode);
+            _mpFeedback = SnesLoc.Format("MpUiConnectingFmt", _mpSelectedMode);
             LoadTab(_activeTabIndex);
             bool ok = await emu.StartLinkAsync(_mpSelectedMode, ip, port, clk, s.MultiplayerRoomName);
             await Dispatcher.UIThread.InvokeAsync(() =>
             {
-                _mpFeedback = ok ? GbcaLoc.Format("MpUiStartedFmt", _mpSelectedMode) : GbcaLoc.T("MpUiStartHint");
+                _mpFeedback = ok ? SnesLoc.Format("MpUiStartedFmt", _mpSelectedMode) : SnesLoc.T("MpUiStartHint");
                 LoadTab(_activeTabIndex);
             });
         };
         btnWrap.Children.Add(startBtn);
 
         var stopBtn = new AuroraVolumetricButton { Height = 34, Padding = new Thickness(14, 0), Margin = new Thickness(0, 0, 8, 6) };
-        stopBtn.Content = new TextBlock { Text = GbcaLoc.T("MpBtnDisconnect"), FontSize = 11.5, FontWeight = FontWeight.SemiBold, Foreground = StormThemeBrushes.PrimaryText, VerticalAlignment = VerticalAlignment.Center };
+        stopBtn.Content = new TextBlock { Text = SnesLoc.T("MpBtnDisconnect"), FontSize = 11.5, FontWeight = FontWeight.SemiBold, Foreground = StormThemeBrushes.PrimaryText, VerticalAlignment = VerticalAlignment.Center };
         stopBtn.Click += (_, _) =>
         {
             emu.StopLink();
-            _mpFeedback = GbcaLoc.T("MpDisconnected");
+            _mpFeedback = SnesLoc.T("MpDisconnected");
             LoadTab(_activeTabIndex);
         };
         btnWrap.Children.Add(stopBtn);
 
         var scanBtn = new AuroraVolumetricButton { Height = 34, Padding = new Thickness(14, 0), Margin = new Thickness(0, 0, 0, 6) };
-        scanBtn.Content = new TextBlock { Text = GbcaLoc.T("MpBtnScanLan"), FontSize = 11.5, FontWeight = FontWeight.SemiBold, Foreground = StormThemeBrushes.PrimaryText, VerticalAlignment = VerticalAlignment.Center };
+        scanBtn.Content = new TextBlock { Text = SnesLoc.T("MpBtnScanLan"), FontSize = 11.5, FontWeight = FontWeight.SemiBold, Foreground = StormThemeBrushes.PrimaryText, VerticalAlignment = VerticalAlignment.Center };
         scanBtn.Click += async (_, _) =>
         {
-            _mpFeedback = GbcaLoc.T("MpUiScanningLan");
+            _mpFeedback = SnesLoc.T("MpUiScanningLan");
             LoadTab(_activeTabIndex);
             var found = await Task.Run(() => emu.DiscoverLanRooms(1200));
             await Dispatcher.UIThread.InvokeAsync(() =>
             {
                 _discoveredRooms.Clear();
                 _discoveredRooms.AddRange(found);
-                _mpFeedback = found.Count > 0 ? GbcaLoc.Format("MpUiFoundRoomsFmt", found.Count) : GbcaLoc.T("MpUiNoRooms");
+                _mpFeedback = found.Count > 0 ? SnesLoc.Format("MpUiFoundRoomsFmt", found.Count) : SnesLoc.T("MpUiNoRooms");
                 LoadTab(_activeTabIndex);
             });
         };
@@ -1599,7 +1698,7 @@ public class SettingsView : Grid
                 VerticalAlignment = VerticalAlignment.Center,
                 TextWrapping = TextWrapping.Wrap
             });
-            var joinLbl = new TextBlock { Text = GbcaLoc.T("MpUiJoinArrow"), FontSize = 11, FontWeight = FontWeight.Bold, Foreground = StormThemeBrushes.Accent, VerticalAlignment = VerticalAlignment.Center };
+            var joinLbl = new TextBlock { Text = SnesLoc.T("MpUiJoinArrow"), FontSize = 11, FontWeight = FontWeight.Bold, Foreground = StormThemeBrushes.Accent, VerticalAlignment = VerticalAlignment.Center };
             rg.Children.Add(joinLbl);
             Grid.SetColumn(joinLbl, 1);
             rBorder.Child = rg;
@@ -1619,23 +1718,23 @@ public class SettingsView : Grid
     private void BuildAudioTab(StackPanel p)
     {
         var s = StormSnesUiState.Instance.Settings;
-        p.Children.Add(CreateSectionTitle(GbcaLoc.T("AudSecDsp")));
-        p.Children.Add(CreateCombo(GbcaLoc.T("AudHpLabel"), [GbcaLoc.T("AudHpOff"), GbcaLoc.T("AudHpAcc"), GbcaLoc.T("AudHpDc")], (int)s.AudioHighpassMode, i => s.AudioHighpassMode = (StormAudioHighpassMode)i));
-        p.Children.Add(CreateCombo(GbcaLoc.T("AudInterpLabel"), [GbcaLoc.T("AudInterpNear"), GbcaLoc.T("AudInterpLin"), GbcaLoc.T("AudInterpHerm")], (int)s.AudioInterpMode, i => s.AudioInterpMode = (StormAudioInterpMode)i));
-        p.Children.Add(CreateCheck(GbcaLoc.T("AudDrcLabel"), s.DynamicRateControl, v => s.DynamicRateControl = v));
-        p.Children.Add(CreateCheck(GbcaLoc.T("AudMuteLabel"), s.AudioMuted, v => s.AudioMuted = v));
-        p.Children.Add(CreateCheck(GbcaLoc.T("AudMuteFfLabel"), s.MuteAudioOnFastForward, v => s.MuteAudioOnFastForward = v));
-        p.Children.Add(CreateSlider(GbcaLoc.T("AudMasterVolLabel"), 0.0, 2.0, s.MasterVolume, "x", v => s.MasterVolume = (float)v));
+        p.Children.Add(CreateSectionTitle(SnesLoc.T("AudSecDsp")));
+        p.Children.Add(CreateCombo(SnesLoc.T("AudHpLabel"), [SnesLoc.T("AudHpOff"), SnesLoc.T("AudHpAcc"), SnesLoc.T("AudHpDc")], (int)s.AudioHighpassMode, i => s.AudioHighpassMode = (StormAudioHighpassMode)i));
+        p.Children.Add(CreateCombo(SnesLoc.T("AudInterpLabel"), [SnesLoc.T("AudInterpNear"), SnesLoc.T("AudInterpLin"), SnesLoc.T("AudInterpHerm")], (int)s.AudioInterpMode, i => s.AudioInterpMode = (StormAudioInterpMode)i));
+        p.Children.Add(CreateCheck(SnesLoc.T("AudDrcLabel"), s.DynamicRateControl, v => s.DynamicRateControl = v));
+        p.Children.Add(CreateCheck(SnesLoc.T("AudMuteLabel"), s.AudioMuted, v => s.AudioMuted = v));
+        p.Children.Add(CreateCheck(SnesLoc.T("AudMuteFfLabel"), s.MuteAudioOnFastForward, v => s.MuteAudioOnFastForward = v));
+        p.Children.Add(CreateSlider(SnesLoc.T("AudMasterVolLabel"), 0.0, 2.0, s.MasterVolume, "x", v => s.MasterVolume = (float)v));
 
-        p.Children.Add(CreateSlider(GbcaLoc.T("AudMsu1VolLabel"), 0.0, 2.0, s.Msu1Volume, "x", v => s.Msu1Volume = (float)v));
-        string[] chLabels = [GbcaLoc.T("AudCh1"), GbcaLoc.T("AudCh2"), GbcaLoc.T("AudCh3"), GbcaLoc.T("AudCh4"), GbcaLoc.T("AudCh5"), GbcaLoc.T("AudCh6"), GbcaLoc.T("AudCh7"), GbcaLoc.T("AudCh8")];
+        p.Children.Add(CreateSlider(SnesLoc.T("AudMsu1VolLabel"), 0.0, 2.0, s.Msu1Volume, "x", v => s.Msu1Volume = (float)v));
+        string[] chLabels = [SnesLoc.T("AudCh1"), SnesLoc.T("AudCh2"), SnesLoc.T("AudCh3"), SnesLoc.T("AudCh4"), SnesLoc.T("AudCh5"), SnesLoc.T("AudCh6"), SnesLoc.T("AudCh7"), SnesLoc.T("AudCh8")];
         for (int i = 0; i < 8; i++)
         {
             int idx = i;
             p.Children.Add(CreateSlider(chLabels[idx], 0.0, 1.5, s.ChannelVolumes[idx], "x", v => s.ChannelVolumes[idx] = (float)v));
         }
 
-        p.Children.Add(CreateCheck(GbcaLoc.T("AudUiSoundsLabel"), s.UiTactileAudioEnabled, v =>
+        p.Children.Add(CreateCheck(SnesLoc.T("AudUiSoundsLabel"), s.UiTactileAudioEnabled, v =>
         {
             s.UiTactileAudioEnabled = v;
             AuroraTactileFeedbackService.Instance.Enabled = v;
@@ -1645,30 +1744,30 @@ public class SettingsView : Grid
     private void BuildSkinsSummaryTab(StackPanel p)
     {
         var s = StormSnesUiState.Instance.Settings;
-        p.Children.Add(CreateSectionTitle(GbcaLoc.T("SetSecSkins")));
-        p.Children.Add(CreateCheck(GbcaLoc.T("SetSkinEnable3d"), s.ConsoleSkinEnabled, v => { s.ConsoleSkinEnabled = v; if (v) { s.GetOverlayProfileForPlatform(StormPlatform.None).BezelTheme = SystemBezelTheme.None; } StormSnesUiState.Instance.NotifySkinOrOverlayChanged(); }));
-        p.Children.Add(CreateCombo(GbcaLoc.T("SetSkinSnesLabel"), Enum.GetNames<SnesConsoleSkin>().Select(n => n == "None" ? GbcaLoc.T("SkinNoneLabel") : n).ToArray(), (int)s.SnesConsoleSkin, i => { s.SnesConsoleSkin = (SnesConsoleSkin)i; if (i != 0) s.ConsoleSkinEnabled = true; StormSnesUiState.Instance.NotifySkinOrOverlayChanged(); }));
-        p.Children.Add(CreateCombo(GbcaLoc.T("SetSkinSfcLabel"), Enum.GetNames<SfcConsoleSkin>().Select(n => n == "None" ? GbcaLoc.T("SkinNoneLabel") : n).ToArray(), (int)s.SfcConsoleSkin, i => { s.SfcConsoleSkin = (SfcConsoleSkin)i; if (i != 0) s.ConsoleSkinEnabled = true; StormSnesUiState.Instance.NotifySkinOrOverlayChanged(); }));
-        p.Children.Add(CreateCombo(GbcaLoc.T("SetSkinBsxLabel"), Enum.GetNames<BsxConsoleSkin>().Select(n => n == "None" ? GbcaLoc.T("SkinNoneLabel") : n).ToArray(), (int)s.BsxConsoleSkin, i => { s.BsxConsoleSkin = (BsxConsoleSkin)i; if (i != 0) s.ConsoleSkinEnabled = true; StormSnesUiState.Instance.NotifySkinOrOverlayChanged(); }));
-        p.Children.Add(CreateCombo(GbcaLoc.T("SetSkinSufamiLabel"), Enum.GetNames<SufamiConsoleSkin>().Select(n => n == "None" ? GbcaLoc.T("SkinNoneLabel") : n).ToArray(), (int)s.SufamiConsoleSkin, i => { s.SufamiConsoleSkin = (SufamiConsoleSkin)i; if (i != 0) s.ConsoleSkinEnabled = true; StormSnesUiState.Instance.NotifySkinOrOverlayChanged(); }));
-        p.Children.Add(CreateCombo(GbcaLoc.T("SetSkinNssLabel"), Enum.GetNames<NssConsoleSkin>().Select(n => n == "None" ? GbcaLoc.T("SkinNoneLabel") : n).ToArray(), (int)s.NssConsoleSkin, i => { s.NssConsoleSkin = (NssConsoleSkin)i; if (i != 0) s.ConsoleSkinEnabled = true; StormSnesUiState.Instance.NotifySkinOrOverlayChanged(); }));
-        p.Children.Add(CreateCombo(GbcaLoc.T("SetSkinMsu1Label"), Enum.GetNames<Msu1ConsoleSkin>().Select(n => n == "None" ? GbcaLoc.T("SkinNoneLabel") : n).ToArray(), (int)s.Msu1ConsoleSkin, i => { s.Msu1ConsoleSkin = (Msu1ConsoleSkin)i; if (i != 0) s.ConsoleSkinEnabled = true; StormSnesUiState.Instance.NotifySkinOrOverlayChanged(); }));
-        p.Children.Add(CreateCheck(GbcaLoc.T("SetSkinDimLabel"), s.SkinNightDimming, v => { s.SkinNightDimming = v; StormSnesUiState.Instance.NotifySkinOrOverlayChanged(); }));
+        p.Children.Add(CreateSectionTitle(SnesLoc.T("SetSecSkins")));
+        p.Children.Add(CreateCheck(SnesLoc.T("SetSkinEnable3d"), s.ConsoleSkinEnabled, v => { s.ConsoleSkinEnabled = v; if (v) { s.GetOverlayProfileForPlatform(StormPlatform.None).BezelTheme = SystemBezelTheme.None; } StormSnesUiState.Instance.NotifySkinOrOverlayChanged(); }));
+        p.Children.Add(CreateCombo(SnesLoc.T("SetSkinSnesLabel"), Enum.GetNames<SnesConsoleSkin>().Select(SnesLoc.SkinName).ToArray(), (int)s.SnesConsoleSkin, i => { s.SnesConsoleSkin = (SnesConsoleSkin)i; if (i != 0) s.ConsoleSkinEnabled = true; StormSnesUiState.Instance.NotifySkinOrOverlayChanged(); }));
+        p.Children.Add(CreateCombo(SnesLoc.T("SetSkinSfcLabel"), Enum.GetNames<SfcConsoleSkin>().Select(SnesLoc.SkinName).ToArray(), (int)s.SfcConsoleSkin, i => { s.SfcConsoleSkin = (SfcConsoleSkin)i; if (i != 0) s.ConsoleSkinEnabled = true; StormSnesUiState.Instance.NotifySkinOrOverlayChanged(); }));
+        p.Children.Add(CreateCombo(SnesLoc.T("SetSkinBsxLabel"), Enum.GetNames<BsxConsoleSkin>().Select(SnesLoc.SkinName).ToArray(), (int)s.BsxConsoleSkin, i => { s.BsxConsoleSkin = (BsxConsoleSkin)i; if (i != 0) s.ConsoleSkinEnabled = true; StormSnesUiState.Instance.NotifySkinOrOverlayChanged(); }));
+        p.Children.Add(CreateCombo(SnesLoc.T("SetSkinSufamiLabel"), Enum.GetNames<SufamiConsoleSkin>().Select(SnesLoc.SkinName).ToArray(), (int)s.SufamiConsoleSkin, i => { s.SufamiConsoleSkin = (SufamiConsoleSkin)i; if (i != 0) s.ConsoleSkinEnabled = true; StormSnesUiState.Instance.NotifySkinOrOverlayChanged(); }));
+        p.Children.Add(CreateCombo(SnesLoc.T("SetSkinNssLabel"), Enum.GetNames<NssConsoleSkin>().Select(SnesLoc.SkinName).ToArray(), (int)s.NssConsoleSkin, i => { s.NssConsoleSkin = (NssConsoleSkin)i; if (i != 0) s.ConsoleSkinEnabled = true; StormSnesUiState.Instance.NotifySkinOrOverlayChanged(); }));
+        p.Children.Add(CreateCombo(SnesLoc.T("SetSkinMsu1Label"), Enum.GetNames<Msu1ConsoleSkin>().Select(SnesLoc.SkinName).ToArray(), (int)s.Msu1ConsoleSkin, i => { s.Msu1ConsoleSkin = (Msu1ConsoleSkin)i; if (i != 0) s.ConsoleSkinEnabled = true; StormSnesUiState.Instance.NotifySkinOrOverlayChanged(); }));
+        p.Children.Add(CreateCheck(SnesLoc.T("SetSkinDimLabel"), s.SkinNightDimming, v => { s.SkinNightDimming = v; StormSnesUiState.Instance.NotifySkinOrOverlayChanged(); }));
 
-        p.Children.Add(CreateSectionTitle(GbcaLoc.T("BezelSectionTitle")));
+        p.Children.Add(CreateSectionTitle(SnesLoc.T("BezelSectionTitle")));
         string[] bezelNames =
         [
-            GbcaLoc.T("BezelStyleNone"),
-            GbcaLoc.T("BezelStyleHardwareArt"),
-            GbcaLoc.T("BezelStyleCartridge"),
-            GbcaLoc.T("BezelStyleSuperBorder"),
-            GbcaLoc.T("BezelStyleCyberArcade"),
-            GbcaLoc.T("BezelStyleMuseumDark"),
-            GbcaLoc.T("BezelStyleRetroMagazine"),
-            GbcaLoc.T("BezelStyleCustom")
+            SnesLoc.T("BezelStyleNone"),
+            SnesLoc.T("BezelStyleHardwareArt"),
+            SnesLoc.T("BezelStyleCartridge"),
+            SnesLoc.T("BezelStyleSuperBorder"),
+            SnesLoc.T("BezelStyleCyberArcade"),
+            SnesLoc.T("BezelStyleMuseumDark"),
+            SnesLoc.T("BezelStyleRetroMagazine"),
+            SnesLoc.T("BezelStyleCustom")
         ];
         var activeProf = s.GetOverlayProfileForPlatform(StormSnesUiState.Instance.Emulator.ActivePlatform == StormPlatform.None ? StormPlatform.Snes : StormSnesUiState.Instance.Emulator.ActivePlatform);
-        p.Children.Add(CreateCombo(GbcaLoc.T("BezelThemeLabel"), bezelNames, (int)activeProf.BezelTheme, i =>
+        p.Children.Add(CreateCombo(SnesLoc.T("BezelThemeLabel"), bezelNames, (int)activeProf.BezelTheme, i =>
         {
             var theme = (SystemBezelTheme)i;
             if (theme != SystemBezelTheme.None) { s.ConsoleSkinEnabled = false; }
@@ -1680,7 +1779,7 @@ public class SettingsView : Grid
         }));
 
         var openStudioBtn = new AuroraVolumetricButton { IsHero = true, Height = 38, Padding = new Thickness(18, 0), HorizontalAlignment = HorizontalAlignment.Left, Margin = new Thickness(0, 6, 0, 0) };
-        openStudioBtn.Content = new TextBlock { Text = GbcaLoc.T("SetOpenStudioBtn"), FontSize = 12, FontWeight = FontWeight.Bold, Foreground = Brushes.White, HorizontalAlignment = HorizontalAlignment.Center, VerticalAlignment = VerticalAlignment.Center };
+        openStudioBtn.Content = new TextBlock { Text = SnesLoc.T("SetOpenStudioBtn"), FontSize = 12, FontWeight = FontWeight.Bold, Foreground = Brushes.White, HorizontalAlignment = HorizontalAlignment.Center, VerticalAlignment = VerticalAlignment.Center };
         openStudioBtn.Click += (_, _) => StormSnesUiState.Instance.SetNavSection(NavSectionKind.SkinsAndOverlays);
         p.Children.Add(openStudioBtn);
     }
@@ -1688,38 +1787,38 @@ public class SettingsView : Grid
     private void BuildInputTab(StackPanel p)
     {
         var s = StormSnesUiState.Instance.Settings;
-        p.Children.Add(CreateSectionTitle(GbcaLoc.T("SetSecKeyboard")));
+        p.Children.Add(CreateSectionTitle(SnesLoc.T("SetSecKeyboard")));
 
         var grid = new UniformGrid { Columns = _isWideInputCols ? 2 : 1 };
         _inputBindingsGrid = grid;
         (string Key, string Label)[] bindings =
         [
-            ("Up", GbcaLoc.T("KeyUpLabel")),
-            ("Down", GbcaLoc.T("KeyDownLabel")),
-            ("Left", GbcaLoc.T("KeyLeftLabel")),
-            ("Right", GbcaLoc.T("KeyRightLabel")),
-            ("A", GbcaLoc.T("KeyALabel")),
-            ("B", GbcaLoc.T("KeyBLabel")),
-            ("L", GbcaLoc.T("KeyLLabel")),
-            ("R", GbcaLoc.T("KeyRLabel")),
-            ("Start", GbcaLoc.T("KeyStartLabel")),
-            ("Select", GbcaLoc.T("KeySelectLabel")),
-            ("TurboA", GbcaLoc.T("KeyTurboALabel")),
-            ("TurboB", GbcaLoc.T("KeyTurboBLabel")),
-            ("TurboL", GbcaLoc.T("KeyTurboLLabel")),
-            ("TurboR", GbcaLoc.T("KeyTurboRLabel")),
-            ("X", GbcaLoc.T("KeyXLabel")),
-            ("Y", GbcaLoc.T("KeyYLabel")),
-            ("Coin", GbcaLoc.T("KeyCoinLabel")),
-            ("Start1p", GbcaLoc.T("KeyStart1pLabel")),
-            ("OpenMenu", GbcaLoc.T("KeyOpenMenu")),
-            ("FastForward", GbcaLoc.T("KeyFfLabel")),
-            ("HoldFastForward", GbcaLoc.T("KeyHoldFastForward")),
-            ("ToggleTouchControls", GbcaLoc.T("KeyToggleTouch")),
-            ("LockScreenView", GbcaLoc.T("KeyLockScreenView")),
-            ("Rewind", GbcaLoc.T("KeyRewindLabel")),
-            ("QuickSave", GbcaLoc.T("MenuQuickSave")),
-            ("QuickLoad", GbcaLoc.T("MenuQuickLoad"))
+            ("Up", SnesLoc.T("KeyUpLabel")),
+            ("Down", SnesLoc.T("KeyDownLabel")),
+            ("Left", SnesLoc.T("KeyLeftLabel")),
+            ("Right", SnesLoc.T("KeyRightLabel")),
+            ("A", SnesLoc.T("KeyALabel")),
+            ("B", SnesLoc.T("KeyBLabel")),
+            ("L", SnesLoc.T("KeyLLabel")),
+            ("R", SnesLoc.T("KeyRLabel")),
+            ("Start", SnesLoc.T("KeyStartLabel")),
+            ("Select", SnesLoc.T("KeySelectLabel")),
+            ("TurboA", SnesLoc.T("KeyTurboALabel")),
+            ("TurboB", SnesLoc.T("KeyTurboBLabel")),
+            ("TurboL", SnesLoc.T("KeyTurboLLabel")),
+            ("TurboR", SnesLoc.T("KeyTurboRLabel")),
+            ("X", SnesLoc.T("KeyXLabel")),
+            ("Y", SnesLoc.T("KeyYLabel")),
+            ("Coin", SnesLoc.T("KeyCoinLabel")),
+            ("Start1p", SnesLoc.T("KeyStart1pLabel")),
+            ("OpenMenu", SnesLoc.T("KeyOpenMenu")),
+            ("FastForward", SnesLoc.T("KeyFfLabel")),
+            ("HoldFastForward", SnesLoc.T("KeyHoldFastForward")),
+            ("ToggleTouchControls", SnesLoc.T("KeyToggleTouch")),
+            ("LockScreenView", SnesLoc.T("KeyLockScreenView")),
+            ("Rewind", SnesLoc.T("KeyRewindLabel")),
+            ("QuickSave", SnesLoc.T("MenuQuickSave")),
+            ("QuickLoad", SnesLoc.T("MenuQuickLoad"))
         ];
 
         foreach (var b in bindings)
@@ -1748,7 +1847,7 @@ public class SettingsView : Grid
                 Margin = new Thickness(0, 0, 8, 0)
             });
 
-            var keyCap = Create3DPhysicalKeyBadge(listening ? GbcaLoc.T("SetPressKeyWait") : currentKey, listening);
+            var keyCap = Create3DPhysicalKeyBadge(listening ? SnesLoc.T("SetPressKeyWait") : currentKey, listening);
             rg.Children.Add(keyCap);
             Grid.SetColumn(keyCap, 1);
 
@@ -1765,11 +1864,11 @@ public class SettingsView : Grid
         p.Children.Add(grid);
 
         var resetKeysBtn = new AuroraVolumetricButton { Height = 32, Width = 240, HorizontalAlignment = HorizontalAlignment.Left, Margin = new Thickness(0, 6, 0, 4) };
-        resetKeysBtn.Content = new TextBlock { Text = GbcaLoc.T("SetResetKeysDefaultBtn"), FontSize = 11.5, FontWeight = FontWeight.SemiBold, Foreground = StormThemeBrushes.PrimaryText, HorizontalAlignment = HorizontalAlignment.Center, VerticalAlignment = VerticalAlignment.Center };
+        resetKeysBtn.Content = new TextBlock { Text = SnesLoc.T("SetResetKeysDefaultBtn"), FontSize = 11.5, FontWeight = FontWeight.SemiBold, Foreground = StormThemeBrushes.PrimaryText, HorizontalAlignment = HorizontalAlignment.Center, VerticalAlignment = VerticalAlignment.Center };
         resetKeysBtn.Click += (_, _) =>
         {
             AuroraTactileFeedbackService.Instance.PlayClick();
-            var defaults = new GbcaAppSettings().KeyBindings;
+            var defaults = new SnesAppSettings().KeyBindings;
             s.KeyBindings.Clear();
             foreach (var kv in defaults) s.KeyBindings[kv.Key] = kv.Value;
             _listeningActionKey = null;
@@ -1778,38 +1877,197 @@ public class SettingsView : Grid
         };
         p.Children.Add(resetKeysBtn);
 
-        p.Children.Add(CreateSectionTitle(GbcaLoc.T("SetSecXinput")));
+        p.Children.Add(CreateSectionTitle(SnesLoc.T("SetSecXinput")));
+        var gpSvc = StormSnesUiState.Instance.Emulator.Gamepad;
         p.Children.Add(new TextBlock
         {
-            Text = $"{GbcaLoc.T("SetXinputStatusLabel")} {(StormSnesUiState.Instance.Emulator.Gamepad.IsSupported ? GbcaLoc.T("SetXinputActive") : GbcaLoc.T("SetXinputUnavail"))}",
+            Text = $"{SnesLoc.T("SetXinputStatusLabel")} {(gpSvc.IsSupported ? SnesLoc.T("SetXinputActive") : SnesLoc.T("SetXinputUnavail"))}",
             FontSize = 11.5,
             Foreground = StormThemeBrushes.SecondaryText,
             TextWrapping = TextWrapping.Wrap
         });
-        p.Children.Add(CreateCheck(GbcaLoc.T("SetXinputRumble"), s.RumbleToXInput, v => s.RumbleToXInput = v));
-        p.Children.Add(CreateCheck(GbcaLoc.T("SetXinputXyTurbo"), s.XInputXYAsTurbo, v => { s.XInputXYAsTurbo = v; StormSnesUiState.Instance.Emulator.ApplySettings(s); }));
-        p.Children.Add(CreateSlider(GbcaLoc.T("SetTurboRateLabel"), 5, 30, s.TurboRateHz, "Hz", v => { s.TurboRateHz = (int)Math.Round(v); StormSnesUiState.Instance.Emulator.ApplySettings(s); }));
+        var p1p2Row = new Grid
+        {
+            ColumnDefinitions = new ColumnDefinitions("*,*"),
+            ColumnSpacing = 10,
+            Margin = new Thickness(0, 6, 0, 6)
+        };
+        uint p1SlotIdx = s.SwapGamepadPorts ? 1u : 0u;
+        uint p2SlotIdx = s.SwapGamepadPorts ? 0u : 1u;
+        bool p1Conn = gpSvc.IsControllerConnected(p1SlotIdx);
+        bool p2Conn = gpSvc.IsControllerConnected(p2SlotIdx);
+        Border BuildPlayerStatusCard(string playerTab, string padLabel, bool connected, Color accent)
+        {
+            var card = new Border
+            {
+                Padding = new Thickness(12, 8),
+                CornerRadius = new CornerRadius(10),
+                Background = connected
+                    ? new SolidColorBrush(Color.FromArgb(26, accent.R, accent.G, accent.B))
+                    : StormThemeBrushes.RowSurface,
+                BorderBrush = connected ? new SolidColorBrush(accent) : StormThemeBrushes.SubtleBorder,
+                BorderThickness = new Thickness(1)
+            };
+            var st = new StackPanel { Spacing = 3 };
+            st.Children.Add(new TextBlock
+            {
+                Text = playerTab,
+                FontSize = 12,
+                FontWeight = FontWeight.Bold,
+                Foreground = new SolidColorBrush(accent)
+            });
+            st.Children.Add(new TextBlock
+            {
+                Text = padLabel,
+                FontSize = 11,
+                Foreground = StormThemeBrushes.BodyText
+            });
+            st.Children.Add(new TextBlock
+            {
+                Text = connected ? SnesLoc.T("SetXinputConnected") : SnesLoc.T("SetXinputWaiting"),
+                FontSize = 10.5,
+                FontWeight = FontWeight.SemiBold,
+                Foreground = connected ? new SolidColorBrush(accent) : StormThemeBrushes.SecondaryText
+            });
+            card.Child = st;
+            return card;
+        }
+        var p1Card = BuildPlayerStatusCard(SnesLoc.T("SetPlayer1Tab"), s.SwapGamepadPorts ? SnesLoc.T("SetXinputP2Label") : SnesLoc.T("SetXinputP1Label"), p1Conn, Color.Parse("#00E5FF"));
+        var p2Card = BuildPlayerStatusCard(SnesLoc.T("SetPlayer2Tab"), s.SwapGamepadPorts ? SnesLoc.T("SetXinputP1Label") : SnesLoc.T("SetXinputP2Label"), p2Conn, Color.Parse("#22C55E"));
+        p1p2Row.Children.Add(p1Card);
+        p1p2Row.Children.Add(p2Card);
+        Grid.SetColumn(p2Card, 1);
+        p.Children.Add(p1p2Row);
 
-        p.Children.Add(CreateSectionTitle(GbcaLoc.T("SetRightStickSection")));
+        var swapPadsBtn = new AuroraVolumetricButton { Height = 32, Width = 240, HorizontalAlignment = HorizontalAlignment.Left, Margin = new Thickness(0, 0, 0, 6) };
+        swapPadsBtn.Content = new TextBlock { Text = SnesLoc.T("SetSwapPlayersBtn"), FontSize = 11.5, FontWeight = FontWeight.SemiBold, Foreground = StormThemeBrushes.PrimaryText, HorizontalAlignment = HorizontalAlignment.Center, VerticalAlignment = VerticalAlignment.Center };
+        swapPadsBtn.Click += (_, _) =>
+        {
+            AuroraTactileFeedbackService.Instance.PlayClick();
+            s.SwapGamepadPorts = !s.SwapGamepadPorts;
+            StormSnesUiState.Instance.Emulator.ApplySettings(s);
+            CommitSave(showBanner: true);
+            ReloadActiveTabPreservingScroll();
+        };
+        p.Children.Add(swapPadsBtn);
+        p.Children.Add(CreateCheck(SnesLoc.T("SetXinputRumble"), s.RumbleToXInput, v => s.RumbleToXInput = v));
+        p.Children.Add(CreateCheck(SnesLoc.T("SetXinputXyTurbo"), s.XInputXYAsTurbo, v => { s.XInputXYAsTurbo = v; StormSnesUiState.Instance.Emulator.ApplySettings(s); }));
+        p.Children.Add(CreateSlider(SnesLoc.T("SetTurboRateLabel"), 5, 30, s.TurboRateHz, "Hz", v => { s.TurboRateHz = (int)Math.Round(v); StormSnesUiState.Instance.Emulator.ApplySettings(s); }));
+
+        p.Children.Add(CreateSectionTitle(SnesLoc.T("SetRightStickSection")));
         string[] rsActionKeys = ["None", "Rewind", "FastForward", "QuickSave", "QuickLoad", "TurboA", "TurboB", "A", "B", "L", "R"];
         string[] rsActionLabels =
         [
-            GbcaLoc.T("RsActNone"),
-            GbcaLoc.T("KeyRewindLabel"),
-            GbcaLoc.T("KeyFfLabel"),
-            GbcaLoc.T("MenuQuickSave"),
-            GbcaLoc.T("MenuQuickLoad"),
-            GbcaLoc.T("KeyTurboALabel"),
-            GbcaLoc.T("KeyTurboBLabel"),
-            GbcaLoc.T("KeyALabel"),
-            GbcaLoc.T("KeyBLabel"),
-            GbcaLoc.T("KeyLLabel"),
-            GbcaLoc.T("KeyRLabel")
+            SnesLoc.T("RsActNone"),
+            SnesLoc.T("KeyRewindLabel"),
+            SnesLoc.T("KeyFfLabel"),
+            SnesLoc.T("MenuQuickSave"),
+            SnesLoc.T("MenuQuickLoad"),
+            SnesLoc.T("KeyTurboALabel"),
+            SnesLoc.T("KeyTurboBLabel"),
+            SnesLoc.T("KeyALabel"),
+            SnesLoc.T("KeyBLabel"),
+            SnesLoc.T("KeyLLabel"),
+            SnesLoc.T("KeyRLabel")
         ];
-        p.Children.Add(CreateCombo(GbcaLoc.T("SetRsLeft"), rsActionLabels, Math.Max(0, Array.IndexOf(rsActionKeys, s.RightStickLeftAction)), i => { s.RightStickLeftAction = rsActionKeys[i]; StormSnesUiState.Instance.Emulator.ApplySettings(s); }));
-        p.Children.Add(CreateCombo(GbcaLoc.T("SetRsRight"), rsActionLabels, Math.Max(0, Array.IndexOf(rsActionKeys, s.RightStickRightAction)), i => { s.RightStickRightAction = rsActionKeys[i]; StormSnesUiState.Instance.Emulator.ApplySettings(s); }));
-        p.Children.Add(CreateCombo(GbcaLoc.T("SetRsUp"), rsActionLabels, Math.Max(0, Array.IndexOf(rsActionKeys, s.RightStickUpAction)), i => { s.RightStickUpAction = rsActionKeys[i]; StormSnesUiState.Instance.Emulator.ApplySettings(s); }));
-        p.Children.Add(CreateCombo(GbcaLoc.T("SetRsDown"), rsActionLabels, Math.Max(0, Array.IndexOf(rsActionKeys, s.RightStickDownAction)), i => { s.RightStickDownAction = rsActionKeys[i]; StormSnesUiState.Instance.Emulator.ApplySettings(s); }));
+        p.Children.Add(CreateCombo(SnesLoc.T("SetRsLeft"), rsActionLabels, Math.Max(0, Array.IndexOf(rsActionKeys, s.RightStickLeftAction)), i => { s.RightStickLeftAction = rsActionKeys[i]; SnesSettingsStore.SyncRightStickDirectionToXInputHotkeys(s, "RS_LEFT", rsActionKeys[i]); StormSnesUiState.Instance.Emulator.ApplySettings(s); Dispatcher.UIThread.Post(ReloadActiveTabPreservingScroll); }));
+        p.Children.Add(CreateCombo(SnesLoc.T("SetRsRight"), rsActionLabels, Math.Max(0, Array.IndexOf(rsActionKeys, s.RightStickRightAction)), i => { s.RightStickRightAction = rsActionKeys[i]; SnesSettingsStore.SyncRightStickDirectionToXInputHotkeys(s, "RS_RIGHT", rsActionKeys[i]); StormSnesUiState.Instance.Emulator.ApplySettings(s); Dispatcher.UIThread.Post(ReloadActiveTabPreservingScroll); }));
+        p.Children.Add(CreateCombo(SnesLoc.T("SetRsUp"), rsActionLabels, Math.Max(0, Array.IndexOf(rsActionKeys, s.RightStickUpAction)), i => { s.RightStickUpAction = rsActionKeys[i]; SnesSettingsStore.SyncRightStickDirectionToXInputHotkeys(s, "RS_UP", rsActionKeys[i]); StormSnesUiState.Instance.Emulator.ApplySettings(s); Dispatcher.UIThread.Post(ReloadActiveTabPreservingScroll); }));
+        p.Children.Add(CreateCombo(SnesLoc.T("SetRsDown"), rsActionLabels, Math.Max(0, Array.IndexOf(rsActionKeys, s.RightStickDownAction)), i => { s.RightStickDownAction = rsActionKeys[i]; SnesSettingsStore.SyncRightStickDirectionToXInputHotkeys(s, "RS_DOWN", rsActionKeys[i]); StormSnesUiState.Instance.Emulator.ApplySettings(s); Dispatcher.UIThread.Post(ReloadActiveTabPreservingScroll); }));
+
+        p.Children.Add(CreateSectionTitle(SnesLoc.T("SetSecXinputHotkeys")));
+        s.XInputHotkeyBindings ??= SnesSettingsStore.CreateDefaultXInputHotkeyBindings(seedSnesRightStickDefaults: true);
+        var xGrid = new UniformGrid { Columns = _isWideInputCols ? 2 : 1 };
+        _xinputHotkeysGrid = xGrid;
+        (string Key, string Label)[] gpHotkeys =
+        [
+            ("OpenMenu", SnesLoc.T("KeyOpenMenu")),
+            ("FastForward", SnesLoc.T("KeyFfLabel")),
+            ("HoldFastForward", SnesLoc.T("KeyHoldFastForward")),
+            ("Rewind", SnesLoc.T("KeyRewindLabel")),
+            ("QuickSave", SnesLoc.T("MenuQuickSave")),
+            ("QuickLoad", SnesLoc.T("MenuQuickLoad")),
+            ("SlotPrev", SnesLoc.T("KeySlotPrevLabel")),
+            ("SlotNext", SnesLoc.T("KeySlotNextLabel")),
+            ("Screenshot", SnesLoc.T("HudScreenshotBtn")),
+            ("Reset", SnesLoc.T("MenuReset")),
+            ("ToggleTouchControls", SnesLoc.T("KeyToggleTouch")),
+            ("LockScreenView", SnesLoc.T("KeyLockScreenView")),
+            ("ShowFps", SnesLoc.T("SetShowFpsOverlayChk")),
+            ("Mute", SnesLoc.T("AudMuteLabel")),
+            ("VolumeUp", SnesLoc.T("KeyVolUpLabel")),
+            ("VolumeDown", SnesLoc.T("KeyVolDownLabel"))
+        ];
+
+        foreach (var hk in gpHotkeys)
+        {
+            string currentTok = s.XInputHotkeyBindings.TryGetValue(hk.Key, out string? tok) ? tok : string.Empty;
+            bool listening = _listeningXInputHotkeyAction == hk.Key;
+
+            var row = new Border
+            {
+                Margin = new Thickness(0, 3, 8, 3),
+                Padding = new Thickness(10, 6),
+                CornerRadius = new CornerRadius(10),
+                Background = StormThemeBrushes.RowSurface,
+                BorderBrush = listening ? StormThemeBrushes.Accent : StormThemeBrushes.SubtleBorder,
+                BorderThickness = new Thickness(1),
+                Cursor = new Cursor(StandardCursorType.Hand)
+            };
+            var rg = new Grid { ColumnDefinitions = new ColumnDefinitions("*,Auto") };
+            rg.Children.Add(new TextBlock
+            {
+                Text = hk.Label,
+                FontSize = 11.5,
+                Foreground = StormThemeBrushes.BodyText,
+                VerticalAlignment = VerticalAlignment.Center,
+                TextWrapping = TextWrapping.Wrap,
+                Margin = new Thickness(0, 0, 8, 0)
+            });
+
+            var cap = Create3DPhysicalKeyBadge(
+                listening ? SnesLoc.T("SetPressGamepadWait") : XInputGamepadService.FormatTokenDisplay(currentTok),
+                listening);
+            rg.Children.Add(cap);
+            Grid.SetColumn(cap, 1);
+
+            row.Child = rg;
+            row.PointerPressed += (_, ev) =>
+            {
+                AuroraTactileFeedbackService.Instance.PlayClick();
+                if (ev.GetCurrentPoint(row).Properties.IsRightButtonPressed)
+                {
+                    StopXInputCapture();
+                    s.XInputHotkeyBindings[hk.Key] = string.Empty;
+                    SnesSettingsStore.SyncXInputTokenToRightStick(s, hk.Key, string.Empty, "None");
+                    CommitSave(showBanner: true);
+                    ReloadActiveTabPreservingScroll();
+                    return;
+                }
+                _listeningActionKey = null;
+                StartXInputCapture(hk.Key);
+                Focus();
+                ReloadActiveTabPreservingScroll();
+            };
+            xGrid.Children.Add(row);
+        }
+        p.Children.Add(xGrid);
+
+        var resetGpHotkeysBtn = new AuroraVolumetricButton { Height = 32, Width = 260, HorizontalAlignment = HorizontalAlignment.Left, Margin = new Thickness(0, 6, 0, 4) };
+        resetGpHotkeysBtn.Content = new TextBlock { Text = SnesLoc.T("SetResetGamepadHotkeysBtn"), FontSize = 11.5, FontWeight = FontWeight.SemiBold, Foreground = StormThemeBrushes.PrimaryText, HorizontalAlignment = HorizontalAlignment.Center, VerticalAlignment = VerticalAlignment.Center };
+        resetGpHotkeysBtn.Click += (_, _) =>
+        {
+            AuroraTactileFeedbackService.Instance.PlayClick();
+            StopXInputCapture();
+            s.XInputHotkeyBindings = SnesSettingsStore.CreateDefaultXInputHotkeyBindings(seedSnesRightStickDefaults: true);
+            s.RightStickLeftAction = "Rewind";
+            s.RightStickRightAction = "FastForward";
+            s.RightStickUpAction = "None";
+            s.RightStickDownAction = "None";
+            CommitSave(showBanner: true);
+            ReloadActiveTabPreservingScroll();
+        };
+        p.Children.Add(resetGpHotkeysBtn);
 
         
         
@@ -1870,8 +2128,62 @@ public class SettingsView : Grid
         };
     }
 
+    private void StartXInputCapture(string actionKey)
+    {
+        StopXInputCapture();
+        _listeningXInputHotkeyAction = actionKey;
+        var gpSvc = StormSnesUiState.Instance.Emulator.Gamepad;
+        _xinputCaptureBaseline = gpSvc.PollFullState(false);
+        _xinputCaptureTimer = new DispatcherTimer { Interval = TimeSpan.FromMilliseconds(30) };
+        _xinputCaptureTimer.Tick += (_, _) =>
+        {
+            if (string.IsNullOrWhiteSpace(_listeningXInputHotkeyAction))
+            {
+                StopXInputCapture();
+                return;
+            }
+            var cur = gpSvc.PollFullState(false);
+            if (!gpSvc.IsConnected) return;
+            if (XInputGamepadService.TryDetectCapturedToken(cur, _xinputCaptureBaseline, out string tok))
+            {
+                string targetAct = _listeningXInputHotkeyAction;
+                StopXInputCapture();
+                var settings = StormSnesUiState.Instance.Settings;
+                settings.XInputHotkeyBindings ??= SnesSettingsStore.CreateDefaultXInputHotkeyBindings(seedSnesRightStickDefaults: true);
+                settings.XInputHotkeyBindings[targetAct] = tok;
+                SnesSettingsStore.SyncXInputTokenToRightStick(settings, targetAct, tok, "None");
+                CommitSave(showBanner: true);
+                LoadTab(_activeTabIndex, preserveScroll: true);
+            }
+        };
+        _xinputCaptureTimer.Start();
+    }
+
+    private void StopXInputCapture()
+    {
+        _listeningXInputHotkeyAction = null;
+        if (_xinputCaptureTimer != null)
+        {
+            _xinputCaptureTimer.Stop();
+            _xinputCaptureTimer = null;
+        }
+    }
+
+    protected override void OnDetachedFromVisualTree(VisualTreeAttachmentEventArgs e)
+    {
+        StopXInputCapture();
+        base.OnDetachedFromVisualTree(e);
+    }
+
     private void OnKeyCaptureKeyDown(object? sender, KeyEventArgs e)
     {
+        if (!string.IsNullOrWhiteSpace(_listeningXInputHotkeyAction) && e.Key == Key.Escape)
+        {
+            StopXInputCapture();
+            e.Handled = true;
+            LoadTab(_activeTabIndex, preserveScroll: true);
+            return;
+        }
         if (string.IsNullOrWhiteSpace(_listeningActionKey)) return;
         if (e.Key != Key.Escape)
         {
@@ -1887,7 +2199,7 @@ public class SettingsView : Grid
     {
         var s = StormSnesUiState.Instance.Settings;
         var ra = StormSnesUiState.Instance.RetroAchievements;
-        p.Children.Add(CreateSectionTitle(GbcaLoc.T("SetSecRaAccount")));
+        p.Children.Add(CreateSectionTitle(SnesLoc.T("SetSecRaAccount")));
 
         var statusBanner = new Border
         {
@@ -1902,7 +2214,7 @@ public class SettingsView : Grid
         var statusCol = new StackPanel { Spacing = 4 };
         var statusTitle = new TextBlock
         {
-            Text = ra.IsLoggedIn ? GbcaLoc.Format("RaUiConnectedFmt", ra.Username) : GbcaLoc.T("SetRaNotLinked"),
+            Text = ra.IsLoggedIn ? SnesLoc.Format("RaUiConnectedFmt", ra.Username) : SnesLoc.T("SetRaNotLinked"),
             FontSize = 13.5,
             FontWeight = FontWeight.Bold,
             Foreground = ra.IsLoggedIn ? GetSuccessTextBrush() : StormThemeBrushes.PrimaryText,
@@ -1911,8 +2223,8 @@ public class SettingsView : Grid
         var statusSub = new TextBlock
         {
             Text = ra.IsLoggedIn
-                ? $"Hardcore: {ra.Points} {GbcaLoc.T("UnitPts")}  |  Casual: {ra.SoftcorePoints} {GbcaLoc.T("UnitPts")}{(ra.Rank > 0 ? $"  |  {GbcaLoc.T("SetRaRankWord")} #{ra.Rank}" : "")}"
-                : GbcaLoc.T("SetRaLoginDesc"),
+                ? $"Hardcore: {ra.Points} {SnesLoc.T("UnitPts")}  |  Casual: {ra.SoftcorePoints} {SnesLoc.T("UnitPts")}{(ra.Rank > 0 ? $"  |  {SnesLoc.T("SetRaRankWord")} #{ra.Rank}" : "")}"
+                : SnesLoc.T("SetRaLoginDesc"),
             FontSize = 11.5,
             Foreground = StormThemeBrushes.SecondaryText,
             TextWrapping = TextWrapping.Wrap
@@ -1922,19 +2234,19 @@ public class SettingsView : Grid
         statusBanner.Child = statusCol;
         p.Children.Add(statusBanner);
 
-        p.Children.Add(CreateTextRow(GbcaLoc.T("SetRaUserLabel"), s.RetroAchievementsUsername, t => s.RetroAchievementsUsername = t));
+        p.Children.Add(CreateTextRow(SnesLoc.T("SetRaUserLabel"), s.RetroAchievementsUsername, t => s.RetroAchievementsUsername = t));
 
         var passGrid = new Grid { ColumnDefinitions = new ColumnDefinitions("*,210"), Margin = new Thickness(0, 4) };
         passGrid.Children.Add(new TextBlock
         {
-            Text = GbcaLoc.T("SetRaPassLabel"),
+            Text = SnesLoc.T("SetRaPassLabel"),
             FontSize = 11.5,
             Foreground = StormThemeBrushes.BodyText,
             VerticalAlignment = VerticalAlignment.Center,
             TextWrapping = TextWrapping.Wrap,
             Margin = new Thickness(0, 0, 12, 0)
         });
-        var passBox = new TextBox { PlaceholderText = GbcaLoc.T("SetRaPassHint"), PasswordChar = '*', Height = 32, MinWidth = 0 };
+        var passBox = new TextBox { PlaceholderText = SnesLoc.T("SetRaPassHint"), PasswordChar = '*', Height = 32, MinWidth = 0 };
         passGrid.Children.Add(passBox);
         Grid.SetColumn(passBox, 1);
         p.Children.Add(passGrid);
@@ -1944,10 +2256,10 @@ public class SettingsView : Grid
         var btnRow = new StackPanel { Orientation = Orientation.Horizontal, Spacing = 10, Margin = new Thickness(0, 4) };
 
         var loginBtn = new AuroraVolumetricButton { IsHero = true, Height = 34, Padding = new Thickness(16, 0) };
-        loginBtn.Content = new TextBlock { Text = GbcaLoc.T("SetRaBtnSignIn"), FontSize = 12, FontWeight = FontWeight.Bold, Foreground = Brushes.White, HorizontalAlignment = HorizontalAlignment.Center, VerticalAlignment = VerticalAlignment.Center };
+        loginBtn.Content = new TextBlock { Text = SnesLoc.T("SetRaBtnSignIn"), FontSize = 12, FontWeight = FontWeight.Bold, Foreground = Brushes.White, HorizontalAlignment = HorizontalAlignment.Center, VerticalAlignment = VerticalAlignment.Center };
         loginBtn.Click += async (_, _) =>
         {
-            statusTxt.Text = GbcaLoc.T("SetRaAuthorizing");
+            statusTxt.Text = SnesLoc.T("SetRaAuthorizing");
             var res = await ra.LoginAsync(s.RetroAchievementsUsername, passBox.Text ?? string.Empty);
             await Dispatcher.UIThread.InvokeAsync(() =>
             {
@@ -1973,7 +2285,7 @@ public class SettingsView : Grid
         if (ra.IsLoggedIn)
         {
             var logoutBtn = new AuroraVolumetricButton { Height = 34, Padding = new Thickness(14, 0) };
-            logoutBtn.Content = new TextBlock { Text = GbcaLoc.T("SetRaBtnSignOut"), FontSize = 11.5, FontWeight = FontWeight.SemiBold, Foreground = GetDangerTextBrush(), HorizontalAlignment = HorizontalAlignment.Center, VerticalAlignment = VerticalAlignment.Center };
+            logoutBtn.Content = new TextBlock { Text = SnesLoc.T("SetRaBtnSignOut"), FontSize = 11.5, FontWeight = FontWeight.SemiBold, Foreground = GetDangerTextBrush(), HorizontalAlignment = HorizontalAlignment.Center, VerticalAlignment = VerticalAlignment.Center };
             logoutBtn.Click += (_, _) =>
             {
                 ra.Logout();
@@ -1995,7 +2307,7 @@ public class SettingsView : Grid
 
         var hcCheck = new AuroraNeonCheckBox
         {
-            Label = GbcaLoc.T("SetRaHardcoreLong"),
+            Label = SnesLoc.T("SetRaHardcoreLong"),
             IsChecked = s.RetroAchievementsHardcoreMode,
             Margin = new Thickness(0, 2)
         };
@@ -2026,7 +2338,7 @@ public class SettingsView : Grid
             var cCol = new StackPanel { Spacing = 8 };
             cCol.Children.Add(new TextBlock
             {
-                Text = GbcaLoc.T("SetRaConfirmTitleMsg"),
+                Text = SnesLoc.T("SetRaConfirmTitleMsg"),
                 FontSize = 11.5,
                 FontWeight = FontWeight.SemiBold,
                 Foreground = StormThemeBrushes.PrimaryText,
@@ -2034,7 +2346,7 @@ public class SettingsView : Grid
             });
             var cBtns = new StackPanel { Orientation = Orientation.Horizontal, Spacing = 8 };
             var okBtn = new AuroraVolumetricButton { IsHero = true, Height = 30, Padding = new Thickness(12, 0) };
-            okBtn.Content = new TextBlock { Text = GbcaLoc.T("SetBtnConfirmRestart"), FontSize = 11, FontWeight = FontWeight.Bold, Foreground = Brushes.White, VerticalAlignment = VerticalAlignment.Center };
+            okBtn.Content = new TextBlock { Text = SnesLoc.T("SetBtnConfirmRestart"), FontSize = 11, FontWeight = FontWeight.Bold, Foreground = Brushes.White, VerticalAlignment = VerticalAlignment.Center };
             okBtn.Click += (_, _) =>
             {
                 _pendingHardcoreConfirm = false;
@@ -2042,7 +2354,7 @@ public class SettingsView : Grid
                 LoadTab(_activeTabIndex);
             };
             var cancelBtn = new AuroraVolumetricButton { Height = 30, Padding = new Thickness(12, 0) };
-            cancelBtn.Content = new TextBlock { Text = GbcaLoc.T("ActionCancel"), FontSize = 11, FontWeight = FontWeight.SemiBold, Foreground = StormThemeBrushes.PrimaryText, VerticalAlignment = VerticalAlignment.Center };
+            cancelBtn.Content = new TextBlock { Text = SnesLoc.T("ActionCancel"), FontSize = 11, FontWeight = FontWeight.SemiBold, Foreground = StormThemeBrushes.PrimaryText, VerticalAlignment = VerticalAlignment.Center };
             cancelBtn.Click += (_, _) =>
             {
                 _pendingHardcoreConfirm = false;
@@ -2056,29 +2368,29 @@ public class SettingsView : Grid
         }
 
         bool isHardcore = s.RetroAchievementsHardcoreMode;
-        var rpCheck = CreateCheck(GbcaLoc.T("SetRaRichPres"), isHardcore || s.RetroAchievementsRichPresence, v => s.RetroAchievementsRichPresence = v);
+        var rpCheck = CreateCheck(SnesLoc.T("SetRaRichPres"), isHardcore || s.RetroAchievementsRichPresence, v => s.RetroAchievementsRichPresence = v);
         rpCheck.IsEnabled = !isHardcore;
         rpCheck.Opacity = isHardcore ? 0.55 : 1.0;
         p.Children.Add(rpCheck);
-        p.Children.Add(CreateCheck(GbcaLoc.T("SetRaEnableChk"), s.RetroAchievementsEnabled, v => s.RetroAchievementsEnabled = v));
-        p.Children.Add(CreateCheck(GbcaLoc.T("SetRaEncoreChk"), s.RetroAchievementsEncoreMode, v => s.RetroAchievementsEncoreMode = v));
-        var unoffCheck = CreateCheck(GbcaLoc.T("SetRaUnofficialChk"), !isHardcore && s.RetroAchievementsUnofficial, v => s.RetroAchievementsUnofficial = v);
+        p.Children.Add(CreateCheck(SnesLoc.T("SetRaEnableChk"), s.RetroAchievementsEnabled, v => s.RetroAchievementsEnabled = v));
+        p.Children.Add(CreateCheck(SnesLoc.T("SetRaEncoreChk"), s.RetroAchievementsEncoreMode, v => s.RetroAchievementsEncoreMode = v));
+        var unoffCheck = CreateCheck(SnesLoc.T("SetRaUnofficialChk"), !isHardcore && s.RetroAchievementsUnofficial, v => s.RetroAchievementsUnofficial = v);
         unoffCheck.IsEnabled = !isHardcore;
         unoffCheck.Opacity = isHardcore ? 0.55 : 1.0;
         p.Children.Add(unoffCheck);
-        p.Children.Add(CreateCheck(GbcaLoc.T("SetRaNotifPopupsChk"), s.RetroAchievementsNotifications, v => s.RetroAchievementsNotifications = v));
-        var lbCheck = CreateCheck(GbcaLoc.T("SetRaLbEvalChk"), isHardcore || s.RetroAchievementsLeaderboards, v => s.RetroAchievementsLeaderboards = v);
+        p.Children.Add(CreateCheck(SnesLoc.T("SetRaNotifPopupsChk"), s.RetroAchievementsNotifications, v => s.RetroAchievementsNotifications = v));
+        var lbCheck = CreateCheck(SnesLoc.T("SetRaLbEvalChk"), isHardcore || s.RetroAchievementsLeaderboards, v => s.RetroAchievementsLeaderboards = v);
         lbCheck.IsEnabled = !isHardcore;
         lbCheck.Opacity = isHardcore ? 0.55 : 1.0;
         p.Children.Add(lbCheck);
-        p.Children.Add(CreateCheck(GbcaLoc.T("SetRaLbPopupsChk"), s.RetroAchievementsShowLeaderboardPopups, v => s.RetroAchievementsShowLeaderboardPopups = v));
-        p.Children.Add(CreateCheck(GbcaLoc.T("SetRaChallengeIndChk"), s.RetroAchievementsProgressIndicators, v => { s.RetroAchievementsProgressIndicators = v; s.RetroAchievementsChallengeIndicators = v; }));
+        p.Children.Add(CreateCheck(SnesLoc.T("SetRaLbPopupsChk"), s.RetroAchievementsShowLeaderboardPopups, v => s.RetroAchievementsShowLeaderboardPopups = v));
+        p.Children.Add(CreateCheck(SnesLoc.T("SetRaChallengeIndChk"), s.RetroAchievementsProgressIndicators, v => { s.RetroAchievementsProgressIndicators = v; s.RetroAchievementsChallengeIndicators = v; }));
 
         var testBtn = new AuroraVolumetricButton { Height = 34, Padding = new Thickness(16, 0), HorizontalAlignment = HorizontalAlignment.Left, Margin = new Thickness(0, 6, 0, 0) };
-        testBtn.Content = new TextBlock { Text = GbcaLoc.T("RaTestConn"), FontSize = 11.5, FontWeight = FontWeight.Bold, Foreground = StormThemeBrushes.PrimaryText, HorizontalAlignment = HorizontalAlignment.Center, VerticalAlignment = VerticalAlignment.Center };
+        testBtn.Content = new TextBlock { Text = SnesLoc.T("RaTestConn"), FontSize = 11.5, FontWeight = FontWeight.Bold, Foreground = StormThemeBrushes.PrimaryText, HorizontalAlignment = HorizontalAlignment.Center, VerticalAlignment = VerticalAlignment.Center };
         testBtn.Click += async (_, _) =>
         {
-            statusTxt.Text = GbcaLoc.T("RaUiTestingServer");
+            statusTxt.Text = SnesLoc.T("RaUiTestingServer");
             var (ok, _, details) = await ra.TestConnectionAsync();
             await Dispatcher.UIThread.InvokeAsync(() => statusTxt.Text = (ok ? "[OK] " : "[FAIL] ") + details);
         };
@@ -2088,19 +2400,19 @@ public class SettingsView : Grid
     private void BuildThemesTab(StackPanel p)
     {
         var s = StormSnesUiState.Instance.Settings;
-        p.Children.Add(CreateSectionTitle(GbcaLoc.T("SetSecThemes9")));
+        p.Children.Add(CreateSectionTitle(SnesLoc.T("SetSecThemes9")));
 
         (string Id, string Title, string Sub)[] themes =
         [
-            ("MIDNIGHT", "STORM MIDNIGHT", GbcaLoc.T("ThemeSubMidnight")),
-            ("NIGHT", "STORM NIGHT", GbcaLoc.T("ThemeSubNight")),
-            ("DARK", "STORM DARK", GbcaLoc.T("ThemeSubDark")),
-            ("DAY", "STORM DAY", GbcaLoc.T("ThemeSubDay")),
-            ("FANTASY", "STORM FANTASY", GbcaLoc.T("ThemeSubFantasy")),
-            ("CYBERPUNK", "STORM CYBERPUNK", GbcaLoc.T("ThemeSubCyberpunk")),
-            ("WARHAMMER 40K", "STORM WARHAMMER 40K", GbcaLoc.T("ThemeSubWh40k")),
-            ("ELEMENTAL", "STORM ELEMENTAL", GbcaLoc.T("ThemeSubElemental")),
-            ("STORM", "STORM AURORA", GbcaLoc.T("ThemeSubStorm"))
+            ("MIDNIGHT", "STORM MIDNIGHT", SnesLoc.T("ThemeSubMidnight")),
+            ("NIGHT", "STORM NIGHT", SnesLoc.T("ThemeSubNight")),
+            ("DARK", "STORM DARK", SnesLoc.T("ThemeSubDark")),
+            ("DAY", "STORM DAY", SnesLoc.T("ThemeSubDay")),
+            ("FANTASY", "STORM FANTASY", SnesLoc.T("ThemeSubFantasy")),
+            ("CYBERPUNK", "STORM CYBERPUNK", SnesLoc.T("ThemeSubCyberpunk")),
+            ("WARHAMMER 40K", "STORM WARHAMMER 40K", SnesLoc.T("ThemeSubWh40k")),
+            ("ELEMENTAL", "STORM ELEMENTAL", SnesLoc.T("ThemeSubElemental")),
+            ("STORM", "STORM AURORA", SnesLoc.T("ThemeSubStorm"))
         ];
 
         var themesGrid = new UniformGrid { Columns = 3 };
@@ -2133,7 +2445,7 @@ public class SettingsView : Grid
         }
         p.Children.Add(themesGrid);
 
-        p.Children.Add(CreateSectionTitle(GbcaLoc.T("SetSecAccents13")));
+        p.Children.Add(CreateSectionTitle(SnesLoc.T("SetSecAccents13")));
         var accentsWrap = new WrapPanel { Orientation = Orientation.Horizontal };
         foreach (var kind in Enum.GetValues<AuroraAccentKind>())
         {
@@ -2151,7 +2463,7 @@ public class SettingsView : Grid
             };
             var row = new StackPanel { Orientation = Orientation.Horizontal, Spacing = 6, VerticalAlignment = VerticalAlignment.Center };
             row.Children.Add(new Border { Width = 12, Height = 12, CornerRadius = new CornerRadius(6), Background = new SolidColorBrush(swatchColor) });
-            row.Children.Add(new TextBlock { Text = kind == AuroraAccentKind.DefaultThemeAccent ? GbcaLoc.T("SetAccentByTheme") : kind.ToString(), FontSize = 10.5, Foreground = StormThemeBrushes.PrimaryText });
+            row.Children.Add(new TextBlock { Text = kind == AuroraAccentKind.DefaultThemeAccent ? SnesLoc.T("SetAccentByTheme") : kind.ToString(), FontSize = 10.5, Foreground = StormThemeBrushes.PrimaryText });
             swatchBtn.Content = row;
             swatchBtn.Click += (_, _) =>
             {
@@ -2164,7 +2476,7 @@ public class SettingsView : Grid
         }
         p.Children.Add(accentsWrap);
 
-        p.Children.Add(CreateSectionTitle(GbcaLoc.T("SetSecFonts10")));
+        p.Children.Add(CreateSectionTitle(SnesLoc.T("SetSecFonts10")));
         var fontsGrid = new UniformGrid { Columns = 2 };
         foreach (var preset in Enum.GetValues<AuroraTypographyPreset>())
         {
@@ -2192,11 +2504,11 @@ public class SettingsView : Grid
         }
         p.Children.Add(fontsGrid);
 
-        p.Children.Add(CreateSectionTitle(GbcaLoc.T("SetSecLangUpdater")));
+        p.Children.Add(CreateSectionTitle(SnesLoc.T("SetSecLangUpdater")));
         var langGrid = new UniformGrid { Columns = 4 };
-        foreach (var l in GbcaLoc.SupportedLanguages)
+        foreach (var l in SnesLoc.SupportedLanguages)
         {
-            bool activeLang = string.Equals(GbcaLoc.CurrentLanguage, l.Code, StringComparison.OrdinalIgnoreCase);
+            bool activeLang = string.Equals(SnesLoc.CurrentLanguage, l.Code, StringComparison.OrdinalIgnoreCase);
             var lBtn = new Button
             {
                 Margin = new Thickness(3),
@@ -2219,7 +2531,7 @@ public class SettingsView : Grid
             lBtn.Click += (_, _) =>
             {
                 AuroraTactileFeedbackService.Instance.PlayClick();
-                GbcaLoc.CurrentLanguage = l.Code;
+                SnesLoc.CurrentLanguage = l.Code;
                 s.Language = l.Code;
                 CommitSave();
                 LoadTab(_activeTabIndex);
@@ -2239,35 +2551,35 @@ public class SettingsView : Grid
         var uStack = new StackPanel { Spacing = 8 };
         uStack.Children.Add(new TextBlock
         {
-            Text = GbcaLoc.Format("SetUpdateMirrorStatusFmt", GbcaLoc.AppVersion),
+            Text = SnesLoc.Format("SetUpdateMirrorStatusFmt", SnesLoc.AppVersion),
             FontSize = 11.5,
             Foreground = StormThemeBrushes.BodyText,
             TextWrapping = TextWrapping.Wrap
         });
-        uStack.Children.Add(CreateCheck(GbcaLoc.T("SetAutoCheckUpdatesChk"), s.AutoCheckUpdates, v => s.AutoCheckUpdates = v));
+        uStack.Children.Add(CreateCheck(SnesLoc.T("SetAutoCheckUpdatesChk"), s.AutoCheckUpdates, v => s.AutoCheckUpdates = v));
         uStack.Children.Add(CreateCombo(
-            GbcaLoc.T("DefaultUpdateSourceSetting"),
-            [GbcaLoc.T("UpdateSourceAsk"), "STORM GAMES WORLD", "GitHub"],
+            SnesLoc.T("DefaultUpdateSourceSetting"),
+            [SnesLoc.T("UpdateSourceAsk"), "STORM GAMES WORLD", "GitHub"],
             Math.Clamp(s.DefaultUpdateSourceSetting, 0, 2),
             idx => s.DefaultUpdateSourceSetting = Math.Clamp(idx, 0, 2)));
-        uStack.Children.Add(CreateCheck(GbcaLoc.T("AutoCheckGameUpdatesSetting"), s.AutoCheckGameUpdates, v =>
+        uStack.Children.Add(CreateCheck(SnesLoc.T("AutoCheckGameUpdatesSetting"), s.AutoCheckGameUpdates, v =>
         {
             s.AutoCheckGameUpdates = v;
             if (v) _ = StormSnesUiState.Instance.RefreshCatalogAndUpdatesAsync(forceRefresh: false);
         }));
-        uStack.Children.Add(CreateCheck(GbcaLoc.T("SetCloseToTrayChk"), s.MinimizeToTrayOnClose, v => s.MinimizeToTrayOnClose = v));
+        uStack.Children.Add(CreateCheck(SnesLoc.T("SetCloseToTrayChk"), s.MinimizeToTrayOnClose, v => s.MinimizeToTrayOnClose = v));
 
         var updBtn = new AuroraVolumetricButton { Height = 32, Padding = new Thickness(16, 0), HorizontalAlignment = HorizontalAlignment.Left };
         var updStack = new StackPanel { Orientation = Orientation.Horizontal, Spacing = 6, HorizontalAlignment = HorizontalAlignment.Center, VerticalAlignment = VerticalAlignment.Center };
         updStack.Children.Add(new AuroraVectorIcon { Kind = AuroraIconKind.UpdateRocket, Size = 14, VerticalAlignment = VerticalAlignment.Center });
-        updStack.Children.Add(new TextBlock { Text = GbcaLoc.T("SetBtnCheckUpdatesNow"), FontSize = 11.5, FontWeight = FontWeight.Bold, Foreground = StormThemeBrushes.PrimaryText, VerticalAlignment = VerticalAlignment.Center });
+        updStack.Children.Add(new TextBlock { Text = SnesLoc.T("SetBtnCheckUpdatesNow"), FontSize = 11.5, FontWeight = FontWeight.Bold, Foreground = StormThemeBrushes.PrimaryText, VerticalAlignment = VerticalAlignment.Center });
         updBtn.Content = updStack;
         updBtn.Click += (_, _) => StormSnesUiState.Instance.RequestUpdateCheck(true);
         uStack.Children.Add(updBtn);
         updateCard.Child = uStack;
         p.Children.Add(updateCard);
 
-        p.Children.Add(CreateSectionTitle(GbcaLoc.T("SetSecAboutOpenSource")));
+        p.Children.Add(CreateSectionTitle(SnesLoc.T("SetSecAboutOpenSource")));
         var aboutCard = new Border
         {
             Padding = new Thickness(14, 10),
@@ -2279,7 +2591,7 @@ public class SettingsView : Grid
         var aboutCol = new StackPanel { Spacing = 8 };
         aboutCol.Children.Add(new TextBlock
         {
-            Text = GbcaLoc.Format("SetAboutMplDescFmt", GbcaLoc.AppVersion),
+            Text = SnesLoc.Format("SetAboutMplDescFmt", SnesLoc.AppVersion),
             FontSize = 11.5,
             Foreground = StormThemeBrushes.BodyText,
             TextWrapping = TextWrapping.Wrap
@@ -2287,7 +2599,7 @@ public class SettingsView : Grid
         var (aboutVkVer, aboutGlVer) = SkiaLcdViewportControl.ProbeGraphicsApiVersions();
         aboutCol.Children.Add(new TextBlock
         {
-            Text = $"{SkiaLcdViewportControl.ActiveRendererInfo} | {string.Format(GbcaLoc.T("RendererApiInfoFormat"), aboutVkVer, aboutGlVer)}",
+            Text = $"{SkiaLcdViewportControl.ActiveRendererInfo} | {string.Format(SnesLoc.T("RendererApiInfoFormat"), aboutVkVer, aboutGlVer)}",
             FontSize = 11,
             Foreground = StormThemeBrushes.SecondaryText,
             TextWrapping = TextWrapping.Wrap
@@ -2295,7 +2607,7 @@ public class SettingsView : Grid
         var copyDiagBtn = new AuroraVolumetricButton { Height = 30, Padding = new Thickness(12, 0), HorizontalAlignment = HorizontalAlignment.Left };
         var copyDiagLbl = new TextBlock
         {
-            Text = GbcaLoc.T("AboutDiagnosticsCopyBtn"),
+            Text = SnesLoc.T("AboutDiagnosticsCopyBtn"),
             FontSize = 11,
             FontWeight = FontWeight.SemiBold,
             Foreground = StormThemeBrushes.PrimaryText,
@@ -2305,7 +2617,7 @@ public class SettingsView : Grid
         copyDiagBtn.Click += async (_, _) =>
         {
             string diag = string.Join("\n",
-                $"App: STORM SNES {GbcaLoc.AppVersion}",
+                $"App: STORM SNES {SnesLoc.AppVersion}",
                 $"OS: {Environment.OSVersion}",
                 $"CPU Cores: {Environment.ProcessorCount} (64-bit: {Environment.Is64BitOperatingSystem})",
                 $"Active Backend: {SkiaLcdViewportControl.ActiveRendererInfo}",
@@ -2316,14 +2628,14 @@ public class SettingsView : Grid
             if (clip != null)
             {
                 await clip.SetTextAsync(diag);
-                StormSnesUiState.Instance.NotifyStatus(GbcaLoc.T("AboutDiagnosticsCopied"));
+                StormSnesUiState.Instance.NotifyStatus(SnesLoc.T("AboutDiagnosticsCopied"));
             }
         };
         aboutCol.Children.Add(copyDiagBtn);
         var linksWrap = new WrapPanel { Orientation = Orientation.Horizontal };
-        linksWrap.Children.Add(CreateExternalLinkBtn($"{GbcaLoc.T("PrivacyPolicyLink")} (PRIVACY_POLICY.md)", "https://github.com/ReiKatari/STORM_SNES/blob/main/PRIVACY_POLICY.md"));
-        linksWrap.Children.Add(CreateExternalLinkBtn($"{GbcaLoc.T("ThirdPartyLicensesLink")} (THIRD_PARTY_LICENSES.md)", "https://github.com/ReiKatari/STORM_SNES/blob/main/THIRD_PARTY_LICENSES.md"));
-        linksWrap.Children.Add(CreateExternalLinkBtn(GbcaLoc.T("SetGithubSourceBtn"), "https://github.com/ReiKatari/STORM_SNES"));
+        linksWrap.Children.Add(CreateExternalLinkBtn($"{SnesLoc.T("PrivacyPolicyLink")} (PRIVACY_POLICY.md)", "https://github.com/ReiKatari/STORM_SNES/blob/main/PRIVACY_POLICY.md"));
+        linksWrap.Children.Add(CreateExternalLinkBtn($"{SnesLoc.T("ThirdPartyLicensesLink")} (THIRD_PARTY_LICENSES.md)", "https://github.com/ReiKatari/STORM_SNES/blob/main/THIRD_PARTY_LICENSES.md"));
+        linksWrap.Children.Add(CreateExternalLinkBtn(SnesLoc.T("SetGithubSourceBtn"), "https://github.com/ReiKatari/STORM_SNES"));
         aboutCol.Children.Add(linksWrap);
         aboutCard.Child = aboutCol;
         p.Children.Add(aboutCard);

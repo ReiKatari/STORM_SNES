@@ -56,7 +56,7 @@ internal static class Program
     public static AppBuilder BuildAvaloniaApp()
     {
         int backendPref = 1;
-        try { backendPref = GbcaSettingsStore.Load().GraphicsBackend; } catch { }
+        try { backendPref = SnesSettingsStore.Load().GraphicsBackend; } catch { }
         Win32RenderingMode[] modes = backendPref == 0
             ? [
                 Win32RenderingMode.AngleEgl,
@@ -88,7 +88,7 @@ internal static class Program
 
     private static int RunSmokeTest()
     {
-        Console.WriteLine($"=== STORM SNES {GbcaLoc.AppVersion} SMOKE TEST ===");
+        Console.WriteLine($"=== STORM SNES {SnesLoc.AppVersion} SMOKE TEST ===");
 
         var lifetime = new ClassicDesktopStyleApplicationLifetime();
         BuildAvaloniaApp().SetupWithLifetime(lifetime);
@@ -110,7 +110,7 @@ internal static class Program
             return 2;
         }
 
-        using var emu = new GbcaEmulatorSession();
+        using var emu = new SnesEmulatorSession();
         byte[] frameBuf = [];
 
         bool snesOk = TestSyntheticRom(emu, MakeSyntheticSnesLoRom(1, "STORMSNES USA"), "smoke_snes.sfc", ref frameBuf, out int snesW, out int snesH);
@@ -123,7 +123,7 @@ internal static class Program
         string jsonReport = $$"""
         {
           "app": "STORM SNES",
-          "version": "{{GbcaLoc.AppVersion}}",
+          "version": "{{SnesLoc.AppVersion}}",
           "avaloniaInitialized": true,
           "mainWindowTitle": "{{mainWin.Title}}",
           "nativeCoreAvailable": {{coreAvail.ToString().ToLowerInvariant()}},
@@ -143,7 +143,7 @@ internal static class Program
     }
 
     private static bool TestSyntheticRom(
-        GbcaEmulatorSession emu,
+        SnesEmulatorSession emu,
         byte[] rom,
         string virtualName,
         ref byte[] frameBuf,

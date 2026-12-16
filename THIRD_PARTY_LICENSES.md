@@ -1,6 +1,6 @@
 # Third-Party Licenses & Open-Source Attributions
 
-Original wrapper and application code in this repository (version `1.0.2`) is distributed under the **Mozilla Public License Version 2.0 (MPL-2.0)** and links against open-source emulation and graphics components listed below. See [LICENSE](LICENSE) for full MPL-2.0 terms.
+Original wrapper and application code in this repository (version `1.4.3`) is distributed under the **Mozilla Public License Version 2.0 (MPL-2.0)** and links against open-source emulation, artwork, and graphics components listed below. See [LICENSE](LICENSE) for full MPL-2.0 terms.
 
 ---
 
@@ -25,7 +25,18 @@ Original wrapper and application code in this repository (version `1.0.2`) is di
 
 ---
 
-## 2. Windows Desktop Dependencies (`windows/`)
+## 2. Studio Bezel Artwork & Reference Sources
+
+| Component | License | Author / Maintainer | Upstream Repository |
+| --- | --- | --- | --- |
+| **Duimon-Mega-Bezel** (4K SNES, Super Famicom, PVM-20M4U, TM-20, CRT TV, Arcade Cabinet artwork) | **GPL-3.0** | Duimon | https://github.com/Duimon/Duimon-Mega-Bezel |
+| **HSM Mega Bezel** (Reflection Shader & Bezel Framework) | **GPL-3.0** | HyperspaceMadness | https://github.com/HyperspaceMadness/Mega_Bezel |
+| **Libretro Thumbnails** | Public Metadata / Boxart | Libretro | https://github.com/libretro-thumbnails |
+| **ares & bsnes technical documentation** | **ISC** | Near & ares contributors | https://github.com/ares-emulator/ares |
+
+---
+
+## 3. Windows Desktop Dependencies (`windows/`)
 
 | Component | Version | License | Copyright Holder | Upstream Repository |
 | --- | --- | --- | --- | --- |
@@ -35,7 +46,7 @@ Original wrapper and application code in this repository (version `1.0.2`) is di
 
 ---
 
-## 3. Android Application Dependencies (`app/build.gradle.kts` & `gradle/libs.versions.toml`)
+## 4. Android Application Dependencies (`app/build.gradle.kts` & `gradle/libs.versions.toml`)
 
 | Component | Version | License | Copyright Holder | Upstream Repository |
 | --- | --- | --- | --- | --- |
@@ -55,10 +66,3 @@ Original wrapper and application code in this repository (version `1.0.2`) is di
 | **Apache Commons Compress** | 1.27.1 | **Apache-2.0** | The Apache Software Foundation | https://github.com/apache/commons-compress |
 | **XZ for Java** | 1.11 | **0BSD (Public Domain)** | Lasse Collin | https://tukaani.org/xz/java.html |
 | **Markwon** | 4.6.2 | **Apache-2.0** | Dimitry Ivanov | https://github.com/noties/Markwon |
-
----
-
-## 4. Reference & Artwork Sources
-
-- **Libretro Thumbnails** (https://github.com/libretro-thumbnails) - Optional public box-art repository for SNES, Satellaview, and Sufami Turbo titles.
-- **ares & bsnes technical documentation** (https://github.com/ares-emulator/ares) - Dynamic Rate Control (DRC) audio synchronization and CRT gamma curve reference formulas.

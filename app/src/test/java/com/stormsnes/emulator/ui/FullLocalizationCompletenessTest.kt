@@ -9,7 +9,7 @@ import javax.xml.parsers.DocumentBuilderFactory
 
 /**
  * Enforces 100% full 11-language localization completeness across Android XML,
- * Android Kotlin sources, Windows GbcaLoc.cs, Windows C# UI/Core, and Windows Installer.
+ * Android Kotlin sources, Windows SnesLoc.cs, Windows C# UI/Core, and Windows Installer.
  */
 class FullLocalizationCompletenessTest {
 
@@ -156,7 +156,7 @@ class FullLocalizationCompletenessTest {
         assertTrue("Unexpected hardcoded Cyrillic literals in Android UI/services: $offenders", offenders.isEmpty())
 
         val winAllowedFiles = setOf(
-            "GbcaLoc.cs",
+            "SnesLoc.cs",
             "AuroraLocalizationService.cs",
             "SgwCatalogService.cs",
             "BentoWorkspaceView.cs",
@@ -186,12 +186,12 @@ class FullLocalizationCompletenessTest {
     }
 
     @Test
-    fun windowsGbcaLocHas11LanguagesWithFullParityAndNoMissingReferences() {
+    fun windowsSnesLocHas11LanguagesWithFullParityAndNoMissingReferences() {
         val root = resolveRepoRoot()
-        val locFile = File(root, "windows/src/StormSnes.Core/Localization/GbcaLoc.cs")
+        val locFile = File(root, "windows/src/StormSnes.Core/Localization/SnesLoc.cs")
         val locTxt = locFile.readText(Charsets.UTF_8)
         forbiddenDashes.forEach { ch ->
-            assertFalse("Forbidden dash in GbcaLoc.cs", locTxt.contains(ch))
+            assertFalse("Forbidden dash in SnesLoc.cs", locTxt.contains(ch))
         }
 
         val langStart = Regex("^\\s*\\[\"([a-z]{2})\"\\]\\s*=\\s*new")
@@ -216,8 +216,8 @@ class FullLocalizationCompletenessTest {
                 if (me != null) {
                     val k = me.groupValues[1]
                     val v = me.groupValues[2]
-                    assertFalse("Duplicate key '$k' in GbcaLoc[$curLang]", blocks[curLang]!!.containsKey(k))
-                    assertTrue("Empty value for '$k' in GbcaLoc[$curLang]", v.isNotBlank())
+                    assertFalse("Duplicate key '$k' in SnesLoc[$curLang]", blocks[curLang]!!.containsKey(k))
+                    assertTrue("Empty value for '$k' in SnesLoc[$curLang]", v.isNotBlank())
                     blocks[curLang]!![k] = v
                 }
             }
@@ -227,17 +227,17 @@ class FullLocalizationCompletenessTest {
         val enKeys = blocks["en"]!!.keys
         assertTrue("Expected >= 600 Windows localization keys", enKeys.size >= 600)
         blocks.forEach { (lang, dict) ->
-            assertEquals("Key parity mismatch in GbcaLoc[$lang]", enKeys, dict.keys)
+            assertEquals("Key parity mismatch in SnesLoc[$lang]", enKeys, dict.keys)
         }
 
-        val usedRegex = Regex("""GbcaLoc\.(?:T|Get|Format)\(\s*"([A-Za-z0-9_]+)"""")
+        val usedRegex = Regex("""SnesLoc\.(?:T|Get|Format)\(\s*"([A-Za-z0-9_]+)"""")
         val missingRefs = mutableListOf<String>()
         File(root, "windows/src").walkTopDown()
             .filter {
                 it.isFile && it.extension == "cs" &&
                     !it.invariantSeparatorsPath.contains("/bin/") &&
                     !it.invariantSeparatorsPath.contains("/obj/") &&
-                    it.name != "GbcaLoc.cs"
+                    it.name != "SnesLoc.cs"
             }
             .forEach { file ->
                 usedRegex.findAll(file.readText(Charsets.UTF_8)).forEach { m ->
@@ -247,7 +247,7 @@ class FullLocalizationCompletenessTest {
                     }
                 }
             }
-        assertTrue("Missing GbcaLoc keys referenced in C#: $missingRefs", missingRefs.isEmpty())
+        assertTrue("Missing SnesLoc keys referenced in C#: $missingRefs", missingRefs.isEmpty())
     }
 
     @Test

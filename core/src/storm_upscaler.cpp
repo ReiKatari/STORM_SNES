@@ -169,8 +169,8 @@ void upscale_nearest(const uint32_t* src, int sw, int sh, int scale, uint32_t* d
     }
 }
 
-void upscale_epx_scale(const uint32_t* src, int sw, int sh, int scale, uint32_t* dst) {
-    const int dw = sw * scale;
+void upscale_epx_scale(const uint32_t* src, int sw, int sh, int scale, uint32_t* dst, int dst_stride_px) {
+    const int dw = (dst_stride_px > 0) ? dst_stride_px : (sw * scale);
     for (int y = 0; y < sh; ++y) {
         for (int x = 0; x < sw; ++x) {
             const uint32_t E = sample_clamped(src, sw, sh, x, y);
@@ -191,25 +191,47 @@ void upscale_epx_scale(const uint32_t* src, int sw, int sh, int scale, uint32_t*
                 dst[(y * 2 + 0) * dw + (x * 2 + 1)] = tr;
                 dst[(y * 2 + 1) * dw + (x * 2 + 0)] = bl;
                 dst[(y * 2 + 1) * dw + (x * 2 + 1)] = br;
+            } else if (scale == 3) {
+                // Full Scale3x bevel interpolation without corner-only dots (SNES-024)
+                const uint32_t A = sample_clamped(src, sw, sh, x - 1, y - 1);
+                const uint32_t C = sample_clamped(src, sw, sh, x + 1, y - 1);
+                const uint32_t G = sample_clamped(src, sw, sh, x - 1, y + 1);
+                const uint32_t I = sample_clamped(src, sw, sh, x + 1, y + 1);
+                const uint32_t e0 = tl;
+                const uint32_t e2 = tr;
+                const uint32_t e6 = bl;
+                const uint32_t e8 = br;
+                const uint32_t e1 = (bh_diff && df_diff && ((similar(D, B, 28) && !similar(E, C, 28)) || (similar(B, F, 28) && !similar(E, A, 28)))) ? B : E;
+                const uint32_t e3 = (bh_diff && df_diff && ((similar(D, B, 28) && !similar(E, G, 28)) || (similar(D, H, 28) && !similar(E, A, 28)))) ? D : E;
+                const uint32_t e5 = (bh_diff && df_diff && ((similar(B, F, 28) && !similar(E, I, 28)) || (similar(H, F, 28) && !similar(E, C, 28)))) ? F : E;
+                const uint32_t e7 = (bh_diff && df_diff && ((similar(D, H, 28) && !similar(E, I, 28)) || (similar(H, F, 28) && !similar(E, G, 28)))) ? H : E;
+                uint32_t* r0 = dst + (y * 3 + 0) * dw + x * 3;
+                uint32_t* r1 = dst + (y * 3 + 1) * dw + x * 3;
+                uint32_t* r2 = dst + (y * 3 + 2) * dw + x * 3;
+                r0[0] = e0; r0[1] = e1; r0[2] = e2;
+                r1[0] = e3; r1[1] = E;  r1[2] = e5;
+                r2[0] = e6; r2[1] = e7; r2[2] = e8;
             } else {
-                for (int sy = 0; sy < scale; ++sy) {
-                    uint32_t* drow = dst + (y * scale + sy) * dw + x * scale;
-                    for (int sx = 0; sx < scale; ++sx) {
-                        uint32_t outc = E;
-                        if (sy == 0 && sx == 0) outc = tl;
-                        else if (sy == 0 && sx == scale - 1) outc = tr;
-                        else if (sy == scale - 1 && sx == 0) outc = bl;
-                        else if (sy == scale - 1 && sx == scale - 1) outc = br;
-                        drow[sx] = outc;
-                    }
-                }
+                // Smooth 4x EPX diagonal corner fill (eliminates staircase gaps at 4x)
+                const uint32_t tl_s = blend_rgba(E, tl, 176);
+                const uint32_t tr_s = blend_rgba(E, tr, 176);
+                const uint32_t bl_s = blend_rgba(E, bl, 176);
+                const uint32_t br_s = blend_rgba(E, br, 176);
+                uint32_t* r0 = dst + (y * 4 + 0) * dw + x * 4;
+                uint32_t* r1 = dst + (y * 4 + 1) * dw + x * 4;
+                uint32_t* r2 = dst + (y * 4 + 2) * dw + x * 4;
+                uint32_t* r3 = dst + (y * 4 + 3) * dw + x * 4;
+                r0[0] = tl;   r0[1] = tl_s; r0[2] = tr_s; r0[3] = tr;
+                r1[0] = tl_s; r1[1] = E;    r1[2] = E;    r1[3] = tr_s;
+                r2[0] = bl_s; r2[1] = E;    r2[2] = E;    r2[3] = br_s;
+                r3[0] = bl;   r3[1] = bl_s; r3[2] = br_s; r3[3] = br;
             }
         }
     }
 }
 
-void upscale_xbrz_edge(const uint32_t* src, int sw, int sh, int scale, uint32_t* dst, bool mmpx_sharp) {
-    const int dw = sw * scale;
+void upscale_xbrz_edge(const uint32_t* src, int sw, int sh, int scale, uint32_t* dst, int dst_stride_px, bool mmpx_sharp) {
+    const int dw = (dst_stride_px > 0) ? dst_stride_px : (sw * scale);
     const int thresh = mmpx_sharp ? 44 : 84;
 
     // Precompute integer corner blend weights (0..256) outside the pixel loop
@@ -366,13 +388,13 @@ void upscale_rgba_frame(const uint32_t* src, int sw, int sh,
     }
     switch (mode) {
         case STORM_UPSCALE_XBRZ:
-            upscale_xbrz_edge(src, sw, sh, scale, out.data(), false);
+            upscale_xbrz_edge(src, sw, sh, scale, out.data(), out_w, false);
             break;
         case STORM_UPSCALE_SCALE_EPX:
-            upscale_epx_scale(src, sw, sh, scale, out.data());
+            upscale_epx_scale(src, sw, sh, scale, out.data(), out_w);
             break;
         case STORM_UPSCALE_MMPX:
-            upscale_xbrz_edge(src, sw, sh, scale, out.data(), true);
+            upscale_xbrz_edge(src, sw, sh, scale, out.data(), out_w, true);
             break;
         case STORM_UPSCALE_LCD_HD:
             upscale_lcd_hd(src, sw, sh, scale, out.data(), out_w);
@@ -419,11 +441,9 @@ void upscale_rgba_frame_to(const uint32_t* src, int sw, int sh,
             upscale_crt_hd(src, sw, sh, scale, dst, dst_stride_px);
             return;
         }
-        if (dst_stride_px == dw) {
-            if (mode == STORM_UPSCALE_XBRZ) { upscale_xbrz_edge(src, sw, sh, scale, dst, false); return; }
-            if (mode == STORM_UPSCALE_SCALE_EPX) { upscale_epx_scale(src, sw, sh, scale, dst); return; }
-            if (mode == STORM_UPSCALE_MMPX) { upscale_xbrz_edge(src, sw, sh, scale, dst, true); return; }
-        }
+        if (mode == STORM_UPSCALE_XBRZ) { upscale_xbrz_edge(src, sw, sh, scale, dst, dst_stride_px, false); return; }
+        if (mode == STORM_UPSCALE_SCALE_EPX) { upscale_epx_scale(src, sw, sh, scale, dst, dst_stride_px); return; }
+        if (mode == STORM_UPSCALE_MMPX) { upscale_xbrz_edge(src, sw, sh, scale, dst, dst_stride_px, true); return; }
     }
 
     int uw = 0, uh = 0;

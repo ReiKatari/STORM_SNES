@@ -3,6 +3,7 @@ package com.stormsnes.emulator.data
 import android.content.Context
 import android.net.Uri
 import android.util.Log
+import com.stormsnes.emulator.BuildConfig
 import com.stormsnes.emulator.model.ConsoleSystem
 import com.stormsnes.emulator.model.RomEntry
 import com.stormsnes.emulator.sgw.SgwApiClient
@@ -12,6 +13,7 @@ import com.stormsnes.emulator.sgw.SgwPlatform
 import com.stormsnes.emulator.sgw.SgwSmartDns
 import com.stormsnes.emulator.sgw.SgwVersionMatcher
 import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.sync.Mutex
@@ -19,6 +21,8 @@ import kotlinx.coroutines.sync.Semaphore
 import kotlinx.coroutines.sync.withLock
 import kotlinx.coroutines.sync.withPermit
 import kotlinx.coroutines.withContext
+import android.graphics.Bitmap
+import android.graphics.BitmapFactory
 import okhttp3.OkHttpClient
 import okhttp3.Protocol
 import okhttp3.Request
@@ -40,12 +44,14 @@ import java.util.concurrent.TimeUnit
  * 2. RetroAchievements official boxart / title art via independent toggle.
  * 3. Custom user-selected cover image.
  *
- * All automatic cover sources default to OFF in GbcaCoreConfig (matching STORM DS).
+ * All automatic cover sources default to OFF in SnesCoreConfig (matching STORM DS).
  */
 object BoxArtRepository {
     private const val TAG = "BoxArtRepository"
-    private const val USER_AGENT = "STORM-SNES/1.1.1 (Android)"
+    private val USER_AGENT: String
+        get() = "STORM-SNES/${BuildConfig.VERSION_NAME.trim()} (Android)"
     private const val FUZZY_MATCH_THRESHOLD = 0.58
+    private const val NEGATIVE_404_TTL_MS = 10L * 60L * 1000L
 
     private const val REPO_SNES = "Nintendo_-_Super_Nintendo_Entertainment_System"
     private const val REPO_SATELLAVIEW = "Nintendo_-_Satellaview"
@@ -83,6 +89,9 @@ object BoxArtRepository {
     )
     private val indexCache = ConcurrentHashMap<ConsoleSystem, List<IndexEntry>>()
     private val exactIndexMultiMap = ConcurrentHashMap<ConsoleSystem, Map<String, MutableList<IndexEntry>>>()
+    private val tokenInvertedIndex = ConcurrentHashMap<ConsoleSystem, Map<String, List<IndexEntry>>>()
+    private val inFlightFetches = ConcurrentHashMap<String, CompletableDeferred<String?>>()
+    private val failedUrl404 = ConcurrentHashMap<String, Long>()
     private val failedLibretro = ConcurrentHashMap<String, Long>()
     private val failedRa = ConcurrentHashMap<String, Long>()
     private val onlineIndexRefreshedAt = ConcurrentHashMap<ConsoleSystem, Long>()
@@ -302,8 +311,6 @@ object BoxArtRepository {
         if (allowRa) {
             val raCached = File(raCacheDir(context), "$key.png")
             if (raCached.isFile && raCached.length() > 128L) return raCached.absolutePath
-            val fallbackCached = File(libretroCacheDir(context), "$key.png")
-            if (fallbackCached.isFile && fallbackCached.length() > 128L) return fallbackCached.absolutePath
         }
         return null
     }
@@ -328,16 +335,65 @@ object BoxArtRepository {
 
     suspend fun saveCustomCover(context: Context, rom: RomEntry, uri: Uri): String? = withContext(Dispatchers.IO) {
         val key = coverKey(rom)
-        val outFile = File(customDir(context), "$key.png")
+        val dir = customDir(context)
+        val outFile = File(dir, "$key.png")
+        val tmpFile = File(dir, "$key.tmp_${System.nanoTime()}")
         runCatching {
+            val bounds = BitmapFactory.Options().apply { inJustDecodeBounds = true }
             context.contentResolver.openInputStream(uri)?.use { input ->
-                FileOutputStream(outFile).use { output -> input.copyTo(output) }
+                BitmapFactory.decodeStream(input, null, bounds)
             }
-            if (outFile.length() > 128L) outFile.absolutePath else null
+            val srcW = bounds.outWidth
+            val srcH = bounds.outHeight
+            if (srcW <= 0 || srcH <= 0) {
+                context.contentResolver.openInputStream(uri)?.use { input ->
+                    FileOutputStream(tmpFile).use { output -> input.copyTo(output) }
+                }
+            } else {
+                var sample = 1
+                val maxDim = maxOf(srcW, srcH)
+                while (maxDim / sample > 1024) {
+                    sample *= 2
+                }
+                val decodeOpts = BitmapFactory.Options().apply { inSampleSize = sample }
+                val decoded = context.contentResolver.openInputStream(uri)?.use { input ->
+                    BitmapFactory.decodeStream(input, null, decodeOpts)
+                } ?: return@runCatching null
+                val scaled = if (maxOf(decoded.width, decoded.height) > 1024) {
+                    val ratio = 1024f / maxOf(decoded.width, decoded.height).toFloat()
+                    val tw = (decoded.width * ratio).toInt().coerceAtLeast(1)
+                    val th = (decoded.height * ratio).toInt().coerceAtLeast(1)
+                    Bitmap.createScaledBitmap(decoded, tw, th, true).also {
+                        if (it !== decoded) decoded.recycle()
+                    }
+                } else {
+                    decoded
+                }
+                try {
+                    FileOutputStream(tmpFile).use { output ->
+                        scaled.compress(Bitmap.CompressFormat.PNG, 95, output)
+                    }
+                } finally {
+                    if (!scaled.isRecycled) scaled.recycle()
+                }
+            }
+            if (tmpFile.isFile && tmpFile.length() > 128L) {
+                if (outFile.exists()) outFile.delete()
+                if (!tmpFile.renameTo(outFile)) {
+                    tmpFile.copyTo(outFile, overwrite = true)
+                    tmpFile.delete()
+                }
+                outFile.absolutePath
+            } else {
+                null
+            }
+        }.also {
+            if (tmpFile.exists()) runCatching { tmpFile.delete() }
         }.getOrNull()
     }
 
     fun clearAllCachedCovers(context: Context): Int {
+        failedUrl404.clear()
         failedLibretro.clear()
         failedRa.clear()
         failedSgwFallback.clear()
@@ -365,28 +421,59 @@ object BoxArtRepository {
         forceRefresh: Boolean = false,
     ): String? = withContext(Dispatchers.IO) {
         val key = coverKey(rom)
+        if (rom.isCloudSgw) {
+            if (!useLibretro && !useRa) return@withContext null
+            return@withContext resolveCoverFileForSgw(
+                context = context,
+                title = rom.internalTitle.ifBlank { rom.displayTitle },
+                platform = rom.consoleSystem,
+                regions = listOf(rom.region),
+                explicitCoverUrl = rom.sgwCoverUrl,
+            )?.absolutePath
+        }
         getCustomCoverPath(context, rom)?.let { return@withContext it }
 
         if (!useLibretro && !useRa) return@withContext null
 
-        if (!forceRefresh) {
+        val fetchKey = "${key}_${if (useLibretro) 1 else 0}_${if (useRa) 1 else 0}"
+        if (forceRefresh) {
+            failedLibretro.remove(key)
+            failedRa.remove(key)
+            failedSgwFallback.remove(key)
+        } else {
             getCachedBoxArtPath(context, rom, allowLibretro = useLibretro, allowRa = useRa)?.let {
                 return@withContext it
             }
-        } else {
-            failedLibretro.remove(key)
-            failedRa.remove(key)
         }
 
-        if (useLibretro) {
-            fetchLibretroBoxArt(context, rom, key, forceRefresh)?.let { return@withContext it }
+        val mine = CompletableDeferred<String?>()
+        val existing = inFlightFetches.putIfAbsent(fetchKey, mine)
+        if (existing != null) {
+            return@withContext existing.await()
         }
-        if (useRa) {
-            fetchRaBoxArt(context, rom, key, forceRefresh)?.let { return@withContext it }
-            fetchLibretroBoxArt(context, rom, key, forceRefresh)?.let { return@withContext it }
+
+        try {
+            val resolved: String? = when {
+                useLibretro -> {
+                    fetchLibretroBoxArt(context, rom, key, forceRefresh)
+                        ?: (if (useRa) fetchRaBoxArt(context, rom, key, forceRefresh) else null)
+                        ?: fetchSgwCoverFallback(context, rom, key, forceRefresh)
+                }
+                useRa -> {
+                    fetchRaBoxArt(context, rom, key, forceRefresh)
+                        ?: fetchSgwCoverFallback(context, rom, key, forceRefresh)
+                }
+                else -> null
+            }
+            mine.complete(resolved)
+            resolved
+        } catch (t: Throwable) {
+            mine.complete(null)
+            if (t is CancellationException) throw t
+            null
+        } finally {
+            inFlightFetches.remove(fetchKey, mine)
         }
-        fetchSgwCoverFallback(context, rom, key, forceRefresh)?.let { return@withContext it }
-        null
     }
 
     private fun extractPreferredRegionsForRom(rom: RomEntry): List<String> {
@@ -456,14 +543,11 @@ object BoxArtRepository {
         }
 
         for (sys in systemsToTry) {
-            for (folder in folders) {
-                for (name in directProbeNames(rom, preferredRegions)) {
-                    val sanitized = sanitizeLibretroFileName(name)
-                    for (url in buildImageUrls(sys, "$sanitized.png", folder)) {
-                        val saved = downloadImageToFile(url, outFile)
-                        if (saved != null) return saved
-                    }
-                }
+            for (name in directProbeNames(rom, preferredRegions).take(4)) {
+                val sanitized = sanitizeLibretroFileName(name)
+                val primaryUrl = buildImageUrls(sys, "$sanitized.png", "Named_Boxarts").first()
+                val saved = downloadImageToFile(primaryUrl, outFile)
+                if (saved != null) return saved
             }
         }
 
@@ -488,7 +572,7 @@ object BoxArtRepository {
             .filter { !it.coverUrl.isNullOrBlank() }
         if (allEntries.isEmpty()) return null
 
-        val meta = GbcaPrefs.getSgwInstalledMeta()[rom.uriString]
+        val meta = SnesPrefs.getSgwInstalledMeta()[rom.uriString]
         val romPlatform = SgwPlatform.fromNativePlatform(rom.platform)
         val compatible = allEntries.filter { it.platform == romPlatform || it.platform.matchesPlatform(romPlatform) }
         val pool = if (compatible.isNotEmpty()) compatible else allEntries
@@ -605,11 +689,11 @@ object BoxArtRepository {
                 runCatching { liveFile.readText() }.getOrNull()?.takeIf { it.isNotBlank() }
             } else null
 
-            if (!assetText.isNullOrBlank() && (liveText == null || assetText.length >= liveText.length)) {
-                return@withLock parseIndex(system, assetText)
-            }
             if (!liveText.isNullOrBlank()) {
                 return@withLock parseIndex(system, liveText)
+            }
+            if (!assetText.isNullOrBlank()) {
+                return@withLock parseIndex(system, assetText)
             }
 
             fetchGithubTreeIndex(system)?.let { txt ->
@@ -650,6 +734,7 @@ object BoxArtRepository {
 
     private fun parseIndex(system: ConsoleSystem, raw: String): List<IndexEntry> {
         val exactMulti = HashMap<String, MutableList<IndexEntry>>(4096)
+        val inverted = HashMap<String, MutableList<IndexEntry>>(8192)
         val entries = ArrayList<IndexEntry>(4096)
         val parenGroupRegex = Regex("""\(([^)]+)\)""")
 
@@ -700,10 +785,16 @@ object BoxArtRepository {
                 )
                 entries.add(entry)
                 exactMulti.getOrPut(norm) { ArrayList(2) }.add(entry)
+                for (tok in toks) {
+                    if (tok.length >= 2) {
+                        inverted.getOrPut(tok) { ArrayList(4) }.add(entry)
+                    }
+                }
             }
         }
 
         exactIndexMultiMap[system] = exactMulti
+        tokenInvertedIndex[system] = inverted
         indexCache[system] = entries
         return entries
     }
@@ -757,22 +848,41 @@ object BoxArtRepository {
             }
         }
 
-        // Pass 2: Token Jaccard + containment fuzzy scoring (threshold >= 0.58)
+        // Pass 2: Inverted-token lookup + zero-Set-allocation Jaccard + containment scoring (threshold >= 0.58)
+        val inverted = tokenInvertedIndex[system]
         var best: IndexEntry? = null
         var bestComposite = 0.0
         var bestTitleScore = 0.0
         for (c in candidates) {
             val norm = normalize(c)
             if (norm.length < 2) continue
-            val tokens = norm.split(' ').filter { it.isNotEmpty() }.toSet()
+            val tokens = norm.split(' ').filter { it.isNotEmpty() }
             if (tokens.isEmpty()) continue
-            for (e in entries) {
-                if (e.tokens.isEmpty()) continue
-                val inter = tokens.intersect(e.tokens).size.toDouble()
-                if (inter == 0.0) continue
-                val union = tokens.union(e.tokens).size.toDouble()
+            val tokenSet = tokens.toSet()
+
+            val hitCounts = HashMap<IndexEntry, Int>(64)
+            if (inverted != null) {
+                for (tok in tokenSet) {
+                    val bucket = inverted[tok] ?: continue
+                    for (e in bucket) {
+                        hitCounts[e] = (hitCounts[e] ?: 0) + 1
+                    }
+                }
+            } else {
+                for (e in entries) {
+                    var count = 0
+                    for (tok in tokenSet) {
+                        if (tok in e.tokens) count++
+                    }
+                    if (count > 0) hitCounts[e] = count
+                }
+            }
+
+            for ((e, interCount) in hitCounts) {
+                val inter = interCount.toDouble()
+                val union = (tokenSet.size + e.tokens.size - interCount).toDouble().coerceAtLeast(1.0)
                 val jaccard = inter / union
-                val contain = inter / minOf(tokens.size, e.tokens.size).toDouble()
+                val contain = inter / minOf(tokenSet.size, e.tokens.size).toDouble()
                 var titleScore = jaccard * 0.72 + contain * 0.28
                 if (e.normalized.startsWith(norm) || norm.startsWith(e.normalized)) {
                     titleScore += 0.08
@@ -798,6 +908,10 @@ object BoxArtRepository {
         outFile: File,
         httpClientOverride: OkHttpClient? = null,
     ): String? {
+        val last404 = failedUrl404[url]
+        if (last404 != null && (System.currentTimeMillis() - last404) < NEGATIVE_404_TTL_MS) {
+            return null
+        }
         val parent = outFile.parentFile ?: return null
         parent.mkdirs()
         val host = runCatching { URI(url).host.orEmpty().lowercase(Locale.ROOT) }.getOrDefault("")
@@ -828,7 +942,14 @@ object BoxArtRepository {
                 activeClient.newCall(req).execute().use { resp ->
                     val code = resp.code
                     if (!resp.isSuccessful) {
+                        if (code == 404 || code == 410) {
+                            failedUrl404[url] = System.currentTimeMillis()
+                        }
                         shouldRetry = code == 408 || code == 429 || code in 500..599
+                        if (code == 429) {
+                            val retryAfterSec = resp.header("Retry-After")?.toLongOrNull()?.coerceIn(1L, 10L)
+                            if (retryAfterSec != null) delay(retryAfterSec * 1000L)
+                        }
                         return@use
                     }
                     val bytes = resp.body?.bytes() ?: return@use
@@ -874,39 +995,79 @@ object BoxArtRepository {
     }
 
     private val japanRomajiAliases: Map<String, List<String>> = mapOf(
-        "golden sun" to listOf("ougon no taiyou hirakareshi fuuin"),
-        "golden sun the lost age" to listOf("ougon no taiyou ushinawareshi toki"),
-        "final fantasy tactics advance" to listOf("final fantasy tactics advance"),
-        "fire emblem" to listOf("fire emblem rekka no ken"),
-        "fire emblem the blazing blade" to listOf("fire emblem rekka no ken"),
-        "fire emblem the binding blade" to listOf("fire emblem fuuin no tsurugi"),
-        "fire emblem the sacred stones" to listOf("fire emblem seima no kouseki"),
-        "the legend of zelda the minish cap" to listOf("zelda no densetsu fushigi no boushi"),
-        "legend of zelda the the minish cap" to listOf("zelda no densetsu fushigi no boushi"),
-        "the legend of zelda links awakening dx" to listOf("zelda no densetsu yume o miru shima dx"),
-        "legend of zelda the links awakening dx" to listOf("zelda no densetsu yume o miru shima dx"),
-        "the legend of zelda oracle of seasons" to listOf("zelda no densetsu fushigi no ki no mi daichi no shou"),
-        "the legend of zelda oracle of ages" to listOf("zelda no densetsu fushigi no ki no mi jikuu no shou"),
-        "castlevania aria of sorrow" to listOf("castlevania akatsuki no minuet"),
-        "castlevania harmony of dissonance" to listOf("castlevania byakuya no concerto"),
-        "castlevania circle of the moon" to listOf("akumajou dracula circle of the moon"),
-        "advance wars" to listOf("game boy wars advance 1 2"),
-        "advance wars 2 black hole rising" to listOf("game boy wars advance 1 2"),
-        "mario and luigi superstar saga" to listOf("mario and luigi rpg"),
-        "mario kart super circuit" to listOf("mario kart advance"),
-        "kirby nightmare in dream land" to listOf("hoshi no kirby yume no izumi deluxe"),
-        "kirby and the amazing mirror" to listOf("hoshi no kirby kagami no daimeikyuu"),
-        "tactics ogre the knight of lodis" to listOf("tactics ogre gaiden the knight of lodis"),
-        "mega man battle network" to listOf("battle network rockman exe"),
-        "mega man zero" to listOf("rockman zero"),
-        "mega man zero 2" to listOf("rockman zero 2"),
-        "mega man zero 3" to listOf("rockman zero 3"),
-        "mega man zero 4" to listOf("rockman zero 4"),
-        "pokemon red" to listOf("pocket monsters aka"),
-        "pokemon blue" to listOf("pocket monsters ao"),
-        "pokemon yellow" to listOf("pocket monsters pikachu"),
-        "pokemon gold" to listOf("pocket monsters kin"),
-        "pokemon silver" to listOf("pocket monsters gin"),
+        "chrono trigger" to listOf("chrono trigger"),
+        "final fantasy ii" to listOf("final fantasy iv"),
+        "final fantasy 2" to listOf("final fantasy iv"),
+        "final fantasy iii" to listOf("final fantasy vi"),
+        "final fantasy 3" to listOf("final fantasy vi"),
+        "final fantasy mystic quest" to listOf("mystic quest legend", "final fantasy usa mystic quest"),
+        "earthbound" to listOf("mother 2 gyiyg no gyakushuu"),
+        "secret of mana" to listOf("seiken densetsu 2"),
+        "trials of mana" to listOf("seiken densetsu 3"),
+        "secret of evermore" to listOf("secret of evermore"),
+        "the legend of zelda a link to the past" to listOf("zelda no densetsu kamigami no triforce"),
+        "legend of zelda a link to the past" to listOf("zelda no densetsu kamigami no triforce"),
+        "super mario world" to listOf("super mario world super mario bros 4"),
+        "super mario world 2 yoshis island" to listOf("super mario yoshis island"),
+        "yoshis island" to listOf("super mario yoshis island"),
+        "super mario rpg legend of the seven stars" to listOf("super mario rpg"),
+        "super mario kart" to listOf("super mario kart"),
+        "super metroid" to listOf("super metroid"),
+        "star fox" to listOf("star fox", "star wing"),
+        "mega man x" to listOf("rockman x"),
+        "mega man x2" to listOf("rockman x2"),
+        "mega man x3" to listOf("rockman x3"),
+        "mega man 7" to listOf("rockman 7 shukumei no taiketsu"),
+        "mega man and bass" to listOf("rockman and forte"),
+        "super castlevania iv" to listOf("akumajou dracula"),
+        "super castlevania 4" to listOf("akumajou dracula"),
+        "castlevania dracula x" to listOf("akumajou dracula xx"),
+        "contra iii the alien wars" to listOf("contra spirits"),
+        "contra 3 the alien wars" to listOf("contra spirits"),
+        "super ghouls n ghosts" to listOf("chou makaimura"),
+        "demon s crest" to listOf("demons blazon makaimura monshou hen"),
+        "demons crest" to listOf("demons blazon makaimura monshou hen"),
+        "actraiser" to listOf("actraiser"),
+        "illusion of gaia" to listOf("gaia gensouki"),
+        "terranigma" to listOf("tenchi souzou"),
+        "soul blazer" to listOf("soul blader"),
+        "breath of fire" to listOf("breath of fire ryuu no senshi"),
+        "breath of fire ii" to listOf("breath of fire ii shimei no ko"),
+        "breath of fire 2" to listOf("breath of fire ii shimei no ko"),
+        "lufia and the fortress of doom" to listOf("estpolis denki"),
+        "lufia ii rise of the sinistrals" to listOf("estpolis denki ii"),
+        "dragon quest iii" to listOf("dragon quest iii soshite densetsu e"),
+        "dragon quest v" to listOf("dragon quest v tenkuu no hanayome"),
+        "dragon quest vi" to listOf("dragon quest vi maboroshi no daichi"),
+        "tales of phantasia" to listOf("tales of phantasia"),
+        "star ocean" to listOf("star ocean"),
+        "live a live" to listOf("live a live"),
+        "bahamut lagoon" to listOf("bahamut lagoon"),
+        "front mission" to listOf("front mission"),
+        "front mission gun hazard" to listOf("front mission series gun hazard"),
+        "tactics ogre let us cling together" to listOf("tactics ogre"),
+        "ogre battle the march of the black queen" to listOf("densetsu no ogre battle"),
+        "fire emblem genealogy of the holy war" to listOf("fire emblem seisen no keifu"),
+        "fire emblem thracia 776" to listOf("fire emblem thracia 776"),
+        "fire emblem mystery of the emblem" to listOf("fire emblem monshou no nazo"),
+        "der langrisser" to listOf("der langrisser"),
+        "shin megami tensei" to listOf("shin megami tensei"),
+        "shin megami tensei ii" to listOf("shin megami tensei ii"),
+        "pocky and rocky" to listOf("kiki kaikai nazo no kuro manteau"),
+        "pocky and rocky 2" to listOf("kiki kaikai tsukiyo soushi"),
+        "kirby super star" to listOf("hoshi no kirby super deluxe"),
+        "kirbys dream land 3" to listOf("hoshi no kirby 3"),
+        "donkey kong country" to listOf("super donkey kong"),
+        "donkey kong country 2 diddys kong quest" to listOf("super donkey kong 2 dixie and diddy"),
+        "donkey kong country 3 dixie kongs double trouble" to listOf("super donkey kong 3 nazo no kremis shima"),
+        "clock tower" to listOf("clock tower"),
+        "radikal biker" to listOf("radikal bikers"),
+        "radical dreamers" to listOf("bs radical dreamers nusumenai houseki"),
+        "f zero" to listOf("f zero"),
+        "bs f zero grand prix 2" to listOf("bs f zero grand prix 2"),
+        "satellaview" to listOf("bs x sore wa namae o nusumareta machi no monogatari"),
+        "harvest moon" to listOf("bokujou monogatari"),
+        "shadowrun" to listOf("shadowrun"),
     )
 
     private fun buildSgwTitleVariants(
@@ -947,7 +1108,7 @@ object BoxArtRepository {
                 res.add(stripped.substringBefore(" - ").trim())
             }
             val noVer = stripped.replace(
-                Regex("""\b(v\d[\d.]*|rev\s*\d+|rus|eng|mod|m\.\s*rus|hack|patched|gb|gbc|gba|msu-?1|nss|bs-?x|sufami)\b""", RegexOption.IGNORE_CASE),
+                Regex("""\b(v\d[\d.]*|rev\s*\d+|rus|eng|mod|m\.\s*rus|hack|patched|snes|sfc|shvc|msu-?1|nss|bs-?x|sufami)\b""", RegexOption.IGNORE_CASE),
                 " ",
             ).replace(Regex("""\s+"""), " ").trim()
             if (noVer.isNotBlank()) res.add(noVer)

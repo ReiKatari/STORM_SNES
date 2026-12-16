@@ -121,6 +121,7 @@ public:
 
     bool send_packet(const StormMpPacket& pkt);
     bool poll_packet(StormMpPacket& out_pkt);
+    bool poll_packet_channel(uint16_t channel, StormMpPacket& out_pkt);
 
     // Convenience helper for deterministic 32-bit pad exchange per frame
     bool send_input_state(uint32_t frame, uint8_t player_slot, uint32_t pad_mask);
@@ -143,7 +144,7 @@ private:
 
     static std::vector<uint8_t> serialize_wire(const StormMpPacket& pkt);
     static bool send_all_bytes(int64_t sock, const uint8_t* data, size_t len);
-    static bool recv_wire_packet(int64_t sock, StormMpPacket& out_pkt);
+    static bool recv_wire_packet(int64_t sock, StormMpPacket& out_pkt, bool* out_closed = nullptr);
 
     mutable std::mutex mu_;
     std::atomic<int> mode_{STORM_MP_NONE};

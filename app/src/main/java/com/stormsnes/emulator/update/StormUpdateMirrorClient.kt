@@ -17,11 +17,13 @@ import kotlinx.coroutines.Job
 import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.async
 import kotlinx.coroutines.coroutineScope
+import kotlinx.coroutines.ensureActive
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
+import kotlin.coroutines.coroutineContext
 import okhttp3.Call
 import okhttp3.Request
 import org.json.JSONArray
@@ -109,9 +111,9 @@ object StormUpdateMirrorClient {
 
     suspend fun checkLatestUpdateDetailed(
         preferredSource: String = "auto",
-        updateChannel: String = "stable",
+        @Suppress("UNUSED_PARAMETER") updateChannel: String = "stable",
     ): UpdateCheckResult = withContext(Dispatchers.IO) {
-        val includePrerelease = updateChannel.equals("beta", ignoreCase = true)
+        val includePrerelease = false
         coroutineScope {
             val ghTask = async { fetchGitHubReleasesOutcome(includePrerelease) }
             val sgwTask = async { fetchSgwReleasesOutcome(includePrerelease) }
@@ -140,12 +142,10 @@ object StormUpdateMirrorClient {
                 return@coroutineScope UpdateCheckResult.UpToDate(cleanCur)
             }
 
-            val highestVer = when {
-                bestGh != null && bestSgw != null ->
-                    if (compareVersions(bestSgw.version, bestGh.version) >= 0) bestSgw.version else bestGh.version
-                bestSgw != null -> bestSgw.version
-                else -> bestGh!!.version
-            }
+            val highestVer = listOfNotNull(bestSgw, bestGh)
+                .maxWithOrNull { a, b -> compareVersions(a.version, b.version) }
+                ?.version
+                ?: return@coroutineScope UpdateCheckResult.UpToDate(cleanCur)
 
             val sgwForHighest = bestSgw?.takeIf { compareVersions(it.version, highestVer) == 0 }
             val ghForHighest = bestGh?.takeIf { compareVersions(it.version, highestVer) == 0 }
@@ -360,6 +360,7 @@ object StormUpdateMirrorClient {
                     body.byteStream().use { input ->
                         FileOutputStream(tmpFile).use { output ->
                             while (true) {
+                                coroutineContext.ensureActive()
                                 val r = input.read(buf)
                                 if (r <= 0) break
                                 output.write(buf, 0, r)
@@ -470,7 +471,12 @@ object StormUpdateSession {
     private val _isBackgrounded = MutableStateFlow(false)
     val isBackgrounded: StateFlow<Boolean> = _isBackgrounded.asStateFlow()
 
+    private val sessionLock = Any()
+
+    @Volatile
     private var activeJob: Job? = null
+
+    @Volatile
     private var activeCall: Call? = null
 
     @Volatile
@@ -502,23 +508,47 @@ object StormUpdateSession {
             selectedRelease.sourceLabel.equals("GitHub", ignoreCase = true) -> bundle.stormRelease
             else -> bundle.githubRelease
         }
-        activeCall?.cancel()
-        activeJob?.cancel()
-        _isBackgrounded.value = false
-        _state.value = UpdateDownloadState.Downloading(
-            bytesRead = 0L,
-            totalBytes = selectedRelease.apkAsset?.sizeBytes ?: 0L,
-            speedBytesPerSec = 0L,
-        )
-        activeJob = appScope.launch {
-            StormUpdateMirrorClient.downloadApk(
-                context = appCtx,
-                release = selectedRelease,
-                fallbackUrl = fallbackRelease?.apkAsset?.url,
-                fallbackSourceName = fallbackRelease?.sourceLabel,
-                onCallCreated = { call -> activeCall = call },
-                onProgress = { st -> _state.value = st },
+        synchronized(sessionLock) {
+            activeCall?.cancel()
+            activeCall = null
+            activeJob?.cancel()
+            _isBackgrounded.value = false
+            _state.value = UpdateDownloadState.Downloading(
+                bytesRead = 0L,
+                totalBytes = selectedRelease.apkAsset?.sizeBytes ?: 0L,
+                speedBytesPerSec = 0L,
             )
+            var launchedJob: Job? = null
+            launchedJob = appScope.launch {
+                try {
+                    StormUpdateMirrorClient.downloadApk(
+                        context = appCtx,
+                        release = selectedRelease,
+                        fallbackUrl = fallbackRelease?.apkAsset?.url,
+                        fallbackSourceName = fallbackRelease?.sourceLabel,
+                        onCallCreated = { call ->
+                            val shouldCancel = synchronized(sessionLock) {
+                                if (activeJob === launchedJob) {
+                                    activeCall = call
+                                    false
+                                } else {
+                                    true
+                                }
+                            }
+                            if (shouldCancel) call.cancel()
+                        },
+                        onProgress = { st -> _state.value = st },
+                    )
+                } finally {
+                    synchronized(sessionLock) {
+                        if (activeJob === launchedJob) {
+                            activeCall = null
+                            activeJob = null
+                        }
+                    }
+                }
+            }
+            activeJob = launchedJob
         }
     }
 
@@ -531,17 +561,21 @@ object StormUpdateSession {
     }
 
     fun cancelDownload() {
-        activeCall?.cancel()
-        activeCall = null
-        activeJob?.cancel()
-        activeJob = null
-        _isBackgrounded.value = false
-        _state.value = UpdateDownloadState.Idle
+        synchronized(sessionLock) {
+            activeCall?.cancel()
+            activeCall = null
+            activeJob?.cancel()
+            activeJob = null
+            _isBackgrounded.value = false
+            _state.value = UpdateDownloadState.Idle
+        }
     }
 
     fun resetState() {
-        if (activeJob?.isActive == true) return
-        _isBackgrounded.value = false
-        _state.value = UpdateDownloadState.Idle
+        synchronized(sessionLock) {
+            if (activeJob?.isActive == true) return
+            _isBackgrounded.value = false
+            _state.value = UpdateDownloadState.Idle
+        }
     }
 }

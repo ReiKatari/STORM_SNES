@@ -1,6 +1,22 @@
 cmake_minimum_required(VERSION 3.22)
 project(storm_snes_core LANGUAGES C CXX)
 
+
+# STORM Fast-Build: auto-enable sccache / ccache compiler launcher when available
+if((ANDROID OR NOT MSVC) AND NOT CMAKE_C_COMPILER_LAUNCHER AND NOT CMAKE_CXX_COMPILER_LAUNCHER)
+    find_program(STORM_SCCACHE_BIN NAMES sccache sccache.exe ccache ccache.exe
+        PATHS
+            "$ENV{LOCALAPPDATA}/Microsoft/WinGet/Packages/Mozilla.sccache_Microsoft.Winget.Source_8wekyb3d8bbwe/sccache-v0.21.0-x86_64-pc-windows-msvc"
+            "$ENV{LOCALAPPDATA}/Microsoft/WinGet/Links"
+        NO_CMAKE_FIND_ROOT_PATH
+    )
+    if(STORM_SCCACHE_BIN)
+        message(STATUS "STORM Fast-Build: using compiler cache ${STORM_SCCACHE_BIN}")
+        set(CMAKE_C_COMPILER_LAUNCHER "${STORM_SCCACHE_BIN}")
+        set(CMAKE_CXX_COMPILER_LAUNCHER "${STORM_SCCACHE_BIN}")
+    endif()
+endif()
+
 set(CMAKE_C_STANDARD 11)
 set(CMAKE_CXX_STANDARD 17)
 set(CMAKE_CXX_STANDARD_REQUIRED ON)
@@ -142,6 +158,9 @@ endif()
 # ------------------------------------------------------------------------------
 set(STORM_CORE_SRC
     src/storm_snes_core.cpp
+    src/storm_snes_archive.cpp
+    src/storm_snes_input.cpp
+    src/storm_snes_video_audio.cpp
     src/storm_compiler.cpp
     src/storm_color_lut.cpp
     src/storm_audio_dsp.cpp
@@ -157,10 +176,15 @@ set(STORM_CORE_SRC
 if(ANDROID)
     list(APPEND STORM_CORE_SRC
         jni/storm_snes_jni.cpp
+        jni/storm_snes_jni_video.cpp
         jni/storm_oboe_audio.cpp
         jni/storm_librashader.cpp
+        jni/storm_slang_previewer.cpp
         jni/storm_gles3_renderer.cpp
         jni/storm_vulkan_renderer.cpp
+        jni/storm_vk_swapchain.cpp
+        jni/storm_vk_pipelines.cpp
+        jni/storm_vk_postprocess.cpp
         jni/storm_adpf.cpp
         jni/storm_cpu_policy.cpp
     )
@@ -182,7 +206,7 @@ target_compile_definitions(storm_snes_core PRIVATE STORM_SNES_EXPORTS)
 if(MSVC)
     target_compile_options(storm_snes_core PRIVATE /std:c++17 $<$<NOT:$<CONFIG:Debug>>:/O2;/Oi;/Ot;/Oy>)
 else()
-    target_compile_options(storm_snes_core PRIVATE $<$<NOT:$<CONFIG:Debug>>:-O3;-fno-math-errno;-fno-trapping-math;-fomit-frame-pointer;-funroll-loops>)
+    target_compile_options(storm_snes_core PRIVATE $<$<NOT:$<CONFIG:Debug>>:-O3;-fno-math-errno;-fno-trapping-math;-fomit-frame-pointer;-funroll-loops;-fno-semantic-interposition>)
     if(CMAKE_CXX_COMPILER_ID MATCHES "Clang")
         target_compile_options(storm_snes_core PRIVATE $<$<NOT:$<CONFIG:Debug>>:-fvectorize;-fslp-vectorize>)
     endif()
@@ -190,15 +214,36 @@ endif()
 target_link_libraries(storm_snes_core PRIVATE snes9x_core rcheevos)
 
 if(ANDROID)
+    if(CMAKE_ANDROID_ARCH_ABI STREQUAL "arm64-v8a")
+        foreach(_t snes9x_core rcheevos storm_snes_core)
+            target_compile_options(${_t} PRIVATE $<$<NOT:$<CONFIG:Debug>>:-march=armv8-a;-mtune=cortex-a55>)
+        endforeach()
+    elseif(CMAKE_ANDROID_ARCH_ABI STREQUAL "armeabi-v7a")
+        foreach(_t snes9x_core rcheevos storm_snes_core)
+            target_compile_definitions(${_t} PRIVATE _FILE_OFFSET_BITS=64)
+        endforeach()
+    endif()
+    target_compile_definitions(storm_snes_core PRIVATE STORM_HAS_ZLIB=1)
     target_link_libraries(storm_snes_core PRIVATE oboe GLESv3 EGL android log z dl)
-    target_link_options(storm_snes_core PRIVATE "-Wl,-z,max-page-size=16384")
+    target_link_options(storm_snes_core PRIVATE "-Wl,-z,max-page-size=16384" $<$<NOT:$<CONFIG:Debug>>:-Wl,-Bsymbolic-functions>)
     if(CMAKE_ANDROID_ARCH_ABI STREQUAL "arm64-v8a" AND STORM_ENABLE_ADRENOTOOLS)
         target_link_libraries(storm_snes_core PRIVATE adrenotools)
         target_compile_definitions(storm_snes_core PRIVATE STORM_HAS_ADRENOTOOLS=1 STORM_ENABLE_ADRENOTOOLS=1)
     endif()
 elseif(WIN32)
+    find_package(ZLIB QUIET)
+    if(ZLIB_FOUND)
+        target_compile_definitions(storm_snes_core PRIVATE STORM_HAS_ZLIB=1)
+        target_link_libraries(storm_snes_core PRIVATE ZLIB::ZLIB)
+    endif()
     target_link_libraries(storm_snes_core PRIVATE ws2_32 shlwapi)
     set_target_properties(storm_snes_core PROPERTIES PREFIX "" OUTPUT_NAME "storm_snes_core")
+else()
+    find_package(ZLIB QUIET)
+    if(ZLIB_FOUND)
+        target_compile_definitions(storm_snes_core PRIVATE STORM_HAS_ZLIB=1)
+        target_link_libraries(storm_snes_core PRIVATE ZLIB::ZLIB)
+    endif()
 endif()
 
 # ------------------------------------------------------------------------------

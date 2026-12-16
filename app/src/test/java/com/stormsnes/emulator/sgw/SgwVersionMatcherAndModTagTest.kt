@@ -3,6 +3,7 @@ package com.stormsnes.emulator.sgw
 import com.stormsnes.emulator.model.RomEntry
 import com.stormsnes.emulator.model.RomModFilter
 import com.stormsnes.emulator.model.RomModTagExtractor
+import com.stormsnes.emulator.ui.library.resolveRomVersionLabel
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNotNull
@@ -320,9 +321,9 @@ class SgwVersionMatcherAndModTagTest {
     }
 
     @Test
-    fun `regionless dmg gb rom matches catalog entry with US region`() {
+    fun `regionless sfc rom matches catalog entry with US region`() {
         val localTmnt = makeRom(
-            fileName = "Teenage Mutant Ninja Turtles III - Radical Rescue.gb",
+            fileName = "Teenage Mutant Ninja Turtles III - Radical Rescue.sfc",
             platform = PLATFORM_SFC,
             gameCode = "",
             region = "World",
@@ -355,7 +356,7 @@ class SgwVersionMatcherAndModTagTest {
             SgwVersionMatcher.normalizeTitle("John Romero's Daikatana"),
         )
         assertEquals(
-            SgwVersionMatcher.normalizeTitle("John Romero\u2019s Daikatana (USA).gbc"),
+            SgwVersionMatcher.normalizeTitle("John Romero\u2019s Daikatana (USA).sfc"),
             SgwVersionMatcher.normalizeTitle("John Romeros Daikatana"),
         )
         assertEquals(
@@ -540,5 +541,73 @@ class SgwVersionMatcherAndModTagTest {
             SgwEntryStatus.NOT_INSTALLED,
             SgwVersionMatcher.evaluateEntryStatus(remote, emptyList(), emptyMap(), afterUpdates),
         )
+    }
+
+    @Test
+    fun `base game version is separated from translation version and normalized`() {
+        assertEquals("1.0", SgwVersionMatcher.normalizeBaseGameVersion("1.00"))
+        assertEquals("2.0", SgwVersionMatcher.normalizeBaseGameVersion("v2.000"))
+        assertEquals("1.10", SgwVersionMatcher.normalizeBaseGameVersion("1.10"))
+        assertEquals("1.0.3", SgwVersionMatcher.normalizeBaseGameVersion("1.0.3"))
+        assertEquals("Rev 1", SgwVersionMatcher.normalizeBaseGameVersion("Rev 1"))
+
+        val eightEyes = makeRom(fileName = "8 Eyes (USA) [T+Rus1.00_Chief-NET].sfc")
+        assertNull(SgwVersionMatcher.extractBaseGameVersion(eightEyes.fileName))
+        assertEquals("1.0", resolveRomVersionLabel(eightEyes, null))
+
+        val albert = makeRom(fileName = "Albert Odyssey (1993) [JP] [MOD - RUS 1.00].sfc")
+        assertNull(SgwVersionMatcher.extractBaseGameVersion(albert.fileName))
+        assertEquals("1.0", resolveRomVersionLabel(albert, null))
+
+        val rev1Rom = makeRom(fileName = "Chrono Trigger (USA) (Rev 1) [T+Rus1.00_Shedevr].sfc")
+        assertEquals("Rev 1", SgwVersionMatcher.extractBaseGameVersion(rev1Rom.fileName))
+        assertEquals("Rev 1", resolveRomVersionLabel(rev1Rom, null))
+
+        assertEquals("1.1", SgwVersionMatcher.extractBaseGameVersion("Super Metroid (1.1 - SNS-RI-USA - 12345678).sfc"))
+        assertEquals("Rev A", SgwVersionMatcher.extractBaseGameVersion("Game (USA) (Rev A).sfc"))
+
+        val cleanMeta = SgwInstalledMeta(
+            uriString = eightEyes.uriString,
+            gameId = 101,
+            platform = SgwPlatform.SNES,
+            version = "1.0",
+            translationVersion = "1.00",
+            isTranslated = true,
+            isRussian = true,
+            fileName = eightEyes.fileName,
+        )
+        assertEquals("1.0", resolveRomVersionLabel(eightEyes, cleanMeta))
+
+        val pollutedZeroMeta = cleanMeta.copy(version = "1.00", translationVersion = "1.00")
+        assertEquals("1.0", resolveRomVersionLabel(eightEyes, pollutedZeroMeta))
+
+        val pollutedHighMeta = cleanMeta.copy(version = "1.4", translationVersion = "1.4")
+        assertEquals("1.0", resolveRomVersionLabel(eightEyes, pollutedHighMeta))
+
+        val remoteEightEyes = makeEntry(
+            id = 777,
+            title = "8 Eyes",
+            version = "1.0",
+            gameVersion = "1.0",
+            sourceKind = SgwSourceKind.TRANSLATION,
+            hasTranslation = true,
+            translatorTeam = "Chief-NET",
+            translationReleaseId = 555,
+            isStormTeam = false,
+            regions = listOf("US"),
+            translationVersion = "1.12",
+        )
+        assertEquals("1.0", SgwVersionMatcher.baseGameVersion(remoteEightEyes))
+        assertEquals("1.12", SgwVersionMatcher.effectiveVersion(remoteEightEyes))
+
+        val updates = SgwVersionMatcher.findUpdates(
+            localRoms = listOf(eightEyes),
+            mainEntries = emptyList(),
+            translationEntries = listOf(remoteEightEyes),
+        )
+        assertEquals(1, updates.size)
+        assertEquals(SgwUpdateReason.TRANSLATION_UPDATE, updates.first().updateReason)
+        assertEquals("1.00", updates.first().localVersion)
+        assertEquals("1.12", SgwVersionMatcher.effectiveVersion(updates.first().remoteEntry))
     }
 }

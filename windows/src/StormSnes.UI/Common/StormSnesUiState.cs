@@ -24,7 +24,7 @@ public enum NavSectionKind
     Stats = 8,
 }
 
-public enum GbcaViewMode
+public enum SnesViewMode
 {
     BentoCards = 0,
     CollectorTable = 1,
@@ -35,10 +35,10 @@ public sealed class StormSnesUiState
     private static readonly Lazy<StormSnesUiState> s_instance = new(() => new StormSnesUiState());
     public static StormSnesUiState Instance => s_instance.Value;
 
-    public GbcaAppSettings Settings { get; }
-    public GbcaRomLibrary Library { get; }
-    public GbcaEmulatorSession Emulator { get; }
-    public GbcaCheatService Cheats { get; }
+    public SnesAppSettings Settings { get; }
+    public SnesRomLibrary Library { get; }
+    public SnesEmulatorSession Emulator { get; }
+    public SnesCheatService Cheats { get; }
     public RetroAchievementsService RetroAchievements { get; }
     public SgwCatalogService CatalogService { get; }
 
@@ -47,29 +47,29 @@ public sealed class StormSnesUiState
         new Dictionary<string, SgwGameUpdateInfo>(StringComparer.OrdinalIgnoreCase);
 
     public NavSectionKind ActiveNavSection { get; private set; } = NavSectionKind.Library;
-    public GbcaPlatformFilter ActiveFilter { get; private set; } = GbcaPlatformFilter.All;
+    public SnesPlatformFilter ActiveFilter { get; private set; } = SnesPlatformFilter.All;
     public string? ActiveModFilter { get; private set; }
-    public GbcaSortMode ActiveSort { get; private set; } = GbcaSortMode.Title;
-    public GbcaViewMode ActiveViewMode { get; private set; } = GbcaViewMode.BentoCards;
+    public SnesSortMode ActiveSort { get; private set; } = SnesSortMode.Title;
+    public SnesViewMode ActiveViewMode { get; private set; } = SnesViewMode.BentoCards;
     public string SearchQuery { get; private set; } = string.Empty;
 
     private readonly object _metricsLock = new();
-    private GbcaFrameMetrics _lastMetrics;
+    private SnesFrameMetrics _lastMetrics;
 
-    public GbcaRomRecord? SelectedRom { get; private set; }
+    public SnesRomRecord? SelectedRom { get; private set; }
     public bool IsEmulationActive { get; private set; }
     public bool IsPaused { get; private set; }
     public bool IsHiddenToTray { get; private set; }
     public bool IsFullscreen { get; private set; }
-    public GbcaFrameMetrics LastMetrics
+    public SnesFrameMetrics LastMetrics
     {
         get { lock (_metricsLock) return _lastMetrics; }
         set { lock (_metricsLock) _lastMetrics = value; }
     }
 
     public event Action? StateChanged;
-    public event Action<GbcaRomRecord?>? RomSelected;
-    public event Action<GbcaRomRecord>? EmulationStarted;
+    public event Action<SnesRomRecord?>? RomSelected;
+    public event Action<SnesRomRecord>? EmulationStarted;
     public event Action? EmulationStopped;
     public event Action<NavSectionKind>? NavSectionChanged;
     public event Action? FilterChanged;
@@ -78,21 +78,40 @@ public sealed class StormSnesUiState
     public event Action? FullscreenToggled;
     public event Action<bool>? FullscreenChanged;
     public event Action<bool>? UpdateCheckRequested;
-    public event Action<GbcaRomRecord, int>? RomModalRequested;
-    public event Action<GbcaRomRecord>? CoverViewerRequested;
+    public event Action<SnesRomRecord, int>? RomModalRequested;
+    public event Action<SnesRomRecord>? CoverViewerRequested;
     public event Action<bool>? HiddenToTrayChanged;
     public event Action? SettingsSaved;
     public event Action<string>? StatusNotification;
     public event Action? RomUpdatesChanged;
     public event Action<int>? SettingsTabRequested;
+    public event Action<int?>? OpenSettingsWindowRequested;
+    public void RequestOpenSettingsWindow(int? tabIndex = null) => OpenSettingsWindowRequested?.Invoke(tabIndex);
     public event Action? CatalogUpdatesRequested;
+    public event Action<SnesRomRecord>? DeleteRomRequested;
+    public event Action<SnesRomRecord>? CloudLaunchRequested;
+
+    public void RequestDeleteRom(SnesRomRecord rom) => DeleteRomRequested?.Invoke(rom);
+    public void RequestCloudLaunch(SnesRomRecord rom) => CloudLaunchRequested?.Invoke(rom);
+
+    public void SetDirectSgwLaunchEnabled(bool enabled)
+    {
+        Settings.DirectSgwLaunchEnabled = enabled;
+        SnesSettingsStore.Save(Settings);
+        if (enabled && CatalogGames.Count == 0)
+        {
+            _ = RefreshCatalogAndUpdatesAsync(forceRefresh: false);
+        }
+        FilterChanged?.Invoke();
+        StateChanged?.Invoke();
+    }
 
     private StormSnesUiState()
     {
-        Settings = GbcaSettingsStore.Load();
-        Library = new GbcaRomLibrary();
-        Emulator = new GbcaEmulatorSession();
-        Cheats = new GbcaCheatService();
+        Settings = SnesSettingsStore.Load();
+        Library = new SnesRomLibrary();
+        Emulator = new SnesEmulatorSession();
+        Cheats = new SnesCheatService();
         RetroAchievements = new RetroAchievementsService();
         CatalogService = new SgwCatalogService();
 
@@ -156,7 +175,7 @@ public sealed class StormSnesUiState
             Settings.RetroAchievementsUnofficial = false;
         }
         SyncServicesFromSettings();
-        GbcaSettingsStore.Save(Settings);
+        SnesSettingsStore.Save(Settings);
         if (IsEmulationActive)
         {
             Emulator.SetHardcoreMode(enabled, Settings, Cheats, RetroAchievements);
@@ -167,7 +186,7 @@ public sealed class StormSnesUiState
 
     public void SaveSettings(bool notify = false)
     {
-        GbcaSettingsStore.Save(Settings);
+        SnesSettingsStore.Save(Settings);
         SyncServicesFromSettings();
         if (IsEmulationActive)
         {
@@ -175,12 +194,12 @@ public sealed class StormSnesUiState
         }
         SettingsSaved?.Invoke();
         SkinOrOverlayChanged?.Invoke();
-        if (notify) NotifyStatus(GbcaLoc.T("UiConfigSaved"));
+        if (notify) NotifyStatus(SnesLoc.T("UiConfigSaved"));
     }
 
     public void NotifyStatus(string message) => StatusNotification?.Invoke(message ?? string.Empty);
 
-    public void SelectRom(GbcaRomRecord? rom)
+    public void SelectRom(SnesRomRecord? rom)
     {
         SelectedRom = rom;
         if (Avalonia.Threading.Dispatcher.UIThread.CheckAccess())
@@ -214,22 +233,22 @@ public sealed class StormSnesUiState
         ActiveNavSection = section;
         if (section == NavSectionKind.Favorites)
         {
-            ActiveFilter = GbcaPlatformFilter.Favorites;
+            ActiveFilter = SnesPlatformFilter.Favorites;
             FilterChanged?.Invoke();
         }
-        else if (section is NavSectionKind.Library or NavSectionKind.Recent && ActiveFilter == GbcaPlatformFilter.Favorites)
+        else if (section is NavSectionKind.Library or NavSectionKind.Recent && ActiveFilter == SnesPlatformFilter.Favorites)
         {
-            ActiveFilter = GbcaPlatformFilter.All;
+            ActiveFilter = SnesPlatformFilter.All;
             FilterChanged?.Invoke();
         }
         NavSectionChanged?.Invoke(section);
         StateChanged?.Invoke();
     }
 
-    public void SetFilter(GbcaPlatformFilter filter)
+    public void SetFilter(SnesPlatformFilter filter)
     {
         ActiveFilter = filter;
-        if (filter == GbcaPlatformFilter.All)
+        if (filter == SnesPlatformFilter.All)
         {
             ActiveModFilter = null;
         }
@@ -246,14 +265,14 @@ public sealed class StormSnesUiState
         StateChanged?.Invoke();
     }
 
-    public void SetSort(GbcaSortMode sort)
+    public void SetSort(SnesSortMode sort)
     {
         ActiveSort = sort;
         FilterChanged?.Invoke();
         StateChanged?.Invoke();
     }
 
-    public void SetViewMode(GbcaViewMode mode)
+    public void SetViewMode(SnesViewMode mode)
     {
         ActiveViewMode = mode;
         StateChanged?.Invoke();
@@ -266,37 +285,101 @@ public sealed class StormSnesUiState
         StateChanged?.Invoke();
     }
 
-    public void ToggleFavorite(GbcaRomRecord rom)
+    public void ToggleFavorite(SnesRomRecord rom)
     {
+        if (rom.IsCloudSgw)
+        {
+            bool next = !rom.IsFavorite;
+            rom.IsFavorite = next;
+            Settings.CloudFavoriteKeys.RemoveAll(k => string.Equals(k, rom.FilePath, StringComparison.OrdinalIgnoreCase));
+            if (next) Settings.CloudFavoriteKeys.Add(rom.FilePath);
+            SnesSettingsStore.Save(Settings);
+            StateChanged?.Invoke();
+            return;
+        }
         Library.ToggleFavorite(rom, Settings);
-        GbcaSettingsStore.Save(Settings);
+        SnesSettingsStore.Save(Settings);
         StateChanged?.Invoke();
     }
 
-    public bool StartEmulation(GbcaRomRecord? rom = null)
+    public bool DeleteLocalRom(SnesRomRecord rom)
+    {
+        if (rom.IsCloudSgw || rom.FilePath.StartsWith("sgw://", StringComparison.OrdinalIgnoreCase))
+        {
+            NotifyStatus(SnesLoc.T("ErrDeleteCloudBlocked"));
+            return false;
+        }
+        if (IsEmulationActive && string.Equals(Emulator.ActiveRomKey, rom.StorageKey, StringComparison.OrdinalIgnoreCase))
+        {
+            StopEmulation();
+        }
+        string title = rom.GetDisplayTitle();
+        bool wasSelected = SelectedRom != null && string.Equals(SelectedRom.FilePath, rom.FilePath, StringComparison.OrdinalIgnoreCase);
+        if (!Library.DeleteLocalRom(rom, Settings, out var err))
+        {
+            NotifyStatus(string.IsNullOrWhiteSpace(err) ? SnesLoc.T("ErrDeleteCloudBlocked") : err);
+            return false;
+        }
+        if (wasSelected)
+        {
+            SelectRom(Library.AllRoms.FirstOrDefault());
+        }
+        RecomputeLibraryUpdates();
+        NotifyStatus(SnesLoc.Format("ToastGameDeletedFmt", title));
+        StateChanged?.Invoke();
+        return true;
+    }
+
+    public bool StartEmulation(SnesRomRecord? rom = null)
     {
         var target = rom ?? SelectedRom;
         if (target == null)
         {
-            NotifyStatus(GbcaLoc.T("UiSelectOrDropRom"));
+            NotifyStatus(SnesLoc.T("UiSelectOrDropRom"));
             return false;
         }
 
+        if (target.IsCloudSgw || target.FilePath.StartsWith("sgw://", StringComparison.OrdinalIgnoreCase))
+        {
+            SelectRom(target);
+            if (CloudLaunchRequested != null)
+            {
+                CloudLaunchRequested.Invoke(target);
+                return true;
+            }
+            return false;
+        }
+
+        return StartEmulationInternal(target, overrideRomPath: null);
+    }
+
+    public bool StartStreamedEmulation(SnesRomRecord cloudRom, string streamedLocalPath)
+    {
+        SelectRom(cloudRom);
+        return StartEmulationInternal(cloudRom, overrideRomPath: streamedLocalPath);
+    }
+
+    private bool StartEmulationInternal(SnesRomRecord target, string? overrideRomPath)
+    {
         SelectRom(target);
-        bool ok = Emulator.LoadAndStartRom(target, Settings, Cheats, RetroAchievements);
+        bool ok = Emulator.LoadAndStartRom(target, Settings, Cheats, RetroAchievements, overrideRomPath);
         if (!ok)
         {
-            NotifyStatus(GbcaLoc.Format("UiLaunchFailedFmt", target.FileName));
+            NotifyStatus(SnesLoc.Format("UiLaunchFailedFmt", target.FileName));
             return false;
         }
 
-        Library.RecordPlay(target, Settings);
+        if (!target.IsCloudSgw)
+        {
+            Library.RecordPlay(target, Settings);
+        }
+        string hashPath = !string.IsNullOrWhiteSpace(overrideRomPath) ? overrideRomPath : target.FilePath;
         string raHash = !string.IsNullOrWhiteSpace(Emulator.LoadedRaHash)
             ? Emulator.LoadedRaHash
             : target.RaHash;
-        if (string.IsNullOrWhiteSpace(raHash))
+        if (string.IsNullOrWhiteSpace(raHash) && File.Exists(hashPath))
         {
-            raHash = RetroAchievements.ComputeRomHash(target.FilePath, target.Platform);
+            raHash = RetroAchievements.ComputeRomHash(hashPath, target.Platform);
         }
         if (!string.IsNullOrWhiteSpace(raHash))
         {
@@ -310,12 +393,12 @@ public sealed class StormSnesUiState
                 if (session != null && IsEmulationActive)
                 {
                     await Emulator.ActivateRaSessionAsync(session, raHash).ConfigureAwait(false);
-                    NotifyStatus(GbcaLoc.Format("UiRaSummaryFmt", session.GameTitle, session.UnlockedCount, session.TotalCount, session.EarnedPoints));
+                    NotifyStatus(SnesLoc.Format("UiRaSummaryFmt", session.GameTitle, session.UnlockedCount, session.TotalCount, session.EarnedPoints));
                 }
             });
         }
 
-        GbcaSettingsStore.Save(Settings);
+        SnesSettingsStore.Save(Settings);
         IsEmulationActive = true;
         IsPaused = false;
         EmulationStarted?.Invoke(target);
@@ -332,7 +415,7 @@ public sealed class StormSnesUiState
         }
         else
         {
-            NotifyStatus(GbcaLoc.Format("UiUnsupportedFileFmt", Path.GetFileName(romPath)));
+            NotifyStatus(SnesLoc.Format("UiUnsupportedFileFmt", Path.GetFileName(romPath)));
         }
     }
 
@@ -382,7 +465,7 @@ public sealed class StormSnesUiState
 
     public void NotifySkinOrOverlayChanged()
     {
-        GbcaSettingsStore.Save(Settings);
+        SnesSettingsStore.Save(Settings);
         if (IsEmulationActive)
         {
             Emulator.ApplySettings(Settings, RetroAchievements.IsHardcoreMode);
@@ -406,10 +489,10 @@ public sealed class StormSnesUiState
         SetNavSection(NavSectionKind.Catalog);
         CatalogUpdatesRequested?.Invoke();
     }
-    public void RequestRomModal(GbcaRomRecord rom, int tabIndex = 0) => RomModalRequested?.Invoke(rom, tabIndex);
-    public void RequestCoverViewer(GbcaRomRecord rom) => CoverViewerRequested?.Invoke(rom);
+    public void RequestRomModal(SnesRomRecord rom, int tabIndex = 0) => RomModalRequested?.Invoke(rom, tabIndex);
+    public void RequestCoverViewer(SnesRomRecord rom) => CoverViewerRequested?.Invoke(rom);
 
-    public SgwGameUpdateInfo? GetUpdateForRom(GbcaRomRecord? rom)
+    public SgwGameUpdateInfo? GetUpdateForRom(SnesRomRecord? rom)
     {
         if (rom == null || string.IsNullOrWhiteSpace(rom.FilePath)) return null;
         return AvailableRomUpdates.TryGetValue(rom.FilePath, out var info) ? info : null;
@@ -442,7 +525,7 @@ public sealed class StormSnesUiState
 
     public async Task<SgwDownloadResult> DownloadCatalogGameAsync(
         SgwCatalogGame game,
-        GbcaRomRecord? replacingRom = null,
+        SnesRomRecord? replacingRom = null,
         IProgress<SgwDownloadProgress>? progress = null,
         CancellationToken ct = default)
     {
@@ -472,7 +555,7 @@ public sealed class StormSnesUiState
                 RomUpdatesChanged?.Invoke();
                 StateChanged?.Invoke();
                 NotifyStatus(string.Format(System.Globalization.CultureInfo.InvariantCulture,
-                    StormSnes.Core.Localization.GbcaLoc.T("CatalogDoneMsgFmt"),
+                    StormSnes.Core.Localization.SnesLoc.T("CatalogDoneMsgFmt"),
                     res.NewRecord?.GetDisplayTitle() ?? game.Title));
             });
         }
@@ -482,9 +565,10 @@ public sealed class StormSnesUiState
     public (int TotalModCount, List<(string Tag, int Count)> Options) GetAvailableModOptions()
         => RomModTagExtractor.CollectAvailableModOptions(Library.AllRoms);
 
-    public IReadOnlyList<GbcaRomRecord> GetFilteredRoms()
+    public IReadOnlyList<SnesRomRecord> GetFilteredRoms()
     {
-        var list = Library.Query(SearchQuery, ActiveFilter, ActiveSort);
+        var source = SgwDirectPlayService.MergeCatalogWithLocalRoms(Library.AllRoms, CatalogGames, CatalogService, Settings);
+        var list = SnesRomLibrary.ApplyQuery(source, SearchQuery, ActiveFilter, ActiveSort);
         if (!string.IsNullOrWhiteSpace(ActiveModFilter))
         {
             list = list.Where(r => RomModTagExtractor.MatchesFilter(r.FileName, r.Title, ActiveModFilter)).ToList();

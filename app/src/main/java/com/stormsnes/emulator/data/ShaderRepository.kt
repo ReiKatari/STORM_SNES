@@ -5,9 +5,12 @@ import android.net.Uri
 import androidx.annotation.StringRes
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.res.stringResource
+import com.stormsnes.emulator.BuildConfig
 import com.stormsnes.emulator.R
 import com.stormsnes.emulator.StormSnesApplication
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.sync.Mutex
+import kotlinx.coroutines.sync.withLock
 import kotlinx.coroutines.withContext
 import java.io.File
 import java.io.FileOutputStream
@@ -44,58 +47,95 @@ object ShaderRepository {
         val file: String,
         @StringRes val displayNameRes: Int,
         @StringRes val descRes: Int,
+        val category: String,
+        val featured: Boolean,
     )
 
     private val BUILT_INS = listOf(
-        BuiltInDef("dot.slangp", R.string.shader_name_dot_glsl, R.string.shader_desc_dot_glsl),
-        BuiltInDef("lcd-grid-v2.slangp", R.string.shader_name_lcd_grid_v2, R.string.shader_desc_lcd_grid_v2),
-        BuiltInDef("zfast-lcd.slangp", R.string.shader_name_zfast_lcd, R.string.shader_desc_zfast_lcd),
-        BuiltInDef("lcd-gba-grid.slangp", R.string.shader_name_lcd_gba, R.string.shader_desc_lcd_gba),
-        BuiltInDef("lcd-dmg-olive.slangp", R.string.shader_name_lcd_dmg, R.string.shader_desc_lcd_dmg),
-        BuiltInDef("lcd3x-sharp.slangp", R.string.shader_name_lcd3x, R.string.shader_desc_lcd3x),
-        BuiltInDef("gba-color-ags101.slangp", R.string.shader_name_ags101, R.string.shader_desc_ags101),
-        BuiltInDef("gbc-color-accurate.slangp", R.string.shader_name_gbc_color, R.string.shader_desc_gbc_color),
-        BuiltInDef("pixellate.slangp", R.string.shader_name_pixellate, R.string.shader_desc_pixellate),
-        BuiltInDef("sabr-v3.slangp", R.string.shader_name_sabr, R.string.shader_desc_sabr),
-        BuiltInDef("xbrz-smooth.slangp", R.string.shader_name_xbrz, R.string.shader_desc_xbrz),
-        BuiltInDef("sharp-bilinear.slangp", R.string.shader_name_sharp_bilinear, R.string.shader_desc_sharp_bilinear),
-        BuiltInDef("crt-geom.slangp", R.string.shader_name_crt_geom, R.string.shader_desc_crt_geom),
-        BuiltInDef("crt-lottes.slangp", R.string.shader_name_crt_lottes, R.string.shader_desc_crt_lottes),
-        BuiltInDef("crt-scanlines.slangp", R.string.shader_name_crt, R.string.shader_desc_crt),
-        BuiltInDef("vibrant-hd.slangp", R.string.shader_name_vibrant, R.string.shader_desc_vibrant),
-        BuiltInDef("grayscale-pocket.slangp", R.string.shader_name_pocket, R.string.shader_desc_pocket),
-        BuiltInDef("fsr1-easu-rcas.slangp", R.string.filter_fsr1, R.string.shader_desc_fsr1),
-        BuiltInDef("fsr3-temporal-rcas.slangp", R.string.filter_fsr3, R.string.shader_desc_fsr3),
+        BuiltInDef("crt-lottes.slangp", R.string.shader_name_crt_lottes, R.string.shader_desc_crt_lottes, "crt", featured = true),
+        BuiltInDef("crt-geom.slangp", R.string.shader_name_crt_geom, R.string.shader_desc_crt_geom, "crt", featured = true),
+        BuiltInDef("crt-scanlines.slangp", R.string.shader_name_crt, R.string.shader_desc_crt, "crt", featured = true),
+        BuiltInDef("sharp-bilinear.slangp", R.string.shader_name_sharp_bilinear, R.string.shader_desc_sharp_bilinear, "pixel", featured = true),
+        BuiltInDef("pixellate.slangp", R.string.shader_name_pixellate, R.string.shader_desc_pixellate, "pixel", featured = false),
+        BuiltInDef("sabr-v3.slangp", R.string.shader_name_sabr, R.string.shader_desc_sabr, "upscaling", featured = false),
+        BuiltInDef("xbrz-smooth.slangp", R.string.shader_name_xbrz, R.string.shader_desc_xbrz, "upscaling", featured = false),
+        BuiltInDef("vibrant-hd.slangp", R.string.shader_name_vibrant, R.string.shader_desc_vibrant, "analog", featured = false),
+        BuiltInDef("grayscale-pocket.slangp", R.string.shader_name_pocket, R.string.shader_desc_pocket, "analog", featured = false),
+        BuiltInDef("fsr1-easu-rcas.slangp", R.string.filter_fsr1, R.string.shader_desc_fsr1, "upscaling", featured = true),
+        BuiltInDef("fsr3-temporal-rcas.slangp", R.string.filter_fsr3, R.string.shader_desc_fsr3, "upscaling", featured = true),
     )
+
+    private val extractLock = Any()
+    private val extractMutex = Mutex()
+
+    @Volatile
+    private var extractedVersion: Int = -1
+
+    private const val SHADER_EXTRACT_REVISION = 2
 
     fun shadersDir(context: Context): File = File(context.filesDir, "shaders").apply { mkdirs() }
     fun customShadersDir(context: Context): File = File(shadersDir(context), "custom").apply { mkdirs() }
 
+    suspend fun ensureExtractedAsync(context: Context) = withContext(Dispatchers.IO) {
+        if (extractedVersion == BuildConfig.VERSION_CODE) return@withContext
+        extractMutex.withLock {
+            ensureExtracted(context)
+        }
+    }
+
     fun ensureExtracted(context: Context) {
-        val dir = shadersDir(context)
-        runCatching {
-            val verFile = File(dir, ".extracted_ver")
-            val curVer = com.stormsnes.emulator.BuildConfig.VERSION_CODE.toString()
-            val forceRefresh = !verFile.isFile || verFile.readText().trim() != curVer
-            fun copyShaderAssetTree(assetRelDir: String, dstDir: File) {
-                val entries = context.assets.list(assetRelDir) ?: emptyArray()
-                for (name in entries) {
-                    val childRel = "$assetRelDir/$name"
-                    val childDst = File(dstDir, name)
-                    val subEntries = context.assets.list(childRel)
-                    if (!subEntries.isNullOrEmpty()) {
-                        childDst.mkdirs()
-                        copyShaderAssetTree(childRel, childDst)
-                    } else if (forceRefresh || !childDst.exists() || childDst.length() == 0L) {
-                        childDst.parentFile?.mkdirs()
-                        context.assets.open(childRel).use { input ->
-                            FileOutputStream(childDst).use { output -> input.copyTo(output) }
+        val curVerCode = BuildConfig.VERSION_CODE
+        if (extractedVersion == curVerCode) return
+        synchronized(extractLock) {
+            if (extractedVersion == curVerCode) return
+            val dir = shadersDir(context)
+            val result = runCatching {
+                val verFile = File(dir, ".extracted_ver")
+                val curVer = "${curVerCode}_r$SHADER_EXTRACT_REVISION"
+                val forceRefresh = !verFile.isFile || verFile.readText().trim() != curVer
+
+                fun writeAtomically(target: File, copyBlock: (File) -> Unit) {
+                    target.parentFile?.mkdirs()
+                    val tmp = File(target.parentFile, "${target.name}.tmp")
+                    try {
+                        copyBlock(tmp)
+                        if (target.exists() && !tmp.renameTo(target)) {
+                            tmp.copyTo(target, overwrite = true)
+                            tmp.delete()
+                        } else if (!target.exists() && !tmp.renameTo(target)) {
+                            tmp.copyTo(target, overwrite = true)
+                            tmp.delete()
+                        }
+                    } finally {
+                        if (tmp.exists()) runCatching { tmp.delete() }
+                    }
+                }
+
+                fun copyShaderAssetTree(assetRelDir: String, dstDir: File) {
+                    val entries = context.assets.list(assetRelDir) ?: emptyArray()
+                    for (name in entries) {
+                        val childRel = "$assetRelDir/$name"
+                        val childDst = File(dstDir, name)
+                        val subEntries = context.assets.list(childRel)
+                        if (!subEntries.isNullOrEmpty()) {
+                            childDst.mkdirs()
+                            copyShaderAssetTree(childRel, childDst)
+                        } else if (forceRefresh || !childDst.exists() || childDst.length() == 0L) {
+                            writeAtomically(childDst) { tmp ->
+                                context.assets.open(childRel).use { input ->
+                                    FileOutputStream(tmp).use { output -> input.copyTo(output) }
+                                }
+                            }
                         }
                     }
                 }
+
+                copyShaderAssetTree("shaders", dir)
+                writeAtomically(verFile) { tmp -> tmp.writeText(curVer) }
             }
-            copyShaderAssetTree("shaders", dir)
-            verFile.writeText(curVer)
+            if (result.isSuccess) {
+                extractedVersion = curVerCode
+            }
         }
     }
 
@@ -131,6 +171,61 @@ object ShaderRepository {
         }
     }
 
+    fun canonicalDedupeKey(preset: RetroArchShaderPreset): String {
+        val rawPath = preset.path.replace('\\', '/').trim().lowercase()
+        val fileStem = rawPath.substringAfterLast('/').substringBeforeLast('.')
+        val rawId = preset.id.trim().lowercase()
+        val token = fileStem.ifBlank { rawId }
+        return when (token) {
+            "dot", "dot_glsl", "dot_matrix_slang" -> "alias:dot_matrix"
+            "lcd3x", "lcd3x-sharp", "ra_lcd3x", "storm_lcd3x_sharp" -> "alias:lcd3x"
+            "lcd-grid-v2", "ra_lcd_grid_v2", "ds_builtin_lcd" -> "alias:lcd_grid_v2"
+            "hq2x", "hq4x", "ra_hq2x", "ds_builtin_hq4x" -> "alias:hqx"
+            "xbrz-freescale", "xbrz-smooth", "super-xbr" -> "alias:$token"
+            "crt-lottes", "crt-geom", "crt-easymode", "crt-lottes-fast", "zfast-crt" -> "alias:$token"
+            "crt-scanlines", "storm_crt_scanlines", "ds_builtin_scanlines" -> "alias:crt_scanlines"
+            "fsr1-easu-rcas", "storm_fsr1" -> "alias:fsr1"
+            "fsr3-temporal-rcas", "storm_fsr3" -> "alias:fsr3"
+            "fsr31-super-quality", "storm_fsr31_super_quality" -> "alias:fsr31"
+            "sabr", "sabr-v3", "ra_sabr" -> "alias:sabr"
+            "vhs", "vhs-retro", "ra_vhs" -> "alias:vhs"
+            "adaptive-sharpen", "ra_adaptive_sharpen", "ds_builtin_ai_upscale" -> "alias:adaptive_sharpen"
+            "nearest", "ra_nearest" -> "alias:nearest"
+            "bilinear", "ra_bilinear" -> "alias:bilinear"
+            "sharp-bilinear", "storm_sharp_bilinear" -> "alias:sharp_bilinear"
+            else -> if (rawPath.isNotBlank()) "path:$rawPath" else "id:$rawId"
+        }
+    }
+
+    fun normalizeShaderPath(path: String): String {
+        val trimmed = path.trim()
+        if (trimmed.isEmpty()) return ""
+        return runCatching { File(trimmed).canonicalPath }.getOrDefault(trimmed)
+            .replace('\\', '/')
+            .lowercase()
+    }
+
+    fun deduplicatePresets(presets: List<RetroArchShaderPreset>): List<RetroArchShaderPreset> {
+        val out = ArrayList<RetroArchShaderPreset>(presets.size)
+        val seenIds = HashSet<String>()
+        val seenPaths = HashSet<String>()
+        val seenCanonical = HashSet<String>()
+        for (p in presets) {
+            if (p.id.isBlank() && p.path.isBlank()) {
+                if (seenIds.add("")) out.add(p)
+                continue
+            }
+            val normId = p.id.trim().lowercase()
+            val normPath = normalizeShaderPath(p.path)
+            val canon = canonicalDedupeKey(p)
+            if (normId.isNotBlank() && !seenIds.add(normId)) continue
+            if (normPath.isNotBlank() && !seenPaths.add(normPath)) continue
+            if (p.isBuiltIn && !seenCanonical.add(canon)) continue
+            out.add(p)
+        }
+        return out
+    }
+
     fun listPresets(context: Context): List<RetroArchShaderPreset> {
         ensureExtracted(context)
         val dir = shadersDir(context)
@@ -158,8 +253,22 @@ object ShaderRepository {
                 val f = File(dir, rel)
                 if (!f.isFile) continue
                 val match = builtInByFile[rel] ?: builtInByFile[f.name]
-                val grp = obj.optString("group", obj.optString("category", "pixel")).ifBlank { "pixel" }
-                val featured = obj.optBoolean("featured", false)
+                val rawGrp = obj.optString("group", obj.optString("category", "pixel")).ifBlank { "pixel" }
+                val grp = match?.category ?: rawGrp
+                val lowerRel = rel.lowercase()
+                val isHandheldOrLcd = rawGrp.contains("handheld", ignoreCase = true) ||
+                    lowerRel.contains("gba") ||
+                    lowerRel.contains("gbc") ||
+                    lowerRel.contains("dmg") ||
+                    lowerRel.contains("lcd") ||
+                    lowerRel.contains("3ds")
+                if (isHandheldOrLcd && match == null) {
+                    continue
+                }
+                val isCrtOrNtsc = grp.contains("crt", ignoreCase = true) ||
+                    lowerRel.contains("ntsc") ||
+                    lowerRel.contains("crt")
+                val featured = match?.featured ?: (obj.optBoolean("featured", false) && !isHandheldOrLcd && (isCrtOrNtsc || grp.contains("upscal", ignoreCase = true) || grp.contains("pixel", ignoreCase = true)))
                 addedPaths.add(f.absolutePath)
                 result.add(
                     RetroArchShaderPreset(
@@ -176,21 +285,26 @@ object ShaderRepository {
                 )
             }
         }
+        val seenCanonical = HashSet<String>()
+        for (p in result) {
+            if (p.path.isNotBlank()) seenCanonical.add(canonicalDedupeKey(p))
+        }
         for (def in BUILT_INS) {
             val f = File(dir, def.file)
-            if (f.exists() && addedPaths.add(f.absolutePath)) {
-                result.add(
-                    RetroArchShaderPreset(
-                        id = def.file,
-                        name = StormSnesApplication.appString(def.displayNameRes),
-                        description = StormSnesApplication.appString(def.descRes),
-                        path = f.absolutePath,
-                        isBuiltIn = true,
-                        displayNameRes = def.displayNameRes,
-                        descriptionRes = def.descRes,
-                        category = "handheld",
-                    ),
-                )
+            if (!f.exists()) continue
+            val candidate = RetroArchShaderPreset(
+                id = def.file,
+                name = StormSnesApplication.appString(def.displayNameRes),
+                description = StormSnesApplication.appString(def.descRes),
+                path = f.absolutePath,
+                isBuiltIn = true,
+                displayNameRes = def.displayNameRes,
+                descriptionRes = def.descRes,
+                category = def.category,
+                featured = def.featured,
+            )
+            if (seenCanonical.add(canonicalDedupeKey(candidate)) && addedPaths.add(f.absolutePath)) {
+                result.add(candidate)
             }
         }
         val customRoot = customShadersDir(context)
@@ -211,7 +325,7 @@ object ShaderRepository {
                     ),
                 )
             }
-        return result
+        return deduplicatePresets(result)
     }
 
     suspend fun importCustomShader(context: Context, uri: Uri, displayName: String?): RetroArchShaderPreset? =
@@ -225,14 +339,14 @@ object ShaderRepository {
                 when {
                     lower.endsWith(".zip") -> {
                         val packDir = File(customRoot, File(safe).nameWithoutExtension.ifBlank { "pack_${System.currentTimeMillis()}" }).apply { mkdirs() }
-                        val canonicalRoot = packDir.canonicalPath
+                        val canonicalPrefix = packDir.canonicalPath + File.separator
                         context.contentResolver.openInputStream(uri)?.use { rawIn ->
                             ZipInputStream(rawIn).use { zis ->
                                 var entry = zis.nextEntry
                                 while (entry != null) {
                                     if (!entry.isDirectory) {
                                         val dst = File(packDir, entry.name)
-                                        if (dst.canonicalPath.startsWith(canonicalRoot)) {
+                                        if (dst.canonicalPath.startsWith(canonicalPrefix)) {
                                             dst.parentFile?.mkdirs()
                                             FileOutputStream(dst).use { zis.copyTo(it) }
                                         }
@@ -272,6 +386,7 @@ object ShaderRepository {
                             isBuiltIn = false,
                             displayNameRes = 0,
                             descriptionRes = R.string.shader_imported_preset,
+                            category = "custom",
                         )
                     }
 
@@ -289,6 +404,7 @@ object ShaderRepository {
                             isBuiltIn = false,
                             displayNameRes = 0,
                             descriptionRes = R.string.shader_imported_shader,
+                            category = "custom",
                         )
                     }
 
@@ -306,6 +422,7 @@ object ShaderRepository {
                             isBuiltIn = false,
                             displayNameRes = 0,
                             descriptionRes = R.string.shader_imported_preset,
+                            category = "custom",
                         )
                     }
 
@@ -326,6 +443,7 @@ object ShaderRepository {
                             isBuiltIn = false,
                             displayNameRes = 0,
                             descriptionRes = R.string.shader_imported_shader,
+                            category = "custom",
                         )
                     }
 
@@ -354,7 +472,7 @@ object ShaderRepository {
         context: Context,
         treeUri: Uri,
     ): List<RetroArchShaderPreset> = withContext(Dispatchers.IO) {
-        ensureExtracted(context)
+        ensureExtractedAsync(context)
         val rootDoc = androidx.documentfile.provider.DocumentFile.fromTreeUri(context, treeUri)
             ?: return@withContext emptyList()
         val customRoot = customShadersDir(context)

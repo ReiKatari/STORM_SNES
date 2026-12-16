@@ -601,6 +601,46 @@ public static class AuroraIconCatalog
             Color.Parse("#D946EF"),
             Color.Parse("#F5D0FE")
         );
+        s_entries[AuroraIconKind.ListViewRows] = new AuroraIconEntry(
+            AuroraIconKind.ListViewRows,
+            "M 3 5 H 7 V 9 H 3 Z M 3 10 H 7 V 14 H 3 Z M 3 15 H 7 V 19 H 3 Z",
+            "M 9 6 H 21 V 8 H 9 Z M 9 11 H 21 V 13 H 9 Z M 9 16 H 21 V 18 H 9 Z",
+            Color.Parse("#06B6D4"),
+            Color.Parse("#3B82F6"),
+            Color.Parse("#BAE6FD")
+        );
+        s_entries[AuroraIconKind.ProfilesLayers] = new AuroraIconEntry(
+            AuroraIconKind.ProfilesLayers,
+            "M 12 2 L 21 7 L 12 12 L 3 7 Z",
+            "M 3 12 L 12 17 L 21 12 M 3 17 L 12 22 L 21 17",
+            Color.Parse("#8B5CF6"),
+            Color.Parse("#6366F1"),
+            Color.Parse("#DDD6FE")
+        );
+        s_entries[AuroraIconKind.AutoConfigWand] = new AuroraIconEntry(
+            AuroraIconKind.AutoConfigWand,
+            "M 4 20 L 15 9 L 17 11 L 6 22 Z M 16 4 L 18 2 L 22 6 L 20 8 Z",
+            "M 7 3 L 8 6 L 11 7 L 8 8 L 7 11 L 6 8 L 3 7 L 6 6 Z M 19 14 L 20 16 L 22 17 L 20 18 L 19 20 L 18 18 L 16 17 L 18 16 Z",
+            Color.Parse("#F59E0B"),
+            Color.Parse("#EC4899"),
+            Color.Parse("#FEF3C7")
+        );
+        s_entries[AuroraIconKind.FrameTimeClock] = new AuroraIconEntry(
+            AuroraIconKind.FrameTimeClock,
+            "M 12 3 A 9 9 0 1 0 21 12 A 9 9 0 0 0 12 3 M 10 1 H 14",
+            "M 12 7 V 12 L 15.5 15.5 M 18 4 L 20 6",
+            Color.Parse("#FBBF24"),
+            Color.Parse("#F59E0B"),
+            Color.Parse("#FEF08A")
+        );
+        s_entries[AuroraIconKind.PlatformChip] = new AuroraIconEntry(
+            AuroraIconKind.PlatformChip,
+            "M 4 6 H 20 V 18 H 4 Z M 8 2 V 6 M 16 2 V 6 M 8 18 V 22 M 16 18 V 22",
+            "M 8 9 H 16 V 15 H 8 Z",
+            Color.Parse("#EC4899"),
+            Color.Parse("#8B5CF6"),
+            Color.Parse("#FBCFE8")
+        );
         VerifyZeroDuplicates();
     }
 

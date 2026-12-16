@@ -19,6 +19,15 @@ struct Rgb24 {
     uint8_t b;
 };
 
+struct ColorCorrectionProfile {
+    float matrix[9];
+    float gamma;
+    float contrast;
+    float brightness;
+};
+
+const ColorCorrectionProfile& get_color_correction_profile(int cc_mode);
+
 // Color LUT (cached 128 KiB RGB555 LUT) + single-pass software video post-processing
 struct VideoPostProcessor {
     std::vector<uint32_t> prev_frame;
@@ -45,7 +54,7 @@ struct AudioDsp {
     static constexpr size_t kWsolaOverlap = 512;
     static constexpr size_t kWsolaHopOut = 512;
     static constexpr size_t kWsolaSeek = 256;
-    static constexpr int kFadeFrames = 128;
+    static constexpr int kFadeFrames = 64;
 
     float hp_prev_in_l = 0.0f;
     float hp_prev_in_r = 0.0f;
@@ -54,8 +63,8 @@ struct AudioDsp {
     float dc_acc_l = 0.0f;
     float dc_acc_r = 0.0f;
 
-    float hist_l[4] = {0.0f, 0.0f, 0.0f, 0.0f};
-    float hist_r[4] = {0.0f, 0.0f, 0.0f, 0.0f};
+    float hist_l[16] = {};
+    float hist_r[16] = {};
     float frac_pos = 0.0f;
 
     std::atomic<float> ext_fill_ratio_{-1.0f};
@@ -71,6 +80,11 @@ struct AudioDsp {
     int16_t last_out_l_ = 0;
     int16_t last_out_r_ = 0;
     float gain_ = 1.0f;
+    double drc_integral_ = 0.0;
+    double drc_smooth_adj_ = 1.0;
+    double fill_ema_ = 0.5;
+    int prev_interp_mode_ = -1;
+    bool prev_ff_high_ = false;
 
     std::vector<float> resamp_scratch_;
     std::vector<float> wsola_in_;
@@ -81,17 +95,17 @@ struct AudioDsp {
     double wsola_acc_ = 0.0;
     bool wsola_primed_ = false;
 
-    AudioDsp();
-    void reset();
-    void clear_ring();
+    STORM_SNES_API AudioDsp();
+    STORM_SNES_API void reset();
+    STORM_SNES_API void clear_ring();
     void flush_rewind_audio();
     void set_rewind_active(bool active);
     void set_fast_forward_mult(float mult);
     void set_muted(bool muted);
     void set_external_fill_ratio(float ratio);
-    void push_source_frames(const int16_t* src_interleaved, int src_frames,
-                            double src_rate, const StormSnesAudioConfig& cfg);
-    int read_frames(int16_t* dst_interleaved, int max_frames);
+    STORM_SNES_API void push_source_frames(const int16_t* src_interleaved, int src_frames,
+                                           double src_rate, const StormSnesAudioConfig& cfg);
+    STORM_SNES_API int read_frames(int16_t* dst_interleaved, int max_frames);
 
 private:
     void init_wsola_tables();
@@ -183,7 +197,7 @@ struct NormalizedCheatLine {
     int format = 0; // 0=auto, 1=PAR, 3=GG, 4=Raw
 };
 
-std::vector<NormalizedCheatLine> parse_and_normalize_cheat_lines(const char* raw_code);
+std::vector<NormalizedCheatLine> parse_and_normalize_cheat_lines(const char* raw_code, bool* out_all_valid = nullptr);
 
 // RetroAchievements Runtime & Hardcore helpers (storm_ra_runtime.cpp + storm_snes_core.cpp)
 struct StormRaState;
