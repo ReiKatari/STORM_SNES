@@ -79,7 +79,8 @@ internal fun computeRewindStepsForTick(
     speedMultiplier: Float,
     rewindInterval: Int = 1,
 ): Pair<Int, Float> {
-    val effSpeed = speedMultiplier.coerceIn(0.5f, 4.0f) / rewindInterval.coerceIn(1, 8).toFloat()
+    val m = speedMultiplier.coerceIn(0.5f, 4.0f)
+    val effSpeed = (when { m <= 0.55f -> 0.20f; m <= 1.05f -> 0.50f; m <= 1.55f -> 1.00f; m <= 2.05f -> 1.50f; m <= 3.05f -> 2.50f; else -> 4.00f }) / rewindInterval.coerceIn(1, 8).toFloat()
     var nextAccum = accum + effSpeed
     var steps = 0
     while (nextAccum >= 1f && steps < 4) {

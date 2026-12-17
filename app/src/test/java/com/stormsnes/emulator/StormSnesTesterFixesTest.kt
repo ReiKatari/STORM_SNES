@@ -22,7 +22,7 @@ class StormSnesTesterFixesTest {
             stepsAt1xInt2 += s
             accum = next
         }
-        assertEquals("1.0x rewind with interval=2 must pop 30 snapshots/sec (1x real time)", 30, stepsAt1xInt2)
+        assertEquals("1.0x calibrated rewind with interval=2 must pop 15 snapshots/60 ticks", 15, stepsAt1xInt2)
 
         accum = 0f
         var stepsAtHalfXInt1 = 0
@@ -31,7 +31,7 @@ class StormSnesTesterFixesTest {
             stepsAtHalfXInt1 += s
             accum = next
         }
-        assertEquals("0.5x rewind with interval=1 must pop 30 snapshots/sec", 30, stepsAtHalfXInt1)
+        assertEquals("0.5x calibrated precision rewind with interval=1 must pop 12 snapshots/60 ticks (2.5x slower)", 12, stepsAtHalfXInt1)
         assertTrue("Double-tap radial window must be >= 420ms", SPEED_HOTKEY_DOUBLE_TAP_WINDOW_MS >= 420L)
     }
 

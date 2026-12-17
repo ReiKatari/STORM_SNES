@@ -1,5 +1,6 @@
 package com.stormsnes.emulator.ui.library
 
+import com.stormsnes.emulator.ui.common.StormModalDialog
 import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.LocalIndication
 import androidx.compose.foundation.background
@@ -39,6 +40,11 @@ import androidx.compose.material.icons.filled.Search
 import androidx.compose.material.icons.filled.Tune
 import androidx.compose.material.icons.filled.ViewList
 import androidx.compose.runtime.Composable
+import androidx.compose.ui.platform.LocalContext
+import androidx.compose.material.icons.automirrored.filled.ExitToApp
+import androidx.compose.material.TextButton
+import android.os.Process
+import android.app.Activity
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -93,6 +99,8 @@ internal fun WatermelonLibraryHeader(
 ) {
     val colors = watermelon
     var overflowOpen by remember { mutableStateOf(false) }
+    var showFullExitConfirm by remember { mutableStateOf(false) }
+    val hostActivity = LocalContext.current as? Activity
     val searchFocusRequester = remember { FocusRequester() }
     val screenWidthDp = LocalConfiguration.current.screenWidthDp
     val compactBar = screenWidthDp < 400
@@ -318,6 +326,9 @@ internal fun WatermelonLibraryHeader(
                         DropdownMenuItem(onClick = { overflowOpen = false; onReportProblem() }) {
                             Text(stringResource(R.string.menu_report_problem))
                         }
+                        DropdownMenuItem(onClick = { overflowOpen = false; showFullExitConfirm = true }) {
+                            Text(stringResource(R.string.pause_exit), color = colors.red)
+                        }
                     }
                 }
 
@@ -333,6 +344,47 @@ internal fun WatermelonLibraryHeader(
                         tint = colors.text2,
                         modifier = Modifier.size(barIconSize),
                     )
+                }
+
+                val exitBtnSrc = remember { MutableInteractionSource() }
+                IconButton(
+                    onClick = { showFullExitConfirm = true },
+                    interactionSource = exitBtnSrc,
+                    modifier = Modifier.size(barBtnSize).stormTvFocusRing(exitBtnSrc, CircleShape),
+                ) {
+                    Icon(
+                        Icons.AutoMirrored.Filled.ExitToApp,
+                        contentDescription = stringResource(R.string.pause_exit),
+                        tint = colors.red,
+                        modifier = Modifier.size(barIconSize),
+                    )
+                }
+                if (showFullExitConfirm) {
+                    StormModalDialog(onDismissRequest = { showFullExitConfirm = false }, maxWidth = 380.dp) {
+                        Column(
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .clip(RoundedCornerShape(18.dp))
+                                .background(colors.surface)
+                                .border(1.dp, colors.line, RoundedCornerShape(18.dp))
+                                .padding(20.dp),
+                        ) {
+                            Text(stringResource(R.string.pause_exit), color = colors.text, fontSize = 17.sp, fontWeight = FontWeight.Bold)
+                            Spacer(Modifier.height(8.dp))
+                            Text(stringResource(R.string.pause_exit) + "?", color = colors.text2, fontSize = 14.sp)
+                            Spacer(Modifier.height(16.dp))
+                            Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.End) {
+                                val noSrc = remember { MutableInteractionSource() }
+                                TextButton(onClick = { showFullExitConfirm = false }, interactionSource = noSrc, modifier = Modifier.stormTvFocusRing(noSrc, RoundedCornerShape(10.dp))) {
+                                    Text(stringResource(R.string.cancel), color = colors.text)
+                                }
+                                val yesSrc = remember { MutableInteractionSource() }
+                                TextButton(onClick = { showFullExitConfirm = false; hostActivity?.finishAffinity(); Process.killProcess(Process.myPid()) }, interactionSource = yesSrc, modifier = Modifier.stormTvFocusRing(yesSrc, RoundedCornerShape(10.dp))) {
+                                    Text(stringResource(R.string.pause_exit), color = colors.red, fontWeight = FontWeight.Bold)
+                                }
+                            }
+                        }
+                    }
                 }
             }
         }

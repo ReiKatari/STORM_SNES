@@ -65,33 +65,23 @@ public:
         }
         // AudioDsp::read_frames already generates a smooth fade tail into remaining frames on underrun.
         int got = storm_snes_read_audio(ctx, dst, numFrames);
-        if (got > 0 && was_underrun_) {
-            const int32_t fade_in = std::min<int32_t>(got, 64);
-            for (int32_t i = 0; i < fade_in; ++i) {
-                const float g = static_cast<float>(i + 1) / static_cast<float>(fade_in);
-                dst[i * 2 + 0] = static_cast<int16_t>(dst[i * 2 + 0] * g);
-                dst[i * 2 + 1] = static_cast<int16_t>(dst[i * 2 + 1] * g);
-            }
-            was_underrun_ = false;
-        }
+        if (got > 0) was_underrun_ = false;
         if (got > 0) {
             last_out_l_ = dst[(got - 1) * 2];
             last_out_r_ = dst[(got - 1) * 2 + 1];
         }
-        if (got < numFrames) {
-            emit_fade_tail_and_zero(dst, got, numFrames);
+        if (got == 0) {
+            emit_fade_tail_and_zero(dst, 0, numFrames);
+            was_underrun_ = true;
+        } else if (got < numFrames) {
+            // AudioDsp::read_frames already wrote a click-free 64-sample decay tail & zeroed remainder.
+            last_out_l_ = 0;
+            last_out_r_ = 0;
             was_underrun_ = true;
         }
-        if (stream) {
-            auto avail = stream->getAvailableFrames();
-            const int32_t cap = stream->getBufferSizeInFrames();
-            if (avail && cap > 0) {
-                const float ratio = std::clamp(
-                    static_cast<float>(avail.value()) / static_cast<float>(cap),
-                    0.0f, 1.0f);
-                storm_snes_set_audio_buffer_level(ctx, ratio);
-            }
-        }
+        // Closed-loop SPSC out_ring occupancy in AudioDsp drives DRC directly;
+        // NEVER feed Oboe Output getAvailableFrames() (which is free space, inverted!)
+
         return oboe::DataCallbackResult::Continue;
     }
 

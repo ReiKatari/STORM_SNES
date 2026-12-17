@@ -8,12 +8,12 @@ namespace StormSnes.Core.Localization;
 public sealed record SnesLanguageInfo(string Code, string NativeName, string EnglishName);
 
 /// <summary>
-/// Complete 12-language localization dictionary for STORM SNES 1.4.7.
+/// Complete 12-language localization dictionary for STORM SNES 1.4.8.
 /// Enforces 100% key parity across all 12 languages, full words, and zero em-dashes.
 /// </summary>
 public static class SnesLoc
 {
-    public const string AppVersion = "1.4.7";
+    public const string AppVersion = "1.4.8";
 
     public static event Action<string>? LanguageChanged;
 

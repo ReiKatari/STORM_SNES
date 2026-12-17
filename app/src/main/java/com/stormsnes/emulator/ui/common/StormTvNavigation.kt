@@ -205,11 +205,24 @@ fun StormRequestInitialFocus(
     }
 }
 
+
+fun isSoftwareKeyboardVisible(view: android.view.View?): Boolean {
+    if (view == null) return false
+    return runCatching {
+        androidx.core.view.ViewCompat.getRootWindowInsets(view)
+            ?.isVisible(androidx.core.view.WindowInsetsCompat.Type.ime()) == true
+    }.getOrDefault(false)
+}
+
 private class StormDialogWindowCallback(
+    private val window: Window,
     private val delegate: Window.Callback,
     private val dispatcher: StormTvInputDispatcher,
 ) : Window.Callback by delegate {
     override fun dispatchKeyEvent(event: KeyEvent): Boolean {
+        if (isSoftwareKeyboardVisible(window.decorView) && event.keyCode != KeyEvent.KEYCODE_BUTTON_B) {
+            return delegate.dispatchKeyEvent(event)
+        }
         return dispatcher.dispatchKeyEvent(event) { delegate.dispatchKeyEvent(it) }
     }
 
@@ -259,7 +272,7 @@ fun StormDialogGamepadInputEffect(
                 onPrevTab = { val cb = curOnPrevTab.value; if (cb != null) { cb(); true } else false },
                 onNextTab = { val cb = curOnNextTab.value; if (cb != null) { cb(); true } else false },
             )
-            val wrapped = StormDialogWindowCallback(orig, dispatcher)
+            val wrapped = StormDialogWindowCallback(dialogWindow, orig, dispatcher)
             dialogWindow.callback = wrapped
             onDispose {
                 if (dialogWindow.callback === wrapped) {
@@ -285,6 +298,7 @@ fun Modifier.stormGamepadTextField(
         .focusRequester(focusRequester)
         .stormTvFocusRing(interactionSource = src, shape = shape, focusScale = 1.01f)
         .onPreviewKeyEvent { ev ->
+            if (isSoftwareKeyboardVisible(view)) return@onPreviewKeyEvent false
             if (ev.type != KeyEventType.KeyDown) return@onPreviewKeyEvent false
             when (ev.key) {
                 Key.ButtonA, Key.DirectionCenter, Key.Enter, Key.NumPadEnter -> {

@@ -516,7 +516,7 @@ void AudioDsp::push_source_frames(const int16_t* src_interleaved, int src_frames
         }
         // OutputPacer jitter-adaptive resampling micro-nudge (+-0.4% cap) + PI controller
         fill_ema_ = fill_ema_ * 0.90 + fill_ratio * 0.10;
-        const double max_skew = std::clamp(static_cast<double>(cfg.drc_max_skew), 0.0, 0.004);
+        const double max_skew = std::clamp(static_cast<double>(cfg.drc_max_skew), 0.0, 0.010);
         const double err = fill_ema_ - 0.5;
         drc_integral_ = std::clamp(drc_integral_ * 0.992 + err * 0.004, -max_skew, max_skew);
         const double raw_skew = std::clamp(err * (2.0 * max_skew * 0.75) + drc_integral_, -max_skew, max_skew);

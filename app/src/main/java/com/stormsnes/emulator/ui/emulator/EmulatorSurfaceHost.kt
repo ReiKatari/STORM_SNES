@@ -280,7 +280,7 @@ internal class EmulatorSurfaceHost(
     }
 
     fun updateSurfaceFrameRateHint(frameGenEnabled: Boolean) {
-        if (Build.VERSION.SDK_INT < Build.VERSION_CODES.R) return
+        if (Build.VERSION.SDK_INT < Build.VERSION_CODES.R || displayRefreshHz < 75f) return
         val canDouble = frameGenEnabled && displayRefreshHz >= 85f
         val targetRate = if (canDouble) baseNativeFps * 2f else baseNativeFps
         if (lastHintedFrameRate == targetRate) return
@@ -487,6 +487,7 @@ internal class EmulatorSurfaceHost(
     }
 
     private fun createVulkanSurfaceView(): SurfaceView = SurfaceView(activity).apply {
+        keepScreenOn = true
         holder.addCallback(object : SurfaceHolder.Callback {
             private fun tryInitVulkanSurface(holder: SurfaceHolder, fallbackOnFail: Boolean) {
                 val driverPath = SnesPrefs.coreConfigState.value.customVulkanDriverPath

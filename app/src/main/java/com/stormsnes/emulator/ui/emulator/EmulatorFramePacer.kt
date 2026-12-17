@@ -91,7 +91,7 @@ internal class EmulatorFramePacer(
         val baseStepNs = surfaceHost.targetFrameDurationNs
         val stepNs = if (slow) baseStepNs * 2L else baseStepNs
         val resumed = isActivityResumedProvider()
-        if (!slow && !thermalThrottle && !frameGenActive && surfaceHost.displayRefreshHz in 58f..62f &&
+        if (!surfaceHost.useVulkanState.value && !slow && !thermalThrottle && !frameGenActive && surfaceHost.displayRefreshHz in 58f..62f &&
             stepNs in 16_000_000L..17_500_000L && resumed
         ) {
             awaitNextChoreographerVsync(frameVsyncSeq)

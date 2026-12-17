@@ -5,6 +5,10 @@
 #include <dlfcn.h>
 #include <unistd.h>
 #include <sys/syscall.h>
+#include <sys/system_properties.h>
+#include <android/api-level.h>
+#include <cstring>
+#include <cctype>
 
 namespace storm {
 
@@ -33,7 +37,28 @@ void* get_libandroid_handle() {
 
 } // namespace
 
+static bool is_adpf_safe_device() {
+    // Android 13 (API 33) vendor PowerHAL on Rockchip/Amlogic/Allwinner TV boxes
+    // (e.g. H96 MAX V58 / RK3588) can stall or crash after ~1000 ADPF binder reports.
+    if (android_get_device_api_level() < 34) return false;
+    char prop[PROP_VALUE_MAX] = {};
+    const char* keys[] = { "ro.board.platform", "ro.hardware", "ro.soc.manufacturer" };
+    for (const char* k : keys) {
+        prop[0] = '\0';
+        if (__system_property_get(k, prop) > 0) {
+            for (char* c = prop; *c; ++c) *c = static_cast<char>(std::tolower(static_cast<unsigned char>(*c)));
+            if (std::strstr(prop, "rk") || std::strstr(prop, "rockchip") ||
+                std::strstr(prop, "amlogic") || std::strstr(prop, "meson") ||
+                std::strstr(prop, "allwinner") || std::strstr(prop, "sunxi")) {
+                return false;
+            }
+        }
+    }
+    return true;
+}
+
 AdpfHintSession::AdpfHintSession() {
+    if (!is_adpf_safe_device()) return;
     void* handle = get_libandroid_handle();
     if (!handle) return;
 

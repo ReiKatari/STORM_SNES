@@ -51,11 +51,11 @@ class RewindSpeedAndPlayer2Test {
         assertEquals(5, nearestRewindPresetIndex(9.0f))
 
         val expectedTotals = mapOf(
-            0.5f to 5,
-            1.0f to 10,
-            1.5f to 15,
-            2.0f to 20,
-            3.0f to 30,
+            0.5f to 2,
+            1.0f to 5,
+            1.5f to 10,
+            2.0f to 15,
+            3.0f to 25,
             4.0f to 40,
         )
         for ((speed, expectedSteps) in expectedTotals) {

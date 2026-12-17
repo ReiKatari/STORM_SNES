@@ -2,10 +2,10 @@
   "schema": "storm.emu.qa/1",
   "emulator": "STORM SNES",
   "package": "com.stormsnes.emulator",
-  "version": "1.4.7",
-  "version_code": 147,
-  "artifact_path": "releases/STORM_SNES_1.4.7.apk",
-  "artifact_sha256": "16b287c5b8f3cfa71b3a8fdc094550216e03036483a792a617e042f7e60d2b49",
+  "version": "1.4.8",
+  "version_code": 148,
+  "artifact_path": "releases/STORM_SNES_1.4.8.apk",
+  "artifact_sha256": "ec97f1365624eca7666214fb4be0d81c2213566ecc584b8d03e0e4184808233e",
   "device": {
     "serial": "R5CY52F0SKW",
     "model": "SM-S938B",
@@ -60,23 +60,23 @@
     "tester_fixes_bug_t1_t7_verified": true
   },
   "notes": "Verified on physical Samsung Galaxy S25 Ultra (SM-S938B, R5CY52F0SKW, Android 17, Adreno 830). Live ROM boot (Breath of Fire US .sfc) cleanly entered EmulatorActivity with 0 fatal logcat lines. All 94 JVM unit tests PASS including BUG-T1..BUG-T7 fixes (ADPF throttle, thermal main-thread marshal, RA ping thread safety + boot hardcore guard, rewindInterval scaling + 450ms radial window + PauseMenu speed bar, dedicated P2 device/vibration/turbo settings, Compose Dialog gamepad callback & TextField IME activation, Vulkan driver meta.json persistence). Signed Windows x64 Setup + ZIP built.",
-  "verified_at_utc": "2026-12-17T13:29:13Z",
+  "verified_at_utc": "2026-12-17T20:54:21Z",
   "release_artifacts": {
     "android_apk": {
-      "path": "releases/STORM_SNES_1.4.7.apk",
-      "sha256": "16b287c5b8f3cfa71b3a8fdc094550216e03036483a792a617e042f7e60d2b49",
-      "size_bytes": 32985814
+      "path": "releases/STORM_SNES_1.4.8.apk",
+      "sha256": "ec97f1365624eca7666214fb4be0d81c2213566ecc584b8d03e0e4184808233e",
+      "size_bytes": 32986264
     },
     "windows_setup": {
-      "path": "releases/STORM_SNES_1.4.7_Setup.exe",
-      "sha256": "033ab84a61abeec6582fa3d1fd7c1dbeb1df9c15136ef697deaf465df1970dc2",
+      "path": "releases/STORM_SNES_1.4.8_Setup.exe",
+      "sha256": "bef894ca9aa3cbc6c0a96c6e24987f7932349c006bd374ebec46f34b7904a7a9",
       "size_bytes": 127814056
     },
     "windows_zip": {
-      "path": "releases/STORM_SNES_1.4.7_Windows.zip",
-      "sha256": "63f3e8e97e568997ee64f4cf699a365494a4699fcc4f7ca72d9d64282bbd2927",
-      "size_bytes": 75750583
+      "path": "releases/STORM_SNES_1.4.8_Windows.zip",
+      "sha256": "ba0129740affba0415d33b2736aca88c86c8d69c2a7ca0f5252da04619e9c772",
+      "size_bytes": 75750556
     }
   },
-  "previous_version": "1.4.6"
+  "previous_version": "1.4.7"
 }
