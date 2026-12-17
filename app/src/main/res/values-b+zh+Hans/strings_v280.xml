@@ -206,4 +206,5 @@
     <string name="overlay_left_mode_arcade_lever">八向街机摇杆</string>
     <string name="overlay_left_mode_arcade_floating">悬浮街机摇杆</string>
     <string name="gamepad_deadzone_title">摇杆死区</string>
+    <string name="input_assigned_controller">已分配手柄</string>
 </resources>

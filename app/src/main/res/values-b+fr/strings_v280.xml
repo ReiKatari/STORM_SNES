@@ -206,4 +206,5 @@
     <string name="overlay_left_mode_arcade_lever">Levier arcade 8 directions</string>
     <string name="overlay_left_mode_arcade_floating">Stick arcade flottant</string>
     <string name="gamepad_deadzone_title">Zone morte du stick</string>
+    <string name="input_assigned_controller">Manette attribuée</string>
 </resources>

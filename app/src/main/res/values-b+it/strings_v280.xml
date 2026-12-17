@@ -206,4 +206,5 @@
     <string name="overlay_left_mode_arcade_lever">Leva arcade a 8 direzioni</string>
     <string name="overlay_left_mode_arcade_floating">Stick arcade mobile</string>
     <string name="gamepad_deadzone_title">Zona morta stick</string>
+    <string name="input_assigned_controller">Controller assegnato</string>
 </resources>

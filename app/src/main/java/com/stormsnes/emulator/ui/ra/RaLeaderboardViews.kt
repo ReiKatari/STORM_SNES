@@ -56,6 +56,12 @@ import com.stormsnes.emulator.ui.theme.Manrope
 import com.stormsnes.emulator.ui.theme.SpaceGrotesk
 import com.stormsnes.emulator.ui.theme.WatermelonColors
 import com.stormsnes.emulator.ui.theme.WatermelonMono
+import androidx.compose.foundation.LocalIndication
+import androidx.compose.foundation.interaction.MutableInteractionSource
+import androidx.compose.ui.focus.FocusRequester
+import androidx.compose.ui.focus.focusRequester
+import com.stormsnes.emulator.ui.common.StormRequestInitialFocus
+import com.stormsnes.emulator.ui.common.stormTvFocusRing
 import com.stormsnes.emulator.ui.theme.watermelon
 import kotlinx.coroutines.launch
 
@@ -73,6 +79,8 @@ fun WatermelonAchievementList(
     val colors = watermelon
     val scope = rememberCoroutineScope()
 
+    val listInitialFocus = remember { FocusRequester() }
+    StormRequestInitialFocus(listInitialFocus, key = session.gameId)
     var selectedTypeFilter by rememberSaveable { mutableStateOf(RaTypeFilter.ALL) }
     var selectedStateFilter by rememberSaveable { mutableStateOf(RaStateFilter.ALL) }
     var missableOnly by rememberSaveable { mutableStateOf(false) }

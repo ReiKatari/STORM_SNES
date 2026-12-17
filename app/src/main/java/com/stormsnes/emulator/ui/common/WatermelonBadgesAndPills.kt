@@ -176,7 +176,8 @@ fun stormModalBackBarReservedHeight(isLandscape: Boolean): Dp =
 
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
-fun StormDialogImmersiveEffect() {
+fun StormDialogImmersiveEffect(onBack: (() -> Unit)? = null) {
+    StormDialogGamepadInputEffect(onBack = onBack)
     val view = LocalView.current
     val context = LocalContext.current
     val dialogWindow = (view.parent as? DialogWindowProvider)?.window

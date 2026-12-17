@@ -84,4 +84,49 @@ internal object SnesGamepadPortPrefs {
         val slot = playerIndex.coerceIn(0, MAX_PLAYERS - 1)
         portPrefs(context).edit().putFloat("deadzone_p${slot + 1}", deadzone.coerceIn(0.15f, 0.75f)).apply()
     }
+
+    fun getPlayerDeviceDescriptor(context: Context, playerIndex: Int): String {
+        val slot = playerIndex.coerceIn(0, MAX_PLAYERS - 1)
+        return portPrefs(context).getString("device_desc_p${slot + 1}", "") ?: ""
+    }
+
+    fun setPlayerDeviceDescriptor(context: Context, playerIndex: Int, descriptor: String) {
+        val slot = playerIndex.coerceIn(0, MAX_PLAYERS - 1)
+        val clean = descriptor.trim()
+        val edit = portPrefs(context).edit()
+        if (clean.isNotEmpty()) {
+            for (other in 0 until MAX_PLAYERS) {
+                if (other != slot && getPlayerDeviceDescriptor(context, other) == clean) {
+                    edit.putString("device_desc_p${other + 1}", "")
+                }
+            }
+        }
+        edit.putString("device_desc_p${slot + 1}", clean).apply()
+    }
+
+    fun getPlayerTurboRateHz(context: Context, playerIndex: Int): Int {
+        val slot = playerIndex.coerceIn(0, MAX_PLAYERS - 1)
+        if (slot == 0) return SnesPrefs.coreConfigState.value.turboRateHz.coerceIn(5, 30)
+        return portPrefs(context).getInt("turbo_hz_p${slot + 1}", 15).coerceIn(5, 30)
+    }
+
+    fun setPlayerTurboRateHz(context: Context, playerIndex: Int, hz: Int) {
+        val slot = playerIndex.coerceIn(0, MAX_PLAYERS - 1)
+        val clamped = hz.coerceIn(5, 30)
+        if (slot == 0) {
+            SnesPrefs.updateCoreConfig { it.copy(turboRateHz = clamped) }
+        } else {
+            portPrefs(context).edit().putInt("turbo_hz_p${slot + 1}", clamped).apply()
+        }
+    }
+
+    fun isPlayerVibrationEnabled(context: Context, playerIndex: Int): Boolean {
+        val slot = playerIndex.coerceIn(0, MAX_PLAYERS - 1)
+        return portPrefs(context).getBoolean("vibration_p${slot + 1}", true)
+    }
+
+    fun setPlayerVibrationEnabled(context: Context, playerIndex: Int, enabled: Boolean) {
+        val slot = playerIndex.coerceIn(0, MAX_PLAYERS - 1)
+        portPrefs(context).edit().putBoolean("vibration_p${slot + 1}", enabled).apply()
+    }
 }

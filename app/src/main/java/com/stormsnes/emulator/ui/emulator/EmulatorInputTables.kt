@@ -7,6 +7,7 @@ import android.view.InputDevice
 import android.view.KeyEvent
 import com.stormsnes.emulator.model.GamepadAxisBinding
 import com.stormsnes.emulator.model.PhysicalAction
+import com.stormsnes.emulator.ui.settings.SnesGamepadPortPrefs
 
 internal class FastPlayerInputTable(
     val keyMasks: Map<Int, Int>,
@@ -190,8 +191,25 @@ internal fun discoverGamepadDeviceSlots(
             padDevices.add(dev)
         }
     }
-    val unassigned = ArrayList<InputDevice>()
+    val pinnedByDesc = HashMap<String, Int>()
+    for (slot in 0 until maxPlayers) {
+        val desc = SnesGamepadPortPrefs.getPlayerDeviceDescriptor(context, slot)
+        if (desc.isNotBlank() && !pinnedByDesc.containsKey(desc)) {
+            pinnedByDesc[desc] = slot
+        }
+    }
+    val remainingAfterPin = ArrayList<InputDevice>()
     for (dev in padDevices) {
+        val pinned = pinnedByDesc[dev.descriptor]
+        if (pinned != null && pinned in 0 until maxPlayers && !usedSlots[pinned]) {
+            usedSlots[pinned] = true
+            slotMap.put(dev.id, pinned)
+        } else {
+            remainingAfterPin.add(dev)
+        }
+    }
+    val unassigned = ArrayList<InputDevice>()
+    for (dev in remainingAfterPin) {
         val cn = dev.controllerNumber
         if (cn in 1..maxPlayers && !usedSlots[cn - 1]) {
             usedSlots[cn - 1] = true

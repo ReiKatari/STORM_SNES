@@ -44,7 +44,11 @@ import androidx.compose.ui.unit.sp
 import com.stormsnes.emulator.R
 import com.stormsnes.emulator.data.SnesPrefs
 import com.stormsnes.emulator.model.PhysicalAction
+import android.hardware.input.InputManager
+import com.stormsnes.emulator.ui.common.StormDsPreferenceCard
 import com.stormsnes.emulator.ui.common.StormDsSeekBarPreferenceCard
+import com.stormsnes.emulator.ui.common.StormDsSwitchPreferenceCard
+import com.stormsnes.emulator.ui.emulator.isPhysicalGamepadDevice
 import com.stormsnes.emulator.ui.common.stormTvFocusRing
 import com.stormsnes.emulator.ui.emulator.overlay.ButtonThemeManager
 import com.stormsnes.emulator.ui.emulator.overlay.SnesButtonStyle
@@ -139,6 +143,46 @@ fun PhysicalInputSetupContent(
             },
         )
 
+        val connectedPads = remember(refreshTick, activePlayer) {
+            val im = context.getSystemService(InputManager::class.java)
+            im?.inputDeviceIds?.toList()?.mapNotNull { id ->
+                val dev = im.getInputDevice(id) ?: return@mapNotNull null
+                if (!isPhysicalGamepadDevice(dev)) return@mapNotNull null
+                dev.descriptor to (dev.name?.trim().orEmpty().ifBlank { "Gamepad #${dev.id}" })
+            } ?: emptyList()
+        }
+        val assignedDesc = remember(refreshTick, activePlayer) {
+            SnesGamepadPortPrefs.getPlayerDeviceDescriptor(context, activePlayer)
+        }
+        val assignedLabel = remember(assignedDesc, connectedPads) {
+            if (assignedDesc.isBlank()) "Auto"
+            else connectedPads.firstOrNull { it.first == assignedDesc }?.second ?: assignedDesc.take(18)
+        }
+        StormDsPreferenceCard(
+            title = "${stringResource(R.string.input_assigned_controller)} (${activePlayer + 1}P)",
+            summary = assignedLabel,
+            horizontalPadding = 0.dp,
+            onClick = {
+                val options = listOf("") + connectedPads.map { it.first }
+                val curIdx = options.indexOf(assignedDesc).coerceAtLeast(0)
+                val nextDesc = options[(curIdx + 1) % options.size]
+                SnesGamepadPortPrefs.setPlayerDeviceDescriptor(context, activePlayer, nextDesc)
+                refreshTick++
+            },
+        )
+        val playerVib = remember(refreshTick, activePlayer) {
+            SnesGamepadPortPrefs.isPlayerVibrationEnabled(context, activePlayer)
+        }
+        StormDsSwitchPreferenceCard(
+            title = "${stringResource(R.string.overlay_haptics)} (${activePlayer + 1}P)",
+            summary = stringResource(R.string.sensor_rumble),
+            checked = playerVib,
+            horizontalPadding = 0.dp,
+            onCheckedChange = {
+                SnesGamepadPortPrefs.setPlayerVibrationEnabled(context, activePlayer, it)
+                refreshTick++
+            },
+        )
         val playerDeadzone = remember(refreshTick, activePlayer) {
             SnesGamepadPortPrefs.getPlayerDeadzone(context, activePlayer)
         }
@@ -246,22 +290,23 @@ fun PhysicalInputSetupContent(
             icon = Icons.Filled.Bolt,
             accent = Color(0xFFF59E0B),
         )
-        if (activePlayer == 0) {
-            val coreCfg = SnesPrefs.coreConfigState.value
-            StormDsSeekBarPreferenceCard(
-                title = stringResource(R.string.ctrl_turbo_rate),
-                valueText = "${coreCfg.turboRateHz} Hz",
-                value = coreCfg.turboRateHz.toFloat(),
-                valueRange = 5f..30f,
-                steps = 24,
-                formatValue = { "${kotlin.math.round(it).toInt().coerceIn(5, 30)} Hz" },
-                horizontalPadding = 0.dp,
-                onValueChangeFinished = { v ->
-                    val hz = kotlin.math.round(v).toInt().coerceIn(5, 30)
-                    SnesPrefs.updateCoreConfig { it.copy(turboRateHz = hz) }
-                },
-            )
+        val playerTurboHz = remember(refreshTick, activePlayer, SnesPrefs.coreConfigState.value.turboRateHz) {
+            SnesGamepadPortPrefs.getPlayerTurboRateHz(context, activePlayer)
         }
+        StormDsSeekBarPreferenceCard(
+            title = "${stringResource(R.string.ctrl_turbo_rate)} (${activePlayer + 1}P)",
+            valueText = "$playerTurboHz Hz",
+            value = playerTurboHz.toFloat(),
+            valueRange = 5f..30f,
+            steps = 24,
+            formatValue = { "${kotlin.math.round(it).toInt()} Hz" },
+            horizontalPadding = 0.dp,
+            onValueChangeFinished = { raw ->
+                val hz = kotlin.math.round(raw).toInt().coerceIn(5, 30)
+                SnesGamepadPortPrefs.setPlayerTurboRateHz(context, activePlayer, hz)
+                refreshTick++
+            },
+        )
         TURBO_ACTIONS.forEach { action ->
             val keyCode = remember(refreshTick, awaitingAction, activePlayer) {
                 SnesGamepadPortPrefs.getPlayerKeyCodeForAction(context, activePlayer, action)

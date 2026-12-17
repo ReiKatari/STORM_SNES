@@ -38,6 +38,32 @@ object RomRepository {
 
     private val storageKeyCache = ConcurrentHashMap<String, String>()
     private val archiveSizeFingerprints = ConcurrentHashMap<String, Long>()
+    @Volatile private var archiveFpLoaded = false
+
+    private fun ensureArchiveFingerprintsLoaded(context: Context) {
+        if (archiveFpLoaded) return
+        synchronized(archiveSizeFingerprints) {
+            if (archiveFpLoaded) return
+            runCatching {
+                val prefs = context.applicationContext.getSharedPreferences("storm_snes_archive_fp", Context.MODE_PRIVATE)
+                for ((k, v) in prefs.all) {
+                    if (v is Long) archiveSizeFingerprints[k] = v
+                }
+            }
+            archiveFpLoaded = true
+        }
+    }
+
+    private fun saveArchiveFingerprint(context: Context, uriStr: String, fp: Long) {
+        archiveSizeFingerprints[uriStr] = fp
+        runCatching {
+            context.applicationContext
+                .getSharedPreferences("storm_snes_archive_fp", Context.MODE_PRIVATE)
+                .edit()
+                .putLong(uriStr, fp)
+                .apply()
+        }
+    }
 
     // .msu and .pcm are MSU-1 companion data/audio files, NEVER standalone ROM entries
     private val ROM_EXTENSIONS = setOf("sfc", "smc", "swc", "fig", "mgd", "bs", "st")
@@ -341,6 +367,7 @@ object RomRepository {
         forceRescan: Boolean,
     ) {
         if (depth > 8) return
+        ensureArchiveFingerprintsLoaded(context)
         val children = dir.listFiles() ?: return
         val siblingLowerNames = HashSet<String>(children.size)
         for (c in children) {
@@ -362,21 +389,25 @@ object RomRepository {
             val childSize = child.length()
             val fingerprint = childSize xor (child.lastModified() shl 20)
             val prev = existingByUri[uriStr]
-            val hasMsuCompanions = hasMsu1CompanionsInSet(name, siblingLowerNames) ||
-                (isArchive && prev?.hasMsu1 != true && hasMsu1EntriesInArchive(context, uri, ext))
+            val hasMsuSiblings = hasMsu1CompanionsInSet(name, siblingLowerNames)
+            val savedFp = archiveSizeFingerprints[uriStr]
+            val archiveCacheHit = isArchive && prev != null && (savedFp == fingerprint || (savedFp == null && prev.md5.isNotBlank()))
             if (prev != null && !forceRescan && prev.platform in VALID_PLATFORMS && prev.md5.isNotBlank() &&
-                (if (isArchive) archiveSizeFingerprints[uriStr] == fingerprint else (childSize <= 0L || prev.romSize == childSize))
+                (if (isArchive) archiveCacheHit else (childSize <= 0L || prev.romSize == childSize))
             ) {
-                out.add(normalizeMsu1Tagging(prev, hasMsuCompanions, dirPath))
+                if (isArchive && savedFp == null) saveArchiveFingerprint(context, uriStr, fingerprint)
+                out.add(normalizeMsu1Tagging(prev, hasMsuSiblings || prev.hasMsu1, dirPath))
                 continue
             }
+            val hasMsuCompanions = hasMsuSiblings ||
+                (isArchive && prev?.hasMsu1 != true && hasMsu1EntriesInArchive(context, uri, ext))
             val inspected = inspectUri(context, uri, name)?.let { fresh ->
                 val tagged = normalizeMsu1Tagging(fresh, hasMsuCompanions, dirPath)
                 val metaPrev = prev ?: existingByStorageKey[getRomStorageKey(tagged)]
                 mergeUserMetadata(tagged, metaPrev)
             }
             if (inspected != null) {
-                if (isArchive) archiveSizeFingerprints[uriStr] = fingerprint
+                if (isArchive) saveArchiveFingerprint(context, uriStr, fingerprint)
                 out.add(inspected)
             }
         }
@@ -392,19 +423,27 @@ object RomRepository {
         forceRescan: Boolean,
     ) {
         if (depth > 8) return
+        ensureArchiveFingerprintsLoaded(context)
         val children = runCatching { dir.listFiles() }.getOrDefault(emptyArray())
+        val childNames = arrayOfNulls<String>(children.size)
+        val childIsDir = BooleanArray(children.size)
         val siblingLowerNames = HashSet<String>(children.size)
-        for (c in children) {
+        for (i in children.indices) {
+            val c = children[i]
             val n = c.name
-            if (c.isFile && !n.isNullOrBlank()) {
+            val isDir = c.isDirectory
+            childNames[i] = n
+            childIsDir[i] = isDir
+            if (!isDir && !n.isNullOrBlank()) {
                 siblingLowerNames.add(n.lowercase(Locale.ROOT))
             }
         }
         val dirNameHint = dir.name.orEmpty()
 
-        for (child in children) {
-            val childName = child.name ?: continue
-            if (child.isDirectory) {
+        for (i in children.indices) {
+            val child = children[i]
+            val childName = childNames[i] ?: continue
+            if (childIsDir[i]) {
                 scanDocumentDir(context, child, existingByUri, existingByStorageKey, out, depth + 1, forceRescan)
                 continue
             }
@@ -413,25 +452,46 @@ object RomRepository {
 
             val uriStr = child.uri.toString()
             val isArchive = ext in ARCHIVE_EXTENSIONS
-            val childSize = child.length()
-            val fingerprint = childSize xor (child.lastModified() shl 20)
             val prev = existingByUri[uriStr]
-            val hasMsuCompanions = hasMsu1CompanionsInSet(childName, siblingLowerNames) ||
-                (isArchive && prev?.hasMsu1 != true && hasMsu1EntriesInArchive(context, child.uri, ext))
-            if (prev != null && !forceRescan && prev.platform in VALID_PLATFORMS && prev.md5.isNotBlank() &&
-                (if (isArchive) archiveSizeFingerprints[uriStr] == fingerprint else (childSize <= 0L || prev.romSize == childSize))
-            ) {
-                out.add(normalizeMsu1Tagging(prev, hasMsuCompanions, dirNameHint))
-                continue
+            val hasMsuSiblings = hasMsu1CompanionsInSet(childName, siblingLowerNames)
+            if (prev != null && !forceRescan && prev.platform in VALID_PLATFORMS && prev.md5.isNotBlank()) {
+                val savedFp = archiveSizeFingerprints[uriStr]
+                if (isArchive) {
+                    if (savedFp != null) {
+                        val childSize = child.length()
+                        val fingerprint = childSize xor (child.lastModified() shl 20)
+                        if (savedFp == fingerprint) {
+                            out.add(normalizeMsu1Tagging(prev, hasMsuSiblings || prev.hasMsu1, dirNameHint))
+                            continue
+                        }
+                    } else {
+                        val childSize = child.length()
+                        val fingerprint = childSize xor (child.lastModified() shl 20)
+                        saveArchiveFingerprint(context, uriStr, fingerprint)
+                        out.add(normalizeMsu1Tagging(prev, hasMsuSiblings || prev.hasMsu1, dirNameHint))
+                        continue
+                    }
+                } else {
+                    val childSize = child.length()
+                    if (childSize <= 0L || prev.romSize == childSize) {
+                        out.add(normalizeMsu1Tagging(prev, hasMsuSiblings || prev.hasMsu1, dirNameHint))
+                        continue
+                    }
+                }
             }
 
+            val hasMsuCompanions = hasMsuSiblings ||
+                (isArchive && prev?.hasMsu1 != true && hasMsu1EntriesInArchive(context, child.uri, ext))
             val inspected = inspectUri(context, child.uri, childName)?.let { fresh ->
                 val tagged = normalizeMsu1Tagging(fresh, hasMsuCompanions, dirNameHint)
                 val metaPrev = prev ?: existingByStorageKey[getRomStorageKey(tagged)]
                 mergeUserMetadata(tagged, metaPrev)
             }
             if (inspected != null) {
-                if (isArchive) archiveSizeFingerprints[uriStr] = fingerprint
+                if (isArchive) {
+                    val childSize = child.length()
+                    saveArchiveFingerprint(context, uriStr, childSize xor (child.lastModified() shl 20))
+                }
                 out.add(inspected)
             }
         }

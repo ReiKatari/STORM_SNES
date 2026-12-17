@@ -143,7 +143,7 @@ class Rules25To27ContractTest {
     @Test
     fun rule27_unifiedSpeedHotkeyGesturesTapToggleHoldMomentaryDoubleTapWheel() {
         assertEquals(260L, SPEED_HOTKEY_HOLD_THRESHOLD_MS)
-        assertEquals(280L, SPEED_HOTKEY_DOUBLE_TAP_WINDOW_MS)
+        assertEquals(450L, SPEED_HOTKEY_DOUBLE_TAP_WINDOW_MS)
 
         var active = false
         var wheelOpens = 0
@@ -166,10 +166,10 @@ class Rules25To27ContractTest {
         assertEquals(0, wheelOpens)
 
         // 2. Press and hold (>= 260ms) activates momentarily and turns OFF on release without opening wheel
-        assertFalse(sm.onDown(2000L, Offset.Zero))
+        assertFalse(sm.onDown(2300L, Offset.Zero))
         assertTrue(sm.onHoldTimeout())
         assertTrue("Hold must activate momentarily", active)
-        sm.onUp(2400L)
+        sm.onUp(2700L)
         assertFalse("Hold release must deactivate", active)
         assertEquals("Hold must never open radial wheel", 0, wheelOpens)
 
@@ -178,7 +178,7 @@ class Rules25To27ContractTest {
         sm.onUp(3060L)
         assertTrue(active)
         assertTrue("Fast double-tap must open radial wheel", sm.onDown(3220L, Offset(10f, 20f)))
-        sm.onUp(3280L)
+        sm.onUp(3450L)
         assertFalse("Double-tap must restore pre-tap OFF state", active)
         assertEquals(1, wheelOpens)
 
@@ -197,8 +197,8 @@ class Rules25To27ContractTest {
     fun version145_noForbiddenDashes_andUiFilesRespectLocCap() {
         val root = resolveRepoRoot()
         val gradle = File(root, "app/build.gradle.kts").readText(Charsets.UTF_8)
-        assertTrue(gradle.contains("versionName = \"1.4.5\""))
-        assertTrue(gradle.contains("versionCode = 145"))
+        assertTrue(gradle.contains("versionName = \"1.4.7\""))
+        assertTrue(gradle.contains("versionCode = 147"))
         assertTrue(SnesCoreConfig().hideTouchOnGamepad)
 
         val forbiddenDashes = listOf('\u2012', '\u2013', '\u2014', '\u2015')

@@ -70,12 +70,11 @@ fun MultiplayerPanelContent(
     val colors = watermelon
     LaunchedEffect(Unit) { SnesOverlayExtras.ensureInit(context) }
     val portMode = SnesOverlayExtras.peripheralModeState.intValue
-    val selectedPortMode = if (portMode in 0..2) portMode else 0
+    val selectedPortMode = portMode.coerceIn(0, 5)
 
     Column(
         modifier = Modifier
             .fillMaxWidth()
-            .verticalScroll(rememberScrollState())
             .padding(16.dp),
         verticalArrangement = Arrangement.spacedBy(12.dp),
     ) {
@@ -112,6 +111,9 @@ fun MultiplayerPanelContent(
             SnesOverlayExtras.PERIPH_STANDARD_1P to stringResource(R.string.mp_mode_1p),
             SnesOverlayExtras.PERIPH_COOP_2P to stringResource(R.string.mp_mode_2p),
             SnesOverlayExtras.PERIPH_MULTITAP_5P to stringResource(R.string.mp_mode_multitap),
+            SnesOverlayExtras.PERIPH_SUPER_SCOPE to "Super Scope",
+            SnesOverlayExtras.PERIPH_SNES_MOUSE to "SNES Mouse",
+            SnesOverlayExtras.PERIPH_JUSTIFIER to "Konami Justifier",
         ).forEach { (idx, label) ->
             val sel = selectedPortMode == idx
             Row(
@@ -136,7 +138,7 @@ fun MultiplayerPanelContent(
                     modifier = Modifier.weight(1f),
                 )
                 if (sel) {
-                    Text("ACTIVE", color = colors.green, fontFamily = WatermelonMono, fontSize = 11.sp, fontWeight = FontWeight.Bold)
+                    Text(stringResource(R.string.enabled), color = colors.green, fontFamily = WatermelonMono, fontSize = 11.sp, fontWeight = FontWeight.Bold)
                 }
             }
         }
@@ -163,10 +165,16 @@ fun MultiplayerDialog(
         fillHeight = false,
         showBottomBackButton = true,
     ) {
-        MultiplayerPanelContent(
-            nativeHandle = nativeHandle,
-            romTitle = romTitle,
-            onConfigChanged = onConfigChanged,
-        )
+        Column(
+            modifier = Modifier
+                .fillMaxWidth()
+                .verticalScroll(rememberScrollState()),
+        ) {
+            MultiplayerPanelContent(
+                nativeHandle = nativeHandle,
+                romTitle = romTitle,
+                onConfigChanged = onConfigChanged,
+            )
+        }
     }
 }

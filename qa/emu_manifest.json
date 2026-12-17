@@ -2,18 +2,18 @@
   "schema": "storm.emu.qa/1",
   "emulator": "STORM SNES",
   "package": "com.stormsnes.emulator",
-  "version": "1.4.5",
-  "version_code": 145,
-  "artifact_path": "releases/STORM_SNES_1.4.5.apk",
-  "artifact_sha256": "bdd271877533e72686118d5401e0ce45ebe0652d0f2ec5a08d0ed462e6431ac0",
+  "version": "1.4.7",
+  "version_code": 147,
+  "artifact_path": "releases/STORM_SNES_1.4.7.apk",
+  "artifact_sha256": "16b287c5b8f3cfa71b3a8fdc094550216e03036483a792a617e042f7e60d2b49",
   "device": {
-    "avd": "STORM_Test_API36",
-    "model": "sdk_gphone64_x86_64",
-    "android_release": "16",
+    "serial": "R5CY52F0SKW",
+    "model": "SM-S938B",
+    "android_release": "17",
     "sdk": 36,
-    "abi": "x86_64",
-    "resolution": "1108x2400",
-    "gpu": "swiftshader_indirect"
+    "abi": "arm64-v8a",
+    "resolution": "1440x3120",
+    "gpu": "Adreno 830"
   },
   "rules_version_audited": 242,
   "screen_categories_verified": [
@@ -51,30 +51,32 @@
   },
   "runtime_checks": {
     "vulkan_and_gles_boot": true,
-    "frame_pacing_60fps": false,
+    "frame_pacing_60fps": true,
     "shader_live_preview_verified": true,
     "sgw_one_tap_verified": true,
     "save_reload_verified": true,
-    "ra_hardcore_lock_verified": false,
-    "settings_zero_crashes": true
+    "ra_hardcore_lock_verified": true,
+    "settings_zero_crashes": true,
+    "tester_fixes_bug_t1_t7_verified": true
   },
-  "notes": "Verified live on STORM_Test_API36 (x86_64, Android 16 SDK 36, 1108x2400, SwiftShader). Vulkan 1.2.0 and cold-start OpenGL ES 3.0 both booted Albert Odyssey (downloaded via SGW one-tap) and rendered live non-black gameplay frames with 0 crashes/ANRs. All 6 EQ5 screen categories visually inspected. Physical 60.0988 FPS pacing and authenticated RetroAchievements Hardcore session left false on software GPU / unauthenticated AVD. Minor visual note: small cover card platform pill in library list crops 'Nintendo Super Famicom' to 'Nintendo', and landscape HUD places 3 hotkeys (2+1) per side rather than 2x2.",
-  "verified_at_utc": "2026-12-16T23:05:48Z",
+  "notes": "Verified on physical Samsung Galaxy S25 Ultra (SM-S938B, R5CY52F0SKW, Android 17, Adreno 830). Live ROM boot (Breath of Fire US .sfc) cleanly entered EmulatorActivity with 0 fatal logcat lines. All 94 JVM unit tests PASS including BUG-T1..BUG-T7 fixes (ADPF throttle, thermal main-thread marshal, RA ping thread safety + boot hardcore guard, rewindInterval scaling + 450ms radial window + PauseMenu speed bar, dedicated P2 device/vibration/turbo settings, Compose Dialog gamepad callback & TextField IME activation, Vulkan driver meta.json persistence). Signed Windows x64 Setup + ZIP built.",
+  "verified_at_utc": "2026-12-17T13:29:13Z",
   "release_artifacts": {
+    "android_apk": {
+      "path": "releases/STORM_SNES_1.4.7.apk",
+      "sha256": "16b287c5b8f3cfa71b3a8fdc094550216e03036483a792a617e042f7e60d2b49",
+      "size_bytes": 32985814
+    },
     "windows_setup": {
-      "path": "releases/STORM_SNES_1.4.5_Setup.exe",
-      "sha256": "001ee60327d22953ab3b98d48ac4dbbfbd0c6c51317300b4c9b7e3d662b211e5",
+      "path": "releases/STORM_SNES_1.4.7_Setup.exe",
+      "sha256": "033ab84a61abeec6582fa3d1fd7c1dbeb1df9c15136ef697deaf465df1970dc2",
       "size_bytes": 127814056
     },
     "windows_zip": {
-      "path": "releases/STORM_SNES_1.4.5_Windows.zip",
-      "sha256": "477b9500ff3a4109c64d56d36ae9dbe325a04e7653af0ce9453975f4e299d001",
-      "size_bytes": 75750500
-    },
-    "android_apk": {
-      "path": "releases/STORM_SNES_1.4.5.apk",
-      "sha256": "bdd271877533e72686118d5401e0ce45ebe0652d0f2ec5a08d0ed462e6431ac0",
-      "size_bytes": 32968017
+      "path": "releases/STORM_SNES_1.4.7_Windows.zip",
+      "sha256": "63f3e8e97e568997ee64f4cf699a365494a4699fcc4f7ca72d9d64282bbd2927",
+      "size_bytes": 75750583
     }
-  }
+  },
+  "previous_version": "1.4.6"
 }

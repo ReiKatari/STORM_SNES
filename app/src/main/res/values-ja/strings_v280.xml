@@ -206,4 +206,5 @@
     <string name="overlay_left_mode_arcade_lever">8方向アーケードレバー</string>
     <string name="overlay_left_mode_arcade_floating">フローティングアーケードスティック</string>
     <string name="gamepad_deadzone_title">スティックデッドゾーン</string>
+    <string name="input_assigned_controller">割り当てコントローラー</string>
 </resources>

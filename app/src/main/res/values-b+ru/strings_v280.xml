@@ -206,4 +206,5 @@
     <string name="overlay_left_mode_arcade_lever">8-позиц. аркадный стик</string>
     <string name="overlay_left_mode_arcade_floating">Плавающий аркадный стик</string>
     <string name="gamepad_deadzone_title">Мертвая зона стиков</string>
+    <string name="input_assigned_controller">Назначенный контроллер</string>
 </resources>

@@ -206,4 +206,5 @@
     <string name="overlay_left_mode_arcade_lever">8-Wege-Arcade-Hebel</string>
     <string name="overlay_left_mode_arcade_floating">Schwebender Arcade-Stick</string>
     <string name="gamepad_deadzone_title">Analogstick-Totzone</string>
+    <string name="input_assigned_controller">Zugewiesener Controller</string>
 </resources>

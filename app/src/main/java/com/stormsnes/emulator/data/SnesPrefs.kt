@@ -312,6 +312,7 @@ object SnesPrefs {
         }
         coreConfigState.value = loaded
         _coreConfigFlow.value = loaded
+        installedVulkanDriversState.value = loadInstalledVulkanDrivers()
 
         // Apply saved app language immediately
         applyAppLanguage(loaded.appLanguage)
@@ -1514,7 +1515,7 @@ object SnesPrefs {
 
     fun saveInstalledVulkanDrivers(drivers: List<InstalledVulkanDriver>) {
         installedVulkanDriversState.value = drivers
-        prefs.edit().putString("installed_vulkan_drivers", json.encodeToString(drivers)).apply()
+        prefs.edit().putString("installed_vulkan_drivers", json.encodeToString(drivers)).commit()
     }
 
     fun getFsrSharpness(): Int = coreConfigState.value.fsrSharpness.coerceIn(0, 100)

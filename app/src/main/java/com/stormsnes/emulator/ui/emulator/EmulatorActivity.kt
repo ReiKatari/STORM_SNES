@@ -27,6 +27,7 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.safeDrawing
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
+import com.stormsnes.emulator.netplay.StormNetplayUiSync
 import androidx.compose.runtime.SideEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.key
@@ -77,6 +78,7 @@ import com.stormsnes.emulator.utils.DirectoryPickerContract
 import com.stormsnes.emulator.ui.theme.AppThemeManager
 import com.stormsnes.emulator.ui.theme.StormWatermelonTheme
 import com.stormsnes.emulator.ui.theme.Theme
+import kotlinx.coroutines.CoroutineExceptionHandler
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
@@ -93,7 +95,9 @@ class EmulatorActivity : AppCompatActivity(), SensorEventListener {
     }
 
     private val json = Json { ignoreUnknownKeys = true }
-    private val activityScope = CoroutineScope(SupervisorJob() + Dispatchers.Main)
+    private val activityScope = CoroutineScope(
+        SupervisorJob() + Dispatchers.Main + CoroutineExceptionHandler { _, _ -> }
+    )
 
     private lateinit var controller: EmulatorController
     private lateinit var surfaceHost: EmulatorSurfaceHost
@@ -379,6 +383,7 @@ class EmulatorActivity : AppCompatActivity(), SensorEventListener {
             val coverPath = remember(rom) {
                 BoxArtRepository.getCachedBoxArtPath(this@EmulatorActivity, rom, allowLibretro = true, allowRa = true)
             }
+            LaunchedEffect(StormNetplayUiSync.statusVersion.intValue, modalState.showMultiplayer.value) { netplayBridge.refreshLinkStatus(controller.nativeHandle) }
             PauseMenuOverlay(
                 rom = rom,
                 system = activeSystem,
@@ -415,7 +420,7 @@ class EmulatorActivity : AppCompatActivity(), SensorEventListener {
                     if (raBridge.raHardcoreActive.get()) controller.showToast(getString(R.string.ra_hardcore_blocked_ram_finder))
                     else modalState.showRamFinder.value = true
                 },
-                onOpenMultiplayer = { modalState.showMultiplayer.value = true },
+                onOpenMultiplayer = { netplayBridge.refreshLinkStatus(controller.nativeHandle); modalState.showMultiplayer.value = true },
                 onOpenRaAccount = { modalState.showRaAccount.value = true },
                 onConfigApplied = { controller.applyCoreConfig() },
                 onCheatsUpdated = { controller.applyCheats(it) },
@@ -443,7 +448,7 @@ class EmulatorActivity : AppCompatActivity(), SensorEventListener {
             showOverlayPicker = modalState.showOverlayPicker.value,
             showRamFinder = modalState.showRamFinder.value,
             showRaAccount = modalState.showRaAccount.value,
-            onDismissMultiplayer = { modalState.showMultiplayer.value = false },
+            onDismissMultiplayer = { modalState.showMultiplayer.value = false; netplayBridge.refreshLinkStatus(controller.nativeHandle) },
             onDismissSkinPicker = { modalState.showSkinPicker.value = false },
             onDismissOverlayPicker = { modalState.showOverlayPicker.value = false },
             onDismissRamFinder = { modalState.showRamFinder.value = false },

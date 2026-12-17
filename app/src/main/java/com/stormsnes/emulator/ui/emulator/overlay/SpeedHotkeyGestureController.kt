@@ -14,7 +14,7 @@ import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 
 internal const val SPEED_HOTKEY_HOLD_THRESHOLD_MS = 260L
-internal const val SPEED_HOTKEY_DOUBLE_TAP_WINDOW_MS = 280L
+internal const val SPEED_HOTKEY_DOUBLE_TAP_WINDOW_MS = 450L
 
 /**
  * Pure gesture state machine for Fast Forward and Rewind hotkeys:

@@ -206,4 +206,5 @@
     <string name="overlay_left_mode_arcade_lever">Palanca arcade de 8 vias</string>
     <string name="overlay_left_mode_arcade_floating">Stick arcade flotante</string>
     <string name="gamepad_deadzone_title">Zona muerta del stick</string>
+    <string name="input_assigned_controller">Mando asignado</string>
 </resources>

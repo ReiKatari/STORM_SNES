@@ -32,6 +32,7 @@ import com.stormsnes.emulator.ui.common.StormDsPreferenceCategory
 import com.stormsnes.emulator.ui.common.StormDsSeekBarPreferenceCard
 import com.stormsnes.emulator.ui.common.StormDsSwitchPreferenceCard
 import com.stormsnes.emulator.ui.common.stormTvFocusRing
+import com.stormsnes.emulator.ui.emulator.skin.SystemBezelStyle
 import com.stormsnes.emulator.ui.emulator.overlay.overlayStateFor
 import com.stormsnes.emulator.ui.theme.watermelon
 import com.stormsnes.emulator.vulkandriver.GraphicsTelemetry
@@ -53,6 +54,7 @@ internal fun SettingsVideoSection(
     onOpenVulkanDriverSheet: () -> Unit,
     onImportShader: (ConsoleSystem) -> Unit,
     onClearShaderCache: () -> Unit,
+    onOpenBezelDialog: ((ConsoleSystem) -> Unit)? = null,
 ) {
     val colors = watermelon
     val vkSupported = gfxTelemetry.vulkanSupported
@@ -142,12 +144,12 @@ internal fun SettingsVideoSection(
         StormDsPreferenceCategory(stringResource(R.string.vid_vulkan_driver_cat))
         val installedDrivers = SnesPrefs.installedVulkanDriversState.value
         val activeDriverObj = cfg.customVulkanDriverPath.takeIf { it.isNotBlank() }?.let { path ->
-            installedDrivers.firstOrNull { it.soPath == path }
+            VulkanDriverManager.findInstalledDriverByPath(path, installedDrivers)
         }
         val activeDriverSub = if (cfg.customVulkanDriverPath.isBlank()) {
             stringResource(R.string.vid_driver_active_system)
         } else {
-            val name = activeDriverObj?.displayName ?: File(cfg.customVulkanDriverPath).name
+            val name = activeDriverObj?.formattedDetailedLabel() ?: File(cfg.customVulkanDriverPath).name
             stringResource(R.string.vid_driver_active_custom_fmt, name)
         }
         StormDsPreferenceCard(
@@ -357,6 +359,16 @@ internal fun SettingsVideoSection(
         title = stringResource(R.string.vid_color_correction_title),
         summary = stringResource(activeCcRes),
         onClick = { onOpenChoice(SettingsChoiceKind.COLOR_CORRECTION) },
+    )
+    StormDsPreferenceCard(
+        title = stringResource(R.string.ctrl_bezel_fmt, shaderTabSystem.label),
+        summary = if (cfg.consoleSkinEnabled || cfg.aspectMode == 2) {
+            stringResource(R.string.video_interlock_locked_by_skin)
+        } else {
+            stringResource(SystemBezelStyle.fromKey(activeTabOverlay.bezelStyle).labelRes)
+        },
+        enabled = !(cfg.consoleSkinEnabled || cfg.aspectMode == 2) && onOpenBezelDialog != null,
+        onClick = { onOpenBezelDialog?.invoke(shaderTabSystem) },
     )
     StormDsSwitchPreferenceCard(
         title = stringResource(R.string.vid_hires_blend),

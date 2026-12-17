@@ -206,4 +206,5 @@
     <string name="overlay_left_mode_arcade_lever">8-दिशा आर्केड लीवर</string>
     <string name="overlay_left_mode_arcade_floating">फ्लोटिंग आर्केड स्टिक</string>
     <string name="gamepad_deadzone_title">एनालॉग स्टिक डेडजोन</string>
+    <string name="input_assigned_controller">नियत नियंत्रक</string>
 </resources>

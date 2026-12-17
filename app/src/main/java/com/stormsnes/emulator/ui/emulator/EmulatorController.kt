@@ -4,6 +4,8 @@ import android.app.Activity
 import android.hardware.SensorEvent
 import android.hardware.SensorEventListener
 import android.os.Build
+import android.os.Handler
+import android.os.Looper
 import android.os.Process
 import android.widget.Toast
 import androidx.compose.runtime.mutableIntStateOf
@@ -55,6 +57,8 @@ internal class EmulatorController(
     val rewindHeld = AtomicBoolean(false)
     val rewindActiveState = mutableStateOf(false)
     val isThermalThrottled = AtomicBoolean(false)
+    val isBootCompleted = AtomicBoolean(false)
+    private val mainHandler = Handler(Looper.getMainLooper())
 
     val fpsValueState = mutableIntStateOf(60)
     val activeCoreLabelState = mutableStateOf(NativeCore.CORE_BRAND_NAME)
@@ -112,8 +116,8 @@ internal class EmulatorController(
     fun stopChoreographer() = framePacer.stopChoreographer()
 
     fun bootNativeCore(rom: RomEntry) {
-        romEntry = rom
-        activeSystem = rom.consoleSystem
+        romEntry = rom; activeSystem = rom.consoleSystem; isBootCompleted.set(false)
+        raBridge.seedBootHardcoreState()
         activityScope.launch(Dispatchers.IO) {
             val patchFile = saveManager.materializePatchToCache(rom)
             val cachedRom = saveManager.materializeRomToCache(rom)
@@ -159,6 +163,7 @@ internal class EmulatorController(
                 surfaceHost.videoWidthState.intValue = outcome.videoW
                 surfaceHost.videoHeightState.intValue = outcome.videoH
                 activeCoreLabelState.value = outcome.coreName
+                isBootCompleted.set(true)
                 isMsu1ActiveState.value = outcome.msu1Active
             }
             sessionStartMs = System.currentTimeMillis()
@@ -244,7 +249,7 @@ internal class EmulatorController(
                         NativeCore.nativeSetRewindActive(nativeHandle, true)
                         NativeCore.nativeAudioPause(shouldMuteAudio())
                     }
-                    val (rwSteps, nextRwAccum) = computeRewindStepsForTick(rewindStepAccum, cfg.rewindSpeedMultiplier)
+                    val (rwSteps, nextRwAccum) = computeRewindStepsForTick(rewindStepAccum, cfg.rewindSpeedMultiplier, cfg.rewindInterval)
                     rewindStepAccum = nextRwAccum
                     if (rwSteps > 0 && !stepRewindFramesLocked(rwSteps)) {
                         disableRewindCleanly(showEmptyToast = true)
@@ -252,9 +257,9 @@ internal class EmulatorController(
                     }
                     frameCounter++
                     val stepNs = surfaceHost.targetFrameDurationNs
-                    val rem = nextTickNs + stepNs - System.nanoTime()
+                    val targetNs = nextTickNs + stepNs; val nowNs = System.nanoTime()
+                    if (targetNs > nowNs) sleepUntilNs(targetNs.coerceAtMost(nowNs + stepNs), isThermalThrottled.get())
                     nextTickNs = System.nanoTime()
-                    if (rem > 0L) sleepUntilNs(nextTickNs + rem.coerceAtMost(stepNs), isThermalThrottled.get())
                     continue
                 }
                 if (wasRewinding) {
@@ -329,7 +334,8 @@ internal class EmulatorController(
                 val nowMs = System.currentTimeMillis()
                 val elapsedMs = nowMs - fpsLastMs
                 if (elapsedMs >= 500L) {
-                    fpsValueState.intValue = ((fpsCount * 1000L) / elapsedMs).toInt().coerceAtLeast(0)
+                    val measuredFps = ((fpsCount * 1000L) / elapsedMs).toInt().coerceAtLeast(0)
+                    mainHandler.post { fpsValueState.intValue = measuredFps }
                     fpsCount = 0
                     fpsLastMs = nowMs
                 }
@@ -357,7 +363,7 @@ internal class EmulatorController(
     fun applyCoreConfigLocked(h: Long, @Suppress("UNUSED_PARAMETER") rom: RomEntry) =
         EmulatorCoreConfigSync.applyCoreConfigLocked(
             h, activeSystem, raBridge.raHardcoreActive.get(), isThermalThrottled.get(),
-            saveManager, surfaceHost, compilerModeResolver, { turboRateHz = it }, { activeCoreLabelState.value = it },
+            saveManager, surfaceHost, compilerModeResolver, { turboRateHz = it }, { lbl -> mainHandler.post { activeCoreLabelState.value = lbl } },
         )
 
     fun applyCheats(cheats: List<CheatItem>) {

@@ -19,6 +19,7 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
@@ -336,6 +337,7 @@ fun PauseMenuOverlay(
                     onOpenMultiplayer = { subDialog = PauseSubDialog.NETPLAY },
                     modifier = Modifier.padding(horizontal = horizontalEdge, vertical = 2.dp),
                 )
+                PauseSpeedSelectorBar(cfg = cfg, horizontalEdge = horizontalEdge, onConfigApplied = onConfigApplied)
 
                 LazyVerticalGrid(
                     columns = GridCells.Fixed(gridColumns),
@@ -412,7 +414,7 @@ fun PauseMenuOverlay(
         }
 
         Box(
-            modifier = Modifier.align(Alignment.BottomCenter).stormHorizontalSafePadding().padding(bottom = StormBackButtonBottomPadding),
+            modifier = Modifier.align(Alignment.BottomCenter).navigationBarsPadding().stormHorizontalSafePadding().padding(bottom = StormBackButtonBottomPadding),
             contentAlignment = Alignment.Center,
         ) { UnifiedBackButton(onClick = onResume) }
     }

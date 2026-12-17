@@ -95,6 +95,7 @@ public sealed unsafe class SnesEmulatorSession : IDisposable
     private HashSet<string> _suppressedXInputTokens = new(StringComparer.OrdinalIgnoreCase);
     private float _fastForwardMult = 1.0f;
     private float _rewindSpeedMult = 1.0f;
+    private volatile int _rewindInterval = 1;
     private bool _fastForwardActive;
     private bool _swapGamepadPorts;
     private volatile bool _muteAudioOnFastForward;
@@ -243,6 +244,7 @@ public sealed unsafe class SnesEmulatorSession : IDisposable
             ? Math.Clamp(settings.FastForwardMultiplier, 1f, 8f)
             : Math.Clamp(settings.FastForwardMultiplier, 1f, 8f);
         _rewindSpeedMult = Math.Clamp(settings.RewindSpeedMultiplier <= 0f ? 1.0f : settings.RewindSpeedMultiplier, 0.5f, 4.0f);
+        _rewindInterval = Math.Clamp(settings.RewindInterval <= 0 ? 1 : settings.RewindInterval, 1, 8);
         _swapGamepadPorts = settings.SwapGamepadPorts;
         _fastForwardMode = string.IsNullOrWhiteSpace(settings.FastForwardMode) ? "toggle" : settings.FastForwardMode;
         lock (_hotkeySyncLock)
@@ -931,7 +933,7 @@ public sealed unsafe class SnesEmulatorSession : IDisposable
                         NativeCoreBindings.storm_snes_flush_rewind_audio(_ctx);
                         _audioOut.ResetQueue();
                     }
-                    rewindStepAccum += Math.Clamp(_rewindSpeedMult, 0.5f, 4.0f);
+                    rewindStepAccum += Math.Clamp(_rewindSpeedMult, 0.5f, 4.0f) / Math.Max(1, _rewindInterval);
                     int rwSteps = 0;
                     while (rewindStepAccum >= 1.0f && rwSteps < 4)
                     {

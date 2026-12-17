@@ -74,8 +74,12 @@ internal fun nearestRewindPresetIndex(mult: Float): Int {
     return STORM_RW_SPEED_PRESETS.indices.minByOrNull { abs(STORM_RW_SPEED_PRESETS[it] - clamped) } ?: 1
 }
 
-internal fun computeRewindStepsForTick(accum: Float, speedMultiplier: Float): Pair<Int, Float> {
-    val effSpeed = speedMultiplier.coerceIn(0.5f, 4.0f)
+internal fun computeRewindStepsForTick(
+    accum: Float,
+    speedMultiplier: Float,
+    rewindInterval: Int = 1,
+): Pair<Int, Float> {
+    val effSpeed = speedMultiplier.coerceIn(0.5f, 4.0f) / rewindInterval.coerceIn(1, 8).toFloat()
     var nextAccum = accum + effSpeed
     var steps = 0
     while (nextAccum >= 1f && steps < 4) {
