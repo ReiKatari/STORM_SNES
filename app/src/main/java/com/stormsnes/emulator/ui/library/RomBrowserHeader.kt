@@ -123,9 +123,9 @@ internal fun WatermelonLibraryHeader(
         else -> 22.dp
     }
     val barTitleSize = when {
-        ultraCompactBar -> 15.5.sp
-        compactBar -> 16.5.sp
-        else -> 18.sp
+        ultraCompactBar -> 14.sp
+        compactBar -> 15.sp
+        else -> 15.5.sp
     }
 
     BackHandler(enabled = searchOpen) {
@@ -351,18 +351,22 @@ internal fun WatermelonLibraryHeader(
                     )
                 }
 
-                val exitBtnSrc = remember { MutableInteractionSource() }
-                IconButton(
-                    onClick = { showFullExitConfirm = true },
-                    interactionSource = exitBtnSrc,
-                    modifier = Modifier.size(barBtnSize).stormTvFocusRing(exitBtnSrc, CircleShape),
-                ) {
-                    Icon(
-                        Icons.AutoMirrored.Filled.ExitToApp,
-                        contentDescription = stringResource(R.string.pause_exit),
-                        tint = colors.red,
-                        modifier = Modifier.size(barIconSize),
-                    )
+                val tvContext = LocalContext.current
+                val isTvDevice = remember(tvContext) { com.stormsnes.emulator.ui.common.StormTvMode.isTv(tvContext) }
+                if (isTvDevice) {
+                    val exitBtnSrc = remember { MutableInteractionSource() }
+                    IconButton(
+                        onClick = { showFullExitConfirm = true },
+                        interactionSource = exitBtnSrc,
+                        modifier = Modifier.size(barBtnSize).stormTvFocusRing(exitBtnSrc, CircleShape),
+                    ) {
+                        Icon(
+                            Icons.AutoMirrored.Filled.ExitToApp,
+                            contentDescription = stringResource(R.string.pause_exit),
+                            tint = colors.red,
+                            modifier = Modifier.size(barIconSize),
+                        )
+                    }
                 }
                 if (showFullExitConfirm) {
                     StormModalDialog(onDismissRequest = { showFullExitConfirm = false }, maxWidth = 380.dp) {
@@ -451,23 +455,23 @@ internal fun LibrarySectionHeader(
             }
         } else {
             Text(
-                text = title,
+                text = stringResource(R.string.library_sort_label),
                 color = colors.text,
                 fontFamily = SpaceGrotesk,
-                fontSize = 15.sp,
+                fontSize = 14.sp,
                 fontWeight = FontWeight.SemiBold,
                 maxLines = 1,
                 overflow = TextOverflow.Ellipsis,
-                modifier = Modifier.widthIn(max = 132.dp),
+                modifier = Modifier.widthIn(max = 104.dp),
             )
         }
         Spacer(Modifier.width(8.dp))
         val arrow = if (sortAscending) " ↑" else " ↓"
         val sortOptions = listOf(
-            StormDropdownOption(RomSortMode.TITLE, "A-Z" + if (sortMode == RomSortMode.TITLE) arrow else "", vectorIcon = Icons.Filled.SortByAlpha),
-            StormDropdownOption(RomSortMode.RECENT, stringResource(R.string.library_sort_recent_chip) + if (sortMode == RomSortMode.RECENT) arrow else "", vectorIcon = Icons.Filled.Schedule),
-            StormDropdownOption(RomSortMode.PLAY_TIME, stringResource(R.string.library_sort_most_played_chip) + if (sortMode == RomSortMode.PLAY_TIME) arrow else "", vectorIcon = Icons.Filled.BarChart),
-            StormDropdownOption(RomSortMode.PLATFORM, stringResource(R.string.info_platform) + if (sortMode == RomSortMode.PLATFORM) arrow else "", iconRes = R.drawable.ic_plat_all),
+            StormDropdownOption(RomSortMode.TITLE, "A-Z" + if (sortMode == RomSortMode.TITLE) arrow else "", iconRes = R.drawable.ic_sort_az),
+            StormDropdownOption(RomSortMode.RECENT, stringResource(R.string.library_sort_recent_chip) + if (sortMode == RomSortMode.RECENT) arrow else "", iconRes = R.drawable.ic_sort_recent),
+            StormDropdownOption(RomSortMode.PLAY_TIME, stringResource(R.string.library_sort_most_played_chip) + if (sortMode == RomSortMode.PLAY_TIME) arrow else "", iconRes = R.drawable.ic_sort_most_played),
+            StormDropdownOption(RomSortMode.PLATFORM, stringResource(R.string.library_sort_platform_chip) + if (sortMode == RomSortMode.PLATFORM) arrow else "", iconRes = R.drawable.ic_sort_platform),
         )
         StormIconDropdown(
             selected = sortMode,

@@ -50,6 +50,9 @@ import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Rect
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.lerp
+import androidx.compose.foundation.interaction.collectIsPressedAsState
+import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.input.pointer.PointerEventPass
@@ -150,29 +153,37 @@ internal fun StormDrawerIconButton(
 ) {
     val shape = remember(hotkeyStyle) { OverlayCustomizationKit.resolveHotkeyShape(hotkeyStyle) }
     val isMinimal = hotkeyStyle.equals("minimal", ignoreCase = true)
+    val interactionSource = remember { MutableInteractionSource() }
+    val isPressed by interactionSource.collectIsPressedAsState()
+    val highlighted = active || isPressed
+    val activeAccent = lerp(borderGlow, accent, 0.35f)
     val idleBg = if (isMinimal) Color(0x55111827) else Color(0xCC111827)
     val bgColor by animateColorAsState(
-        targetValue = if (active) borderGlow.copy(alpha = 0.30f) else idleBg,
+        targetValue = if (highlighted) lerp(idleBg, activeAccent, 0.30f) else idleBg,
         animationSpec = tween(220),
         label = "hkBg",
     )
     val borderColor by animateColorAsState(
-        targetValue = if (active) borderGlow else borderGlow.copy(alpha = 0.44f),
+        targetValue = if (highlighted) activeAccent else borderGlow.copy(alpha = 0.44f),
         animationSpec = tween(220),
         label = "hkBorder",
     )
     val iconTint by animateColorAsState(
-        targetValue = if (active) borderGlow else accent,
+        targetValue = if (highlighted) lerp(activeAccent, Color.White, 0.25f) else accent,
         animationSpec = tween(220),
         label = "hkTint",
     )
     val glowAlpha by animateFloatAsState(
-        targetValue = if (active) 1f else 0f,
+        targetValue = if (highlighted) 1f else 0f,
         animationSpec = tween(220),
         label = "hkGlowAlpha",
     )
     val scaleAnim by animateFloatAsState(
-        targetValue = if (active) 1.05f else 1.0f,
+        targetValue = when {
+            isPressed -> 1.08f
+            active -> 1.05f
+            else -> 1.0f
+        },
         animationSpec = tween(220),
         label = "hkScale",
     )
@@ -222,7 +233,7 @@ internal fun StormDrawerIconButton(
             }
         }
     } else {
-        Modifier.clickable(onClick = onClick)
+        Modifier.clickable(interactionSource = interactionSource, indication = null, onClick = onClick)
     }
 
     Box(

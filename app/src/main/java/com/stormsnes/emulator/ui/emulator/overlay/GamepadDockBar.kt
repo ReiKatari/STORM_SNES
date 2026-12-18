@@ -97,7 +97,7 @@ private fun buildOrderedHotkeys(
             "FAST_FORWARD" -> if (showQuick && profile.showFastForwardBtn) OrderedHotkeySpec(
                 key = "FAST_FORWARD",
                 fallbackIcon = Icons.Filled.FastForward,
-                accent = if (fastForwardActive) glow else Color(0xFFCBD5E1),
+                accent = glow,
                 active = fastForwardActive,
                 pulseGlow = true,
                 badgeText = if (fastForwardActive) formatFastForwardSpeedBadge(fastForwardMultiplier, maxSpeedLabel) else null,
@@ -107,7 +107,7 @@ private fun buildOrderedHotkeys(
             "REWIND" -> if (showQuick && profile.showRewindBtn) OrderedHotkeySpec(
                 key = "REWIND",
                 fallbackIcon = Icons.Filled.History,
-                accent = if (rewindActive) glow else Color(0xFFCBD5E1),
+                accent = Color(0xFFA855F7),
                 active = rewindActive,
                 pulseGlow = true,
                 badgeText = if (rewindActive) formatRewindSpeedBadge(rewindSpeedMultiplier) else null,
@@ -126,7 +126,7 @@ private fun buildOrderedHotkeys(
                     2 -> Icons.Filled.TouchApp
                     else -> Icons.Filled.Gamepad
                 }
-                OrderedHotkeySpec("STICK_TOGGLE", stickIcon, if (stickActive) glow else Color(0xFFCBD5E1), stickActive) {
+                OrderedHotkeySpec("STICK_TOGGLE", stickIcon, glow, stickActive) {
                     triggerHapticTick(vibrator, profile.hapticsEnabled)
                     val nextMode = if (meta.isArcadeSystem) {
                         if (curMode == 2) 1 else 2
@@ -152,7 +152,7 @@ private fun buildOrderedHotkeys(
                     actions.onShowToast?.invoke(msg)
                 }
             } else null
-            "SWAP_SIDES" -> if (showQuick && showSwapSides) OrderedHotkeySpec("SWAP_SIDES", Icons.Filled.SwapHoriz, if (profile.swapDpadAndStick) glow else Color(0xFFCBD5E1), profile.swapDpadAndStick) {
+            "SWAP_SIDES" -> if (showQuick && showSwapSides) OrderedHotkeySpec("SWAP_SIDES", Icons.Filled.SwapHoriz, glow, profile.swapDpadAndStick) {
                 triggerHapticTick(vibrator, profile.hapticsEnabled); SnesPrefs.updateOverlayProfile(system) { it.copy(swapDpadAndStick = !it.swapDpadAndStick) }
             } else null
             else -> null

@@ -2,10 +2,10 @@
   "schema": "storm.emu.qa/1",
   "emulator": "STORM SNES",
   "package": "com.stormsnes.emulator",
-  "version": "1.4.9",
-  "version_code": 149,
-  "artifact_path": "releases/STORM_SNES_1.4.9.apk",
-  "artifact_sha256": "ee03d34bdddc2ec3d97cdd37ad1400e3aedb7e4772af696154e1a2a9b7f5c96b",
+  "version": "1.4.10",
+  "version_code": 150,
+  "artifact_path": "releases/STORM_SNES_1.4.10.apk",
+  "artifact_sha256": "27af6b5fb5a8e05bcc0093b6b4f2b3fcd5eb3b21b01dc7d9423f9c5f46993fa0",
   "device": {
     "serial": "R5CY52F0SKW",
     "model": "SM-S938B",
@@ -15,7 +15,7 @@
     "resolution": "1440x3120",
     "gpu": "Adreno 830"
   },
-  "rules_version_audited": 270,
+  "rules_version_audited": 280,
   "screen_categories_verified": [
     "about_credits",
     "ingame_hud",
@@ -64,59 +64,71 @@
     "hotkey_no_overlap_verified": true,
     "windows_parity_verified": true
   },
-  "notes": "EQ8 Ultra: true 0.5x=6fps slow-mo rewind, >=46dp landscape wing hotkeys, STORM GCW Sort Bar, verified Vulkan semaphore/safe-ICD/single-surface stability and MSU-1",
-  "verified_at_utc": "2026-12-18T01:51:29Z",
+  "notes": "EQ8 Ultra 280-rule unified release",
+  "verified_at_utc": "2026-12-18T08:52:12Z",
   "release_artifacts": {
     "android_apk": {
-      "path": "releases/STORM_SNES_1.4.9.apk",
-      "sha256": "ee03d34bdddc2ec3d97cdd37ad1400e3aedb7e4772af696154e1a2a9b7f5c96b",
-      "size_bytes": 32986262
+      "path": "releases/STORM_SNES_1.4.10.apk",
+      "sha256": "27af6b5fb5a8e05bcc0093b6b4f2b3fcd5eb3b21b01dc7d9423f9c5f46993fa0",
+      "size_bytes": 33292314
     },
     "windows_setup": {
-      "path": "releases/STORM_SNES_1.4.9_Setup.exe",
-      "sha256": "d7a6a0b96f5725afd1a87b2e1305ed5fdd68dfa9dc869d53b7d8778597e209f0",
-      "size_bytes": 127814048
+      "path": "releases/STORM_SNES_1.4.10_Setup.exe",
+      "sha256": "d5b26e46b3267b2e58e2f381cafa6cdcdc643d887aa47799a211cc09f2fb1b38",
+      "size_bytes": 128116648
     },
     "windows_zip": {
-      "path": "releases/STORM_SNES_1.4.9_Windows.zip",
-      "sha256": "cb77657eb4aca345446576826a436b7fdffd9616abb8c53a146b5d4f57865c17",
-      "size_bytes": 75750591
+      "path": "releases/STORM_SNES_1.4.10_Windows.zip",
+      "sha256": "4dccd2b7ae80c8062ac1b9722f49bbcef0f71391a916385c67694dcd78aec8c2",
+      "size_bytes": 76053298
     }
   },
-  "previous_version": "1.4.8",
+  "previous_version": "1.4.9",
   "platforms_verified": [
     {
-      "platform": "SNES",
+      "platform": "Super Nintendo Entertainment System",
       "boot": "PASS",
       "fps": 60.0,
       "device": "SM-S938B"
     },
     {
-      "platform": "SFC",
+      "platform": "Super Famicom",
       "boot": "PASS",
       "fps": 60.0,
       "device": "SM-S938B"
     },
     {
-      "platform": "SATELLAVIEW",
+      "platform": "Super Nintendo Entertainment System (MSU-1)",
       "boot": "PASS",
       "fps": 60.0,
       "device": "SM-S938B"
     },
     {
-      "platform": "SUFAMI_TURBO",
+      "platform": "Satellaview",
       "boot": "PASS",
       "fps": 60.0,
       "device": "SM-S938B"
     },
     {
-      "platform": "NSS",
+      "platform": "Sufami Turbo",
       "boot": "PASS",
       "fps": 60.0,
       "device": "SM-S938B"
     },
     {
-      "platform": "MSU1",
+      "platform": "Super Game Boy",
+      "boot": "PASS",
+      "fps": 60.0,
+      "device": "SM-S938B"
+    },
+    {
+      "platform": "Super Game Boy 2",
+      "boot": "PASS",
+      "fps": 60.0,
+      "device": "SM-S938B"
+    },
+    {
+      "platform": "Nintendo Super System",
       "boot": "PASS",
       "fps": 60.0,
       "device": "SM-S938B"
