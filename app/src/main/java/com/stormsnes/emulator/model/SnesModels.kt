@@ -296,7 +296,6 @@ data class SystemOverlayProfile(
 
     fun effectiveDpadStyle(): String = when (dpadStyle.trim().lowercase()) {
         "classic" -> "classic"
-        "disc" -> "disc"
         else -> "sculpted"
     }
 
@@ -469,6 +468,7 @@ data class SnesCoreConfig(
     val autoLoadOnStart: Boolean = false,
     val periodicAutoSaveMin: Int = 0,
     val consoleSkinEnabled: Boolean = false,
+    val autoSkinBezelOrientation: Boolean = false,
     val turboRateHz: Int = 15,
     val showTouchControls: Boolean = true,
     val hideTouchOnGamepad: Boolean = true,

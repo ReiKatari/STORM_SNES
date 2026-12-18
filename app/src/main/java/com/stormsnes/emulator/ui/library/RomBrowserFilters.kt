@@ -148,7 +148,11 @@ internal fun FilterChipsRow(
     onFilterSelected: (RomFilter) -> Unit,
     modifier: Modifier = Modifier,
     hasActiveModFilter: Boolean = false,
-    contentPadding: PaddingValues = PaddingValues(start = 12.dp, end = 12.dp, top = 10.dp, bottom = 6.dp),
+    selectedModFilter: RomModFilter = RomModFilter.NONE,
+    totalModCount: Int = 0,
+    modOptions: List<RomModFilterOption> = emptyList(),
+    onModFilterSelected: ((RomModFilter) -> Unit)? = null,
+    contentPadding: PaddingValues = PaddingValues(horizontal = 16.dp, vertical = 4.dp),
 ) {
     val categoryItems = remember {
         listOf(
@@ -185,8 +189,8 @@ internal fun FilterChipsRow(
     }
 
     @Composable
-    fun platformLabel(filter: RomFilter?): String = when (filter) {
-        null -> "${stringResource(R.string.info_platform)}: ${stringResource(R.string.filter_all)}"
+    fun platformLabel(filter: RomFilter): String = when (filter) {
+        RomFilter.ALL -> "${stringResource(R.string.info_platform)}: ${stringResource(R.string.filter_all)}"
         RomFilter.SNES -> stringResource(R.string.sgw_tab_snes)
         RomFilter.SFC -> stringResource(R.string.sgw_tab_sfc)
         RomFilter.SATELLAVIEW -> stringResource(R.string.sgw_tab_bsx)
@@ -209,8 +213,8 @@ internal fun FilterChipsRow(
     }
 
     @DrawableRes
-    fun platformIcon(filter: RomFilter?): Int = when (filter) {
-        null -> R.drawable.ic_plat_all
+    fun platformIcon(filter: RomFilter): Int = when (filter) {
+        RomFilter.ALL -> R.drawable.ic_plat_all
         RomFilter.SNES -> R.drawable.ic_plat_snes
         RomFilter.SFC -> R.drawable.ic_plat_sfc
         RomFilter.SATELLAVIEW -> R.drawable.ic_plat_satellaview
@@ -222,10 +226,29 @@ internal fun FilterChipsRow(
 
     val isPlatformSelected = selected in platformItems
     val activeCategory = if (selected in categoryItems) selected else RomFilter.ALL
-    val activePlatform = if (isPlatformSelected) selected else null
-    val categoryHighlighted = activeCategory != RomFilter.ALL || (!isPlatformSelected && !hasActiveModFilter)
+    val activePlatform = if (isPlatformSelected) selected else RomFilter.ALL
+    val hasModActive = hasActiveModFilter || selectedModFilter != RomModFilter.NONE
+    val categoryHighlighted = activeCategory != RomFilter.ALL || (!isPlatformSelected && !hasModActive)
     val platformHighlighted = isPlatformSelected
     val accentColor = Color(AppThemeManager.getAccentColor())
+    val colors = watermelon
+    val modDropdownOptions = if (modOptions.isNotEmpty() && onModFilterSelected != null) {
+        val allModsLabel = stringResource(R.string.rom_filter_mods_all)
+        buildList {
+            add(Triple<RomModFilter, String, Int>(RomModFilter.NONE, "$allModsLabel ($totalModCount)", R.drawable.ic_mod_all))
+            modOptions.forEach { opt ->
+                add(Triple<RomModFilter, String, Int>(RomModFilter.SPECIFIC(opt.tag), "${opt.tag} (${opt.count})", modTagIconRes(opt.tag)))
+            }
+        }
+    } else {
+        emptyList()
+    }
+    val activeModKey: RomModFilter = when (selectedModFilter) {
+        is RomModFilter.SPECIFIC -> modOptions.firstOrNull { it.tag.equals(selectedModFilter.tag, ignoreCase = true) }
+            ?.let { RomModFilter.SPECIFIC(it.tag) } ?: RomModFilter.NONE
+        else -> RomModFilter.NONE
+    }
+    val activeModTriple = modDropdownOptions.firstOrNull { it.first == activeModKey } ?: modDropdownOptions.firstOrNull()
 
     Row(
         modifier = modifier
@@ -242,6 +265,7 @@ internal fun FilterChipsRow(
             options = categoryItems.map { Triple(it, categoryLabel(it), categoryIcon(it)) },
             selectedKey = activeCategory,
             onSelect = { onFilterSelected(it) },
+            iconOnly = true,
             modifier = Modifier.weight(1f),
         )
         StormFilterDropdownBox(
@@ -249,12 +273,26 @@ internal fun FilterChipsRow(
             selectedIconRes = platformIcon(activePlatform),
             highlighted = platformHighlighted,
             accentColor = accentColor,
-            options = listOf(Triple(null, platformLabel(null), R.drawable.ic_plat_all)) +
+            options = listOf(Triple(RomFilter.ALL, platformLabel(RomFilter.ALL), R.drawable.ic_plat_all)) +
                 platformItems.map { Triple(it, platformLabel(it), platformIcon(it)) },
             selectedKey = activePlatform,
-            onSelect = { onFilterSelected(it ?: RomFilter.ALL) },
+            onSelect = { onFilterSelected(it) },
+            iconOnly = true,
             modifier = Modifier.weight(1f),
         )
+        if (activeModTriple != null && onModFilterSelected != null) {
+            StormFilterDropdownBox(
+                label = activeModTriple.second,
+                selectedIconRes = activeModTriple.third,
+                highlighted = activeModKey != RomModFilter.NONE,
+                accentColor = colors.green,
+                options = modDropdownOptions,
+                selectedKey = activeModKey,
+                onSelect = { chosen -> if (chosen != selectedModFilter) onModFilterSelected(chosen) },
+                iconOnly = true,
+                modifier = Modifier.weight(1f),
+            )
+        }
     }
 }
 
@@ -268,6 +306,7 @@ private fun <T> StormFilterDropdownBox(
     selectedKey: T,
     onSelect: (T) -> Unit,
     modifier: Modifier = Modifier,
+    iconOnly: Boolean = false,
 ) {
     val colors = watermelon
     var expanded by remember { mutableStateOf(false) }
@@ -290,40 +329,58 @@ private fun <T> StormFilterDropdownBox(
         Row(
             modifier = Modifier
                 .fillMaxWidth()
-                .height(38.dp)
+                .height(if (iconOnly) 40.dp else 38.dp)
                 .clip(shape)
                 .background(bgColor)
                 .border(borderWidth, borderColor, shape)
                 .clickable(interactionSource = interactionSource, indication = null) { expanded = true }
                 .padding(horizontal = 10.dp),
             verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.SpaceBetween,
+            horizontalArrangement = if (iconOnly) Arrangement.Center else Arrangement.SpaceBetween,
         ) {
-            Image(
-                painter = painterResource(selectedIconRes),
-                contentDescription = null,
-                contentScale = ContentScale.Fit,
-                modifier = Modifier.size(20.dp),
-            )
-            Spacer(Modifier.width(7.dp))
-            Text(
-                text = label,
-                color = if (highlighted) accentColor else colors.text,
-                fontFamily = SpaceGrotesk,
-                fontSize = 11.5.sp,
-                fontWeight = FontWeight.Bold,
-                maxLines = 1,
-                overflow = TextOverflow.Ellipsis,
-                modifier = Modifier.weight(1f).padding(end = 4.dp),
-            )
-            Icon(
-                imageVector = Icons.Filled.KeyboardArrowDown,
-                contentDescription = null,
-                tint = if (highlighted) accentColor else colors.text2,
-                modifier = Modifier
-                    .size(18.dp)
-                    .graphicsLayer { rotationZ = if (expanded) 180f else 0f },
-            )
+            if (iconOnly) {
+                Image(
+                    painter = painterResource(selectedIconRes),
+                    contentDescription = label,
+                    contentScale = ContentScale.Fit,
+                    modifier = Modifier.size(24.dp),
+                )
+                Spacer(Modifier.width(4.dp))
+                Icon(
+                    imageVector = Icons.Filled.KeyboardArrowDown,
+                    contentDescription = null,
+                    tint = if (highlighted) accentColor else colors.text2,
+                    modifier = Modifier
+                        .size(16.dp)
+                        .graphicsLayer { rotationZ = if (expanded) 180f else 0f },
+                )
+            } else {
+                Image(
+                    painter = painterResource(selectedIconRes),
+                    contentDescription = null,
+                    contentScale = ContentScale.Fit,
+                    modifier = Modifier.size(20.dp),
+                )
+                Spacer(Modifier.width(7.dp))
+                Text(
+                    text = label,
+                    color = if (highlighted) accentColor else colors.text,
+                    fontFamily = SpaceGrotesk,
+                    fontSize = 11.5.sp,
+                    fontWeight = FontWeight.Bold,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis,
+                    modifier = Modifier.weight(1f).padding(end = 4.dp),
+                )
+                Icon(
+                    imageVector = Icons.Filled.KeyboardArrowDown,
+                    contentDescription = null,
+                    tint = if (highlighted) accentColor else colors.text2,
+                    modifier = Modifier
+                        .size(18.dp)
+                        .graphicsLayer { rotationZ = if (expanded) 180f else 0f },
+                )
+            }
         }
         DropdownMenu(
             expanded = expanded,
@@ -487,32 +544,5 @@ internal fun MultiplayerInvitePill(onJoin: () -> Unit) {
                 fontSize = 11.sp,
             )
         }
-    }
-}
-
-@Composable
-internal fun Pulse() {
-    val transition = rememberInfiniteTransition(label = "pulse")
-    val phase by transition.animateFloat(
-        initialValue = 0f,
-        targetValue = 1f,
-        animationSpec = infiniteRepeatable(tween(1800), RepeatMode.Restart),
-        label = "phase",
-    )
-    Box(Modifier.size(8.dp), contentAlignment = Alignment.Center) {
-        Box(
-            Modifier
-                .size(8.dp)
-                .scale(1f + phase * 1.6f)
-                .alpha(0.75f * (1f - phase))
-                .clip(CircleShape)
-                .background(watermelon.green),
-        )
-        Box(
-            Modifier
-                .size(8.dp)
-                .clip(CircleShape)
-                .background(watermelon.green),
-        )
     }
 }

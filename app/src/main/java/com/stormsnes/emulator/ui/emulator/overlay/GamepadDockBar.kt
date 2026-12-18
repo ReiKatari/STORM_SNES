@@ -30,6 +30,10 @@ import com.stormsnes.emulator.model.DEFAULT_HOTKEY_ORDER
 import com.stormsnes.emulator.model.SystemOverlayProfile
 import kotlin.math.roundToInt
 
+internal val STORM_HOTKEY_DOCK_BG = Color(0xEB0B0F1A)
+internal val STORM_HOTKEY_CRIMSON = Color(0xFFEF4444)
+internal val STORM_HOTKEY_REWIND_RING = Color(0xFF00E5FF)
+
 internal data class DockActionCallbacks(
     val onOpenMenu: () -> Unit,
     val onRewindTap: () -> Unit,
@@ -97,7 +101,7 @@ private fun buildOrderedHotkeys(
             "FAST_FORWARD" -> if (showQuick && profile.showFastForwardBtn) OrderedHotkeySpec(
                 key = "FAST_FORWARD",
                 fallbackIcon = Icons.Filled.FastForward,
-                accent = glow,
+                accent = STORM_HOTKEY_CRIMSON,
                 active = fastForwardActive,
                 pulseGlow = true,
                 badgeText = if (fastForwardActive) formatFastForwardSpeedBadge(fastForwardMultiplier, maxSpeedLabel) else null,
@@ -123,10 +127,10 @@ private fun buildOrderedHotkeys(
                 val stickActive = curMode != defaultLeftMode
                 val stickIcon = when (curMode) {
                     1 -> Icons.Filled.SportsEsports
-                    2 -> Icons.Filled.TouchApp
+                    2 -> Icons.Filled.ControlCamera
                     else -> Icons.Filled.Gamepad
                 }
-                OrderedHotkeySpec("STICK_TOGGLE", stickIcon, glow, stickActive) {
+                OrderedHotkeySpec("STICK_TOGGLE", stickIcon, STORM_HOTKEY_CRIMSON, stickActive) {
                     triggerHapticTick(vibrator, profile.hapticsEnabled)
                     val nextMode = if (meta.isArcadeSystem) {
                         if (curMode == 2) 1 else 2
@@ -152,7 +156,7 @@ private fun buildOrderedHotkeys(
                     actions.onShowToast?.invoke(msg)
                 }
             } else null
-            "SWAP_SIDES" -> if (showQuick && showSwapSides) OrderedHotkeySpec("SWAP_SIDES", Icons.Filled.SwapHoriz, glow, profile.swapDpadAndStick) {
+            "SWAP_SIDES" -> if (showQuick && showSwapSides) OrderedHotkeySpec("SWAP_SIDES", Icons.Filled.SwapHoriz, STORM_HOTKEY_CRIMSON, profile.swapDpadAndStick) {
                 triggerHapticTick(vibrator, profile.hapticsEnabled); SnesPrefs.updateOverlayProfile(system) { it.copy(swapDpadAndStick = !it.swapDpadAndStick) }
             } else null
             else -> null
@@ -254,8 +258,8 @@ internal fun BoxScope.GamepadHotkeysAndDockLayer(
         val showAnyQuick = profile.showQuickStrip
         val specs = listOf(
             FloatingBtnSpec(QuickActionId.MENU, profile.showMenuBtn || !showAnyQuick, "MENU", Icons.Filled.Menu, rects.menuCenter, rects.menuRadius * hotkeyScale, Color.White, false, actions.onOpenMenu),
-            FloatingBtnSpec(QuickActionId.REWIND, showAnyQuick && profile.showRewindBtn, "REWIND", Icons.Filled.History, rects.rewindCenter, rects.rewindRadius * hotkeyScale, if (rewindActive) style.glow else Color(0xFFCBD5E1), rewindActive, actions.onRewindTap),
-            FloatingBtnSpec(QuickActionId.FAST_FORWARD, showAnyQuick && profile.showFastForwardBtn, "FAST_FORWARD", Icons.Filled.FastForward, rects.fastForwardCenter, rects.fastForwardRadius * hotkeyScale, style.glow, fastForwardActive, actions.onToggleFastForward),
+            FloatingBtnSpec(QuickActionId.REWIND, showAnyQuick && profile.showRewindBtn, "REWIND", Icons.Filled.History, rects.rewindCenter, rects.rewindRadius * hotkeyScale, Color(0xFFA855F7), rewindActive, actions.onRewindTap),
+            FloatingBtnSpec(QuickActionId.FAST_FORWARD, showAnyQuick && profile.showFastForwardBtn, "FAST_FORWARD", Icons.Filled.FastForward, rects.fastForwardCenter, rects.fastForwardRadius * hotkeyScale, STORM_HOTKEY_CRIMSON, fastForwardActive, actions.onToggleFastForward),
             FloatingBtnSpec(QuickActionId.QUICK_SAVE, showAnyQuick && profile.showQuickSaveBtn, "QUICK_SAVE", Icons.Filled.Save, rects.quickSaveCenter, rects.quickSaveRadius * hotkeyScale, Color(0xFF38BDF8), false, actions.onQuickSave),
             FloatingBtnSpec(QuickActionId.QUICK_LOAD, showAnyQuick && profile.showQuickLoadBtn, "QUICK_LOAD", Icons.Filled.Upload, rects.quickLoadCenter, rects.quickLoadRadius * hotkeyScale, Color(0xFFA855F7), false, actions.onQuickLoad),
             FloatingBtnSpec(QuickActionId.SCREENSHOT, showAnyQuick && profile.showScreenshotBtn, "SCREENSHOT", Icons.Filled.CameraAlt, rects.screenshotCenter, rects.screenshotRadius * hotkeyScale, Color(0xFF00E5FF), false, actions.onTakeScreenshot),
@@ -266,7 +270,8 @@ internal fun BoxScope.GamepadHotkeysAndDockLayer(
             if (spec.visible) {
                 FloatingQuickActionButton(
                     icon = OverlayCustomizationKit.resolveIcon(profile.buttonIconOverrides[spec.iconKey]) ?: spec.fallbackIcon,
-                    center = spec.center, radiusPx = spec.radius, accent = spec.accent, borderGlow = style.glow,
+                    center = spec.center, radiusPx = spec.radius, accent = spec.accent,
+                    borderGlow = if (spec.id == QuickActionId.REWIND) STORM_HOTKEY_REWIND_RING else STORM_HOTKEY_CRIMSON,
                     active = spec.active, alpha = alpha, hotkeyStyle = profile.hotkeyStyle,
                     pulseGlow = spec.id == QuickActionId.FAST_FORWARD || spec.id == QuickActionId.REWIND,
                     badgeText = when {
@@ -331,8 +336,8 @@ internal fun BoxScope.GamepadHotkeysAndDockLayer(
             modifier = Modifier
                 .offset { IntOffset(dock.left.roundToInt(), dock.top.roundToInt()) }
                 .size(dockW, dockH)
-                .background(Color(0xEB0B0F1A))
-                .border(0.8.dp, style.glow.copy(alpha = 0.28f)),
+                .background(STORM_HOTKEY_DOCK_BG)
+                .border(0.8.dp, STORM_HOTKEY_CRIMSON.copy(alpha = 0.28f)),
             contentAlignment = Alignment.Center,
         ) {
             Row(
@@ -348,7 +353,7 @@ internal fun BoxScope.GamepadHotkeysAndDockLayer(
                     val isRw = item.key == "REWIND"
                     StormDrawerIconButton(
                         icon = OverlayCustomizationKit.resolveIcon(profile.buttonIconOverrides[item.key]) ?: item.fallbackIcon,
-                        accent = item.accent, borderGlow = style.glow, active = item.active, onClick = item.onClick,
+                        accent = item.accent, borderGlow = if (isRw) STORM_HOTKEY_REWIND_RING else STORM_HOTKEY_CRIMSON, active = item.active, onClick = item.onClick,
                         sizeDp = btnSize, iconSizeDp = iconSize, hotkeyStyle = profile.hotkeyStyle,
                         pulseGlow = item.pulseGlow, badgeText = item.badgeText,
                         speedGestureBridge = when { isFf -> ffGestureBridge; isRw -> rwGestureBridge; else -> null },
@@ -376,7 +381,7 @@ internal fun BoxScope.GamepadHotkeysAndDockLayer(
         val abWingHotkeys = orderedHotkeys.drop(splitIdx)
         val leftHotkeys = if (swapped) abWingHotkeys else dpadWingHotkeys
         val rightHotkeys = if (swapped) dpadWingHotkeys else abWingHotkeys
-        val wingHotkeyStyle = if (profile.hotkeyStyle.equals("circle", ignoreCase = true)) "rounded_square" else profile.hotkeyStyle
+        val wingHotkeyStyle = profile.hotkeyStyle
         val spacingDp = 6.dp
         val sharedWingW = minOf((lwDp - 6.dp).coerceAtLeast(78.dp), (rwDp - 6.dp).coerceAtLeast(78.dp))
         val dpadWingReservedDp = if (hasPlatformControls) 32.dp else 0.dp
@@ -392,10 +397,10 @@ internal fun BoxScope.GamepadHotkeysAndDockLayer(
         val symmetricBtnDp = minOf(desiredBtnDp, fitW, fitH).coerceIn(36.dp, 54.dp)
 
         @Composable
-        fun LandscapeWingColumn(wingRect: Rect, wingWidthDp: Dp, maxHeightDp: Dp, items: List<OrderedHotkeySpec>, isDpadSide: Boolean) {
+        fun LandscapeWingColumn(wingRect: Rect, wingWidthDp: Dp, maxHeightDp: Dp, items: List<OrderedHotkeySpec>, isDpadSide: Boolean, isLeftWing: Boolean) {
             Column(
                 modifier = Modifier.offset { IntOffset(wingRect.left.roundToInt(), (wingRect.top + topOffsetPx).roundToInt()) }.width(wingWidthDp).heightIn(max = maxHeightDp).clipToBounds().padding(horizontal = 4.dp),
-                horizontalAlignment = Alignment.CenterHorizontally,
+                horizontalAlignment = if (isLeftWing) Alignment.Start else Alignment.End,
                 verticalArrangement = Arrangement.spacedBy(4.dp),
             ) {
                 if (items.isNotEmpty()) LandscapeWingHotkeysGrid(items, profile, style.glow, wingHotkeyStyle, symmetricBtnDp, spacingDp, ffGestureBridge, rwGestureBridge)
@@ -405,8 +410,8 @@ internal fun BoxScope.GamepadHotkeysAndDockLayer(
             }
         }
 
-        LandscapeWingColumn(lw, lwDp, leftMaxHeightDp, leftHotkeys, isDpadSide = !swapped)
-        LandscapeWingColumn(rw, rwDp, rightMaxHeightDp, rightHotkeys, isDpadSide = swapped)
+        LandscapeWingColumn(lw, lwDp, leftMaxHeightDp, leftHotkeys, isDpadSide = !swapped, isLeftWing = true)
+        LandscapeWingColumn(rw, rwDp, rightMaxHeightDp, rightHotkeys, isDpadSide = swapped, isLeftWing = false)
     } else {
         val handle = effectiveLayout.edgeHandleRect
         val hx = if (handle != Rect.Zero) handle.left.roundToInt() else safeLeftPx.roundToInt()
@@ -422,7 +427,7 @@ internal fun BoxScope.GamepadHotkeysAndDockLayer(
                 val isRw = item.key == "REWIND"
                 StormDrawerIconButton(
                     icon = OverlayCustomizationKit.resolveIcon(profile.buttonIconOverrides[item.key]) ?: item.fallbackIcon,
-                    accent = item.accent, borderGlow = style.glow, active = item.active, onClick = item.onClick,
+                    accent = item.accent, borderGlow = if (isRw) STORM_HOTKEY_REWIND_RING else STORM_HOTKEY_CRIMSON, active = item.active, onClick = item.onClick,
                     sizeDp = btnSize, iconSizeDp = iconSize, hotkeyStyle = profile.hotkeyStyle,
                     pulseGlow = item.pulseGlow, badgeText = item.badgeText,
                     speedGestureBridge = when { isFf -> ffGestureBridge; isRw -> rwGestureBridge; else -> null },

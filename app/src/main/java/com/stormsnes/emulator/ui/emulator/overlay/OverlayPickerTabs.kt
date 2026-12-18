@@ -28,7 +28,7 @@ import androidx.compose.material.icons.filled.Check
 import androidx.compose.material.icons.filled.Gamepad
 import androidx.compose.material.icons.filled.OpenWith
 import androidx.compose.material.icons.filled.SportsEsports
-import androidx.compose.material.icons.filled.TouchApp
+import androidx.compose.material.icons.filled.ControlCamera
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -224,13 +224,13 @@ internal fun OverlayPickerControlsTab(
     val leftCards = if (isArcade) {
         listOf(
             Triple(1, Icons.Filled.SportsEsports, "overlay_left_mode_arcade_lever" to "8-Way Arcade Lever"),
-            Triple(2, Icons.Filled.TouchApp, "overlay_left_mode_arcade_floating" to "Floating Arcade Stick"),
+            Triple(2, Icons.Filled.ControlCamera, "overlay_left_mode_arcade_floating" to "Floating Arcade Stick"),
         )
     } else {
         listOf(
             Triple(0, Icons.Filled.Gamepad, "overlay_left_mode_dpad" to "D-Pad"),
             Triple(1, Icons.Filled.SportsEsports, "overlay_left_mode_stick" to "Visible Stick"),
-            Triple(2, Icons.Filled.TouchApp, "overlay_left_mode_floating" to "Floating Stick"),
+            Triple(2, Icons.Filled.ControlCamera, "overlay_left_mode_floating" to "Floating Stick"),
         )
     }
     Row(horizontalArrangement = Arrangement.spacedBy(8.dp), modifier = Modifier.fillMaxWidth().height(IntrinsicSize.Max)) {
@@ -269,7 +269,6 @@ internal fun OverlayPickerControlsTab(
         val dpadChoices = listOf(
             Triple("sculpted", "dpad_style_sculpted", "3D Sculpted"),
             Triple("classic", "dpad_style_classic", "Classic Cross"),
-            Triple("disc", "dpad_style_disc", "Concave Disc"),
         )
         Row(horizontalArrangement = Arrangement.spacedBy(6.dp), modifier = Modifier.fillMaxWidth().height(IntrinsicSize.Max)) {
             dpadChoices.forEach { (key, resName, fallback) ->

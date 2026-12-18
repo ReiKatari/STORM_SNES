@@ -92,7 +92,7 @@ internal fun LandscapeWingHotkeysGrid(
                     Box(modifier = Modifier.size(btnSizeDp).aspectRatio(1f), contentAlignment = Alignment.Center) {
                         StormDrawerIconButton(
                             icon = OverlayCustomizationKit.resolveIcon(profile.buttonIconOverrides[item.key]) ?: item.fallbackIcon,
-                            accent = item.accent, borderGlow = glow, active = item.active, onClick = item.onClick,
+                            accent = item.accent, borderGlow = if (isRw) STORM_HOTKEY_REWIND_RING else STORM_HOTKEY_CRIMSON, active = item.active, onClick = item.onClick,
                             sizeDp = btnSizeDp, iconSizeDp = iconSize, hotkeyStyle = hotkeyStyle,
                             pulseGlow = item.pulseGlow, badgeText = item.badgeText,
                             speedGestureBridge = when { isFf -> ffGestureBridge; isRw -> rwGestureBridge; else -> null },

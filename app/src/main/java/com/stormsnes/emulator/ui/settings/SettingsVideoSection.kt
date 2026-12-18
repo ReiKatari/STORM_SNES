@@ -93,6 +93,7 @@ internal fun SettingsVideoSection(
             raHardcoreActive = RetroAchievementsClient.isLoggedIn() && RetroAchievementsClient.isHardcore(),
             backendKind = effectiveRendererIdx,
             depth3dEnabled = cfg.depth3dMode != 0,
+            autoSkinBezelOrientation = cfg.autoSkinBezelOrientation,
         ),
     )
     val interlock = computeVideoInterlockState(
@@ -360,14 +361,21 @@ internal fun SettingsVideoSection(
         summary = stringResource(activeCcRes),
         onClick = { onOpenChoice(SettingsChoiceKind.COLOR_CORRECTION) },
     )
+    StormDsSwitchPreferenceCard(
+        title = stringResource(R.string.auto_skin_bezel_title),
+        summary = stringResource(R.string.auto_skin_bezel_sub),
+        checked = cfg.autoSkinBezelOrientation,
+        onCheckedChange = { c -> SnesPrefs.setAutoSkinBezelOrientation(c, shaderTabSystem) },
+    )
+    val bezelLocked = (!cfg.autoSkinBezelOrientation && cfg.consoleSkinEnabled) || cfg.aspectMode == 2
     StormDsPreferenceCard(
         title = stringResource(R.string.ctrl_bezel_fmt, shaderTabSystem.label),
-        summary = if (cfg.consoleSkinEnabled || cfg.aspectMode == 2) {
+        summary = if (bezelLocked) {
             stringResource(R.string.video_interlock_locked_by_skin)
         } else {
             stringResource(SystemBezelStyle.fromKey(activeTabOverlay.bezelStyle).labelRes)
         },
-        enabled = !(cfg.consoleSkinEnabled || cfg.aspectMode == 2) && onOpenBezelDialog != null,
+        enabled = !bezelLocked && onOpenBezelDialog != null,
         onClick = { onOpenBezelDialog?.invoke(shaderTabSystem) },
     )
     StormDsSwitchPreferenceCard(

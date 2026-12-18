@@ -371,8 +371,14 @@ private fun LayoutEditorScreen(initialSystem: ConsoleSystem, onDone: () -> Unit)
             val safeW = (w - safeL - safeR).coerceAtLeast(64f)
             val safeH = (h - safeT - safeB).coerceAtLeast(64f)
 
-            val activeSkin = if (coreCfg.consoleSkinEnabled) SnesSkinId.fromKey(SnesPrefs.getSkinKey(activeSystem), activeSystem) else SnesSkinId.NONE
-            val bezelCutout = BezelRepository.getCutoutSpec(context, profile.bezelStyle)
+            val effectiveSkinEnabled = if (coreCfg.autoSkinBezelOrientation) !isLandscape else coreCfg.consoleSkinEnabled
+            val effectiveBezelStyle = if (coreCfg.autoSkinBezelOrientation) {
+                if (isLandscape) profile.bezelStyle.takeIf { it.isNotBlank() && !it.equals("none", ignoreCase = true) } ?: "hardware_art" else "none"
+            } else {
+                profile.bezelStyle
+            }
+            val activeSkin = if (effectiveSkinEnabled) SnesSkinId.fromKey(SnesPrefs.getSkinKey(activeSystem), activeSystem) else SnesSkinId.NONE
+            val bezelCutout = BezelRepository.getCutoutSpec(context, effectiveBezelStyle)
             val solverLayout = PlayfieldLayoutSolver.solve(
                 containerW = w.roundToInt(), containerH = h.roundToInt(), nativeW = 256, nativeH = 224,
                 skinId = activeSkin, aspectMode = currentScreenCfg.aspectMode, customScreen = currentScreenCfg,
@@ -407,8 +413,8 @@ private fun LayoutEditorScreen(initialSystem: ConsoleSystem, onDone: () -> Unit)
                 )
             if (!hideSkinNow && activeSkin != SnesSkinId.NONE) {
                 ConsoleSkinOverlayView(skinId = activeSkin, screenRect = viewportRect, dimmingPercent = SnesPrefs.getSkinDimming(activeSystem), modifier = Modifier.fillMaxSize())
-            } else if (!hideSkinNow && SystemBezelStyle.fromKey(profile.bezelStyle) != SystemBezelStyle.NONE) {
-                ConsoleBezelOverlayView(system = activeSystem, profile = profile, screenRect = viewportRect, modifier = Modifier.fillMaxSize())
+            } else if (!hideSkinNow && SystemBezelStyle.fromKey(effectiveBezelStyle) != SystemBezelStyle.NONE) {
+                ConsoleBezelOverlayView(system = activeSystem, profile = if (profile.bezelStyle == effectiveBezelStyle) profile else profile.copy(bezelStyle = effectiveBezelStyle), screenRect = viewportRect, modifier = Modifier.fillMaxSize())
             }
 
             LayoutEditorRulersAndGridCanvas(

@@ -90,7 +90,7 @@ public sealed partial class SnesRomLibrary
 
     public SnesRomLibrary()
     {
-        _httpClient.DefaultRequestHeaders.UserAgent.ParseAdd("STORM-SNES/1.4.10 (Windows)");
+        _httpClient.DefaultRequestHeaders.UserAgent.ParseAdd("STORM-SNES/1.4.11 (Windows)");
         try
         {
             var initial = SnesSettingsStore.Load();

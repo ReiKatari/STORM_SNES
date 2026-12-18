@@ -90,7 +90,9 @@ fun ConsoleSkinPickerDialog(
         ConsoleSystem.NSS -> SnesPrefs.nssSkinDimmingState.intValue
         ConsoleSystem.MSU1 -> SnesPrefs.msu1SkinDimmingState.intValue
     }
-    val skinEnabled = SnesPrefs.coreConfigState.value.consoleSkinEnabled
+    val coreCfg = SnesPrefs.coreConfigState.value
+    val skinEnabled = coreCfg.consoleSkinEnabled
+    val autoSkinBezel = coreCfg.autoSkinBezelOrientation
     val skins = remember(activeTab) { SnesSkinId.forSystem(activeTab) }
 
     StormDsDialogScaffold(
@@ -136,6 +138,40 @@ fun ConsoleSkinPickerDialog(
             WatermelonSwitch(
                 checked = skinEnabled,
                 onCheckedChange = { c -> SnesPrefs.setConsoleSkinEnabled(c) },
+            )
+        }
+
+        Spacer(Modifier.height(6.dp))
+
+        Row(
+            verticalAlignment = Alignment.CenterVertically,
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(horizontal = 14.dp)
+                .clip(RoundedCornerShape(12.dp))
+                .background(colors.surface2)
+                .border(1.dp, if (autoSkinBezel) colors.green.copy(alpha = 0.6f) else colors.line, RoundedCornerShape(12.dp))
+                .clickable { SnesPrefs.setAutoSkinBezelOrientation(!autoSkinBezel, activeTab) }
+                .padding(horizontal = 14.dp, vertical = 9.dp),
+        ) {
+            Column(modifier = Modifier.weight(1f).padding(end = 10.dp)) {
+                Text(
+                    text = stringResource(R.string.auto_skin_bezel_title),
+                    color = colors.text,
+                    fontFamily = SpaceGrotesk,
+                    fontSize = 12.5.sp,
+                    fontWeight = FontWeight.Bold,
+                )
+                Text(
+                    text = stringResource(R.string.auto_skin_bezel_sub),
+                    color = colors.text2,
+                    fontSize = 10.5.sp,
+                    lineHeight = 13.5.sp,
+                )
+            }
+            WatermelonSwitch(
+                checked = autoSkinBezel,
+                onCheckedChange = { c -> SnesPrefs.setAutoSkinBezelOrientation(c, activeTab) },
             )
         }
 
@@ -203,7 +239,9 @@ fun ConsoleSkinPickerDialog(
                             } else {
                                 SnesPrefs.setSkinKey(activeTab, skin.key)
                                 SnesPrefs.setConsoleSkinEnabled(true)
-                                SnesPrefs.updateOverlayProfile(activeTab) { it.copy(bezelStyle = "none") }
+                                if (!autoSkinBezel) {
+                                    SnesPrefs.updateOverlayProfile(activeTab) { it.copy(bezelStyle = "none") }
+                                }
                             }
                         }
                         .padding(8.dp),
@@ -251,6 +289,18 @@ fun ConsoleSkinPickerDialog(
                         lineHeight = 14.sp,
                         modifier = Modifier.fillMaxWidth(),
                     )
+                    if (skin != SnesSkinId.NONE) {
+                        Text(
+                            text = stringResource(Skin3DRepository.labelResForSkin(skin)),
+                            color = if (isSelected) colors.green.copy(alpha = 0.85f) else colors.text2,
+                            fontFamily = WatermelonMono,
+                            fontSize = 9.5.sp,
+                            textAlign = TextAlign.Center,
+                            maxLines = 1,
+                            overflow = TextOverflow.Ellipsis,
+                            modifier = Modifier.fillMaxWidth().padding(top = 2.dp),
+                        )
+                    }
                 }
             }
         }

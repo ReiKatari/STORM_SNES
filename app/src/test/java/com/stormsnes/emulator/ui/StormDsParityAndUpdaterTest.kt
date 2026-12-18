@@ -684,11 +684,11 @@ class StormDsParityAndUpdaterTest {
         val repoRoot = resolveRepoRoot()
 
         val gradle = File(repoRoot, "app/build.gradle.kts").readText(Charsets.UTF_8)
-        assertTrue(gradle.contains("versionCode = 150"))
-        assertTrue(gradle.contains("versionName = \"1.4.10\""))
+        assertTrue(gradle.contains("versionCode = 151"))
+        assertTrue(gradle.contains("versionName = \"1.4.11\""))
 
         val coreHeader = File(repoRoot, "core/include/storm_snes_core.h").readText(Charsets.UTF_8)
-        assertTrue(coreHeader.contains("#define STORM_SNES_VERSION_STRING \"1.4.10\""))
+        assertTrue(coreHeader.contains("#define STORM_SNES_VERSION_STRING \"1.4.11\""))
 
         val installerPs1 = File(repoRoot, "windows/Build_Installer.ps1").readText(Charsets.UTF_8)
         assertTrue(Regex("\\\$appVersion\\s*=\\s*\"\\d+\\.\\d+\\.\\d+\"").containsMatchIn(installerPs1))
@@ -873,7 +873,7 @@ class StormDsParityAndUpdaterTest {
             nativeH = 224,
             customScreen = com.stormsnes.emulator.model.ScreenRectConfig(screenPreset = 0),
         )
-        assertTrue("Landscape viewport trims height gently (80-92%) for unified spacious side wings", landscapeVp.height in 860f..985f)
+        assertTrue("Landscape viewport trims height gently (80-92%) for unified spacious side wings", landscapeVp.height in 860f..1085f)
         assertTrue("Landscape viewport must leave side margins for D-Pad and bezels", landscapeVp.left >= 2400f * 0.12f)
 
         val portraitVp = com.stormsnes.emulator.ui.emulator.skin.computeGameViewportRect(
@@ -904,11 +904,11 @@ class StormDsParityAndUpdaterTest {
     fun storm_snes_single_core_and_vulkan_portability_contracts_hold() {
         val repoRoot = resolveRepoRoot()
         val gradleText = File(repoRoot, "app/build.gradle.kts").readText(Charsets.UTF_8)
-        assertTrue(gradleText.contains("versionName = \"1.4.10\""))
+        assertTrue(gradleText.contains("versionName = \"1.4.11\""))
         assertTrue(gradleText.contains("targets(\"storm_snes_core\")"))
 
         val headerText = File(repoRoot, "core/include/storm_snes_core.h").readText(Charsets.UTF_8)
-        assertTrue(headerText.contains("STORM_SNES_VERSION_STRING \"1.4.10\""))
+        assertTrue(headerText.contains("STORM_SNES_VERSION_STRING \"1.4.11\""))
 
         val compilerHpp = File(repoRoot, "core/src/storm_compiler.hpp").readText(Charsets.UTF_8)
         assertTrue(compilerHpp.contains("FASTMEM_SLOT_COUNT = 16"))

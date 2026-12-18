@@ -121,7 +121,7 @@ class LibraryViewModel : ViewModel() {
     fun initialize(context: Context) {
         if (initialized) return
         initialized = true
-        val initialFilter = SnesPrefs.getRomFilter()
+        val initialFilter = RomFilter.ALL
         val initialSort = SnesPrefs.getRomSortMode()
         val initialAsc = initialSort == RomSortMode.TITLE || initialSort == RomSortMode.PLATFORM
         val initialView = SnesPrefs.getRomViewMode()

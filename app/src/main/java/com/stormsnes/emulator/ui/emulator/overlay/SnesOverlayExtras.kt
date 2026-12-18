@@ -188,7 +188,8 @@ internal object SnesOverlayExtras {
             activeVirtualPortState.intValue = 0
             ConsoleSystem.entries.forEach { sys ->
                 val p = sys.name.lowercase()
-                dpadStyleState(sys).value = sp.getString("${p}_dpad_style", "sculpted") ?: "sculpted"
+                val rawDpad = sp.getString("${p}_dpad_style", "sculpted") ?: "sculpted"
+                dpadStyleState(sys).value = if (rawDpad.trim().lowercase() == "classic") "classic" else "sculpted"
                 hotkeyPlacementState(sys).value = sp.getString("${p}_hk_place", "pinned_bar") ?: "pinned_bar"
                 val rawOrder = sp.getString("${p}_hk_order", null)
                 hotkeyOrderState(sys).value = normalizeOrder(rawOrder?.split(',')?.filter { it.isNotBlank() })
@@ -231,9 +232,8 @@ internal object SnesOverlayExtras {
 
     fun setDpadStyle(context: Context, sys: ConsoleSystem, value: String) {
         ensureInit(context)
-        val norm = when (value.lowercase()) {
+        val norm = when (value.trim().lowercase()) {
             "classic" -> "classic"
-            "disc" -> "disc"
             else -> "sculpted"
         }
         dpadStyleState(sys).value = norm
