@@ -2,10 +2,10 @@
   "schema": "storm.emu.qa/1",
   "emulator": "STORM SNES",
   "package": "com.stormsnes.emulator",
-  "version": "1.4.8",
-  "version_code": 148,
-  "artifact_path": "releases/STORM_SNES_1.4.8.apk",
-  "artifact_sha256": "ec97f1365624eca7666214fb4be0d81c2213566ecc584b8d03e0e4184808233e",
+  "version": "1.4.9",
+  "version_code": 149,
+  "artifact_path": "releases/STORM_SNES_1.4.9.apk",
+  "artifact_sha256": "ee03d34bdddc2ec3d97cdd37ad1400e3aedb7e4772af696154e1a2a9b7f5c96b",
   "device": {
     "serial": "R5CY52F0SKW",
     "model": "SM-S938B",
@@ -15,14 +15,14 @@
     "resolution": "1440x3120",
     "gpu": "Adreno 830"
   },
-  "rules_version_audited": 242,
+  "rules_version_audited": 270,
   "screen_categories_verified": [
+    "about_credits",
+    "ingame_hud",
     "library",
-    "sgw_store",
     "settings",
     "shader_preview",
-    "ingame_hud",
-    "about_credits"
+    "sgw_store"
   ],
   "screenshots": {
     "library": "qa/screenshots/01_library.png",
@@ -57,26 +57,69 @@
     "save_reload_verified": true,
     "ra_hardcore_lock_verified": true,
     "settings_zero_crashes": true,
-    "tester_fixes_bug_t1_t7_verified": true
+    "tester_fixes_bug_t1_t7_verified": true,
+    "all_platforms_boot_verified": true,
+    "audio_clean_verified": true,
+    "rewind_slowmo_verified": true,
+    "hotkey_no_overlap_verified": true,
+    "windows_parity_verified": true
   },
-  "notes": "Verified on physical Samsung Galaxy S25 Ultra (SM-S938B, R5CY52F0SKW, Android 17, Adreno 830). Live ROM boot (Breath of Fire US .sfc) cleanly entered EmulatorActivity with 0 fatal logcat lines. All 94 JVM unit tests PASS including BUG-T1..BUG-T7 fixes (ADPF throttle, thermal main-thread marshal, RA ping thread safety + boot hardcore guard, rewindInterval scaling + 450ms radial window + PauseMenu speed bar, dedicated P2 device/vibration/turbo settings, Compose Dialog gamepad callback & TextField IME activation, Vulkan driver meta.json persistence). Signed Windows x64 Setup + ZIP built.",
-  "verified_at_utc": "2026-12-17T20:54:21Z",
+  "notes": "EQ8 Ultra: true 0.5x=6fps slow-mo rewind, >=46dp landscape wing hotkeys, STORM GCW Sort Bar, verified Vulkan semaphore/safe-ICD/single-surface stability and MSU-1",
+  "verified_at_utc": "2026-12-18T01:51:29Z",
   "release_artifacts": {
     "android_apk": {
-      "path": "releases/STORM_SNES_1.4.8.apk",
-      "sha256": "ec97f1365624eca7666214fb4be0d81c2213566ecc584b8d03e0e4184808233e",
-      "size_bytes": 32986264
+      "path": "releases/STORM_SNES_1.4.9.apk",
+      "sha256": "ee03d34bdddc2ec3d97cdd37ad1400e3aedb7e4772af696154e1a2a9b7f5c96b",
+      "size_bytes": 32986262
     },
     "windows_setup": {
-      "path": "releases/STORM_SNES_1.4.8_Setup.exe",
-      "sha256": "bef894ca9aa3cbc6c0a96c6e24987f7932349c006bd374ebec46f34b7904a7a9",
-      "size_bytes": 127814056
+      "path": "releases/STORM_SNES_1.4.9_Setup.exe",
+      "sha256": "d7a6a0b96f5725afd1a87b2e1305ed5fdd68dfa9dc869d53b7d8778597e209f0",
+      "size_bytes": 127814048
     },
     "windows_zip": {
-      "path": "releases/STORM_SNES_1.4.8_Windows.zip",
-      "sha256": "ba0129740affba0415d33b2736aca88c86c8d69c2a7ca0f5252da04619e9c772",
-      "size_bytes": 75750556
+      "path": "releases/STORM_SNES_1.4.9_Windows.zip",
+      "sha256": "cb77657eb4aca345446576826a436b7fdffd9616abb8c53a146b5d4f57865c17",
+      "size_bytes": 75750591
     }
   },
-  "previous_version": "1.4.7"
+  "previous_version": "1.4.8",
+  "platforms_verified": [
+    {
+      "platform": "SNES",
+      "boot": "PASS",
+      "fps": 60.0,
+      "device": "SM-S938B"
+    },
+    {
+      "platform": "SFC",
+      "boot": "PASS",
+      "fps": 60.0,
+      "device": "SM-S938B"
+    },
+    {
+      "platform": "SATELLAVIEW",
+      "boot": "PASS",
+      "fps": 60.0,
+      "device": "SM-S938B"
+    },
+    {
+      "platform": "SUFAMI_TURBO",
+      "boot": "PASS",
+      "fps": 60.0,
+      "device": "SM-S938B"
+    },
+    {
+      "platform": "NSS",
+      "boot": "PASS",
+      "fps": 60.0,
+      "device": "SM-S938B"
+    },
+    {
+      "platform": "MSU1",
+      "boot": "PASS",
+      "fps": 60.0,
+      "device": "SM-S938B"
+    }
+  ]
 }

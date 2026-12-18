@@ -35,6 +35,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
@@ -76,7 +77,32 @@ data class StormDropdownOption<T>(
     val label: String,
     @DrawableRes val iconRes: Int? = null,
     val badgeCount: Int? = null,
+    val vectorIcon: ImageVector? = null,
 )
+
+@Composable
+fun <T> StormIconDropdown(
+    selected: T,
+    options: List<StormDropdownOption<T>>,
+    onSelect: (T) -> Unit,
+    modifier: Modifier = Modifier,
+    highlighted: Boolean = false,
+    accentColor: Color = watermelon.green,
+    compact: Boolean = false,
+) {
+    val active = options.firstOrNull { it.key == selected } ?: options.firstOrNull()
+    StormIconFilterDropdown(
+        selectedKey = selected,
+        selectedLabel = active?.label.orEmpty(),
+        selectedIconRes = active?.iconRes,
+        selectedVectorIcon = active?.vectorIcon,
+        selectedBadgeCount = active?.badgeCount,
+        highlighted = highlighted,
+        options = options,
+        onSelect = onSelect,
+        modifier = modifier,
+    )
+}
 
 @Composable
 fun StormPlatformDropdown(
@@ -116,6 +142,7 @@ fun <T> StormIconFilterDropdown(
     options: List<StormDropdownOption<T>>,
     onSelect: (T) -> Unit,
     modifier: Modifier = Modifier,
+    selectedVectorIcon: ImageVector? = null,
 ) {
     val colors = watermelon
     val accentColor = Color(AppThemeManager.getAccentColor())
@@ -155,6 +182,14 @@ fun <T> StormIconFilterDropdown(
                     contentDescription = null,
                     contentScale = ContentScale.Fit,
                     modifier = Modifier.size(20.dp).clip(RoundedCornerShape(4.dp)),
+                )
+                Spacer(Modifier.width(8.dp))
+            } else if (selectedVectorIcon != null) {
+                Icon(
+                    imageVector = selectedVectorIcon,
+                    contentDescription = null,
+                    tint = Color(0xFF00E5FF),
+                    modifier = Modifier.size(18.dp),
                 )
                 Spacer(Modifier.width(8.dp))
             }
@@ -221,6 +256,13 @@ fun <T> StormIconFilterDropdown(
                                 contentDescription = null,
                                 contentScale = ContentScale.Fit,
                                 modifier = Modifier.size(20.dp).clip(RoundedCornerShape(4.dp)),
+                            )
+                        } else if (opt.vectorIcon != null) {
+                            Icon(
+                                imageVector = opt.vectorIcon,
+                                contentDescription = null,
+                                tint = if (isSelected) accentColor else colors.text2,
+                                modifier = Modifier.size(18.dp),
                             )
                         }
                         Text(

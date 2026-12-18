@@ -30,13 +30,16 @@ import androidx.compose.material.IconButton
 import androidx.compose.material.Text
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
+import androidx.compose.material.icons.filled.BarChart
 import androidx.compose.material.icons.filled.Close
 import androidx.compose.material.icons.filled.CloudDownload
 import androidx.compose.material.icons.filled.Folder
 import androidx.compose.material.icons.filled.GridView
 import androidx.compose.material.icons.filled.Groups
 import androidx.compose.material.icons.filled.MoreVert
+import androidx.compose.material.icons.filled.Schedule
 import androidx.compose.material.icons.filled.Search
+import androidx.compose.material.icons.filled.SortByAlpha
 import androidx.compose.material.icons.filled.Tune
 import androidx.compose.material.icons.filled.ViewList
 import androidx.compose.runtime.Composable
@@ -70,6 +73,8 @@ import androidx.compose.ui.unit.sp
 import com.stormsnes.emulator.R
 import com.stormsnes.emulator.model.RomSortMode
 import com.stormsnes.emulator.model.RomViewMode
+import com.stormsnes.emulator.ui.common.StormDropdownOption
+import com.stormsnes.emulator.ui.common.StormIconDropdown
 import com.stormsnes.emulator.ui.common.StormPopupImmersiveEffect
 import com.stormsnes.emulator.ui.common.WatermelonMark
 import com.stormsnes.emulator.ui.common.stormTvFocusRing
@@ -457,40 +462,21 @@ internal fun LibrarySectionHeader(
             )
         }
         Spacer(Modifier.width(8.dp))
-        LazyRow(
-            horizontalArrangement = Arrangement.spacedBy(4.dp),
+        val arrow = if (sortAscending) " ↑" else " ↓"
+        val sortOptions = listOf(
+            StormDropdownOption(RomSortMode.TITLE, "A-Z" + if (sortMode == RomSortMode.TITLE) arrow else "", vectorIcon = Icons.Filled.SortByAlpha),
+            StormDropdownOption(RomSortMode.RECENT, stringResource(R.string.library_sort_recent_chip) + if (sortMode == RomSortMode.RECENT) arrow else "", vectorIcon = Icons.Filled.Schedule),
+            StormDropdownOption(RomSortMode.PLAY_TIME, stringResource(R.string.library_sort_most_played_chip) + if (sortMode == RomSortMode.PLAY_TIME) arrow else "", vectorIcon = Icons.Filled.BarChart),
+            StormDropdownOption(RomSortMode.PLATFORM, stringResource(R.string.info_platform) + if (sortMode == RomSortMode.PLATFORM) arrow else "", iconRes = R.drawable.ic_plat_all),
+        )
+        StormIconDropdown(
+            selected = sortMode,
+            options = sortOptions,
+            onSelect = onSortSelected,
+            accentColor = colors.green,
+            compact = true,
             modifier = Modifier.weight(1f),
-        ) {
-            items(
-                listOf(
-                    RomSortMode.TITLE to "A-Z",
-                    RomSortMode.RECENT to null,
-                    RomSortMode.PLAY_TIME to null,
-                ),
-            ) { (mode, literal) ->
-                val base = literal ?: when (mode) {
-                    RomSortMode.RECENT -> stringResource(R.string.library_sort_recent_chip)
-                    RomSortMode.PLAY_TIME -> stringResource(R.string.library_sort_most_played_chip)
-                    else -> ""
-                }
-                val active = sortMode == mode
-                val arrow = if (active) {
-                    if (sortAscending) " ↑" else " ↓"
-                } else {
-                    ""
-                }
-                WatermelonChip(
-                    label = base.uppercase() + arrow,
-                    selected = active,
-                    selectedBg = colors.green,
-                    onClick = { onSortSelected(mode) },
-                    fontSize = 8.5.sp,
-                    cornerRadius = 12.dp,
-                    horizontalPadding = 8.dp,
-                    verticalPadding = 4.dp,
-                )
-            }
-        }
+        )
         Spacer(Modifier.width(6.dp))
         Text(
             text = stringResource(R.string.rom_games_count, gamesCount),

@@ -80,7 +80,8 @@ internal fun computeRewindStepsForTick(
     rewindInterval: Int = 1,
 ): Pair<Int, Float> {
     val m = speedMultiplier.coerceIn(0.5f, 4.0f)
-    val effSpeed = (when { m <= 0.55f -> 0.20f; m <= 1.05f -> 0.50f; m <= 1.55f -> 1.00f; m <= 2.05f -> 1.50f; m <= 3.05f -> 2.50f; else -> 4.00f }) / rewindInterval.coerceIn(1, 8).toFloat()
+    // E247: True slow-motion calibration (0.5x = 0.10 frames/tick = 6 fps creeping slow-mo)
+    val effSpeed = (when { m <= 0.55f -> 0.10f; m <= 1.05f -> 0.25f; m <= 1.55f -> 0.50f; m <= 2.05f -> 1.00f; m <= 3.05f -> 2.00f; else -> 3.50f }) / rewindInterval.coerceIn(1, 8).toFloat()
     var nextAccum = accum + effSpeed
     var steps = 0
     while (nextAccum >= 1f && steps < 4) {

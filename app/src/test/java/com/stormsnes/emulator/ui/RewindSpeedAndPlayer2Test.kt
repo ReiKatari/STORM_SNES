@@ -54,19 +54,19 @@ class RewindSpeedAndPlayer2Test {
             0.5f to 2,
             1.0f to 5,
             1.5f to 10,
-            2.0f to 15,
-            3.0f to 25,
-            4.0f to 40,
+            2.0f to 20,
+            3.0f to 40,
+            4.0f to 70,
         )
         for ((speed, expectedSteps) in expectedTotals) {
             var accum = 0f
             var total = 0
-            repeat(10) {
+            repeat(20) {
                 val (steps, nextAccum) = computeRewindStepsForTick(accum, speed)
                 total += steps
                 accum = nextAccum
             }
-            assertEquals("Total rewind steps over 10 ticks at ${speed}x", expectedSteps, total)
+            assertEquals("Total rewind steps over 20 ticks at ${speed}x", expectedSteps, total)
             assertEquals(0f, accum, 0.001f)
         }
     }
