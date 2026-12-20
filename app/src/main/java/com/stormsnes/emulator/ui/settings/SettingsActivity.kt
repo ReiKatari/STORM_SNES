@@ -6,6 +6,7 @@ import android.provider.DocumentsContract
 import android.view.InputDevice
 import android.view.KeyEvent
 import android.view.MotionEvent
+import com.stormsnes.emulator.ui.common.isSoftwareKeyboardVisible
 import android.widget.Toast
 import androidx.activity.OnBackPressedCallback
 import androidx.activity.compose.setContent
@@ -375,6 +376,9 @@ class SettingsActivity : AppCompatActivity() {
     }
 
     override fun dispatchKeyEvent(event: KeyEvent): Boolean {
+        if (isSoftwareKeyboardVisible(window?.decorView) && event.keyCode != KeyEvent.KEYCODE_BUTTON_B) {
+            return super.dispatchKeyEvent(event)
+        }
         if (awaitingActionState.value != null &&
             event.keyCode != KeyEvent.KEYCODE_BACK &&
             !event.isSystem
@@ -400,7 +404,7 @@ class SettingsActivity : AppCompatActivity() {
 
     override fun onWindowFocusChanged(hasFocus: Boolean) {
         super.onWindowFocusChanged(hasFocus)
-        if (hasFocus) AppThemeManager.applyImmersiveFullscreen(this)
+        if (hasFocus) if (!isSoftwareKeyboardVisible(window?.decorView)) AppThemeManager.applyImmersiveFullscreen(this)
     }
 
     override fun onKeyDown(keyCode: Int, event: KeyEvent?): Boolean {
@@ -411,6 +415,9 @@ class SettingsActivity : AppCompatActivity() {
     }
 
     override fun dispatchGenericMotionEvent(ev: MotionEvent): Boolean {
+        if (isSoftwareKeyboardVisible(window?.decorView)) {
+            return super.dispatchGenericMotionEvent(ev)
+        }
         val action = awaitingActionState.value
         if (action != null &&
             ((ev.source and InputDevice.SOURCE_GAMEPAD) == InputDevice.SOURCE_GAMEPAD ||

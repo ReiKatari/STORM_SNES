@@ -173,7 +173,10 @@ internal object EmulatorCoreConfigSync {
         if (raActiveHardcore) NativeCore.nativeCheatsClear(h)
         else applyCheatsLocked(h, SnesPrefs.getCheatsForRom(RomRepository.getRomStorageKey(rom)))
         NativeCore.nativeAudioStart(h)
-        if (SnesPrefs.coreConfigState.value.audioMuted) NativeCore.nativeAudioPause(true)
+        val initCfg = SnesPrefs.coreConfigState.value
+        runCatching { NativeCore.nativeSetAudioLatencyMs(h, initCfg.audioLatencyMs.coerceIn(6, 250)) }
+        runCatching { NativeCore.nativeSetAudioStereoPanorama(h, initCfg.audioStereoPanorama.coerceIn(0, 12)) }
+        if (initCfg.audioMuted) NativeCore.nativeAudioPause(true)
         return BootLoadOutcome(0, newW, newH, resolvedCore, msu1Active)
     }
 
@@ -216,6 +219,8 @@ internal object EmulatorCoreConfigSync {
         NativeCore.nativeSetOptimizationProfile(h, opt)
         NativeCore.nativeSetCompilerConfig(h, cfg.enableStormCompiler, compilerModeResolver(cfg))
         runCatching { NativeCore.nativeSetEmulationThreadTuning(opt != NativeCore.OPT_LITE, true) }
+        runCatching { NativeCore.nativeSetAudioLatencyMs(h, cfg.audioLatencyMs.coerceIn(6, 250)) }
+        runCatching { NativeCore.nativeSetAudioStereoPanorama(h, cfg.audioStereoPanorama.coerceIn(0, 12)) }
 
         val wh = IntArray(2)
         surfaceHost.updateNativeTimingFromFps(NativeCore.nativeGetVideoInfo(h, wh))

@@ -684,11 +684,11 @@ class StormDsParityAndUpdaterTest {
         val repoRoot = resolveRepoRoot()
 
         val gradle = File(repoRoot, "app/build.gradle.kts").readText(Charsets.UTF_8)
-        assertTrue(gradle.contains("versionCode = 151"))
-        assertTrue(gradle.contains("versionName = \"1.4.11\""))
+        assertTrue(gradle.contains("versionCode = 152"))
+        assertTrue(gradle.contains("versionName = \"1.4.12\""))
 
         val coreHeader = File(repoRoot, "core/include/storm_snes_core.h").readText(Charsets.UTF_8)
-        assertTrue(coreHeader.contains("#define STORM_SNES_VERSION_STRING \"1.4.11\""))
+        assertTrue(coreHeader.contains("#define STORM_SNES_VERSION_STRING \"1.4.12\""))
 
         val installerPs1 = File(repoRoot, "windows/Build_Installer.ps1").readText(Charsets.UTF_8)
         assertTrue(Regex("\\\$appVersion\\s*=\\s*\"\\d+\\.\\d+\\.\\d+\"").containsMatchIn(installerPs1))
@@ -904,11 +904,11 @@ class StormDsParityAndUpdaterTest {
     fun storm_snes_single_core_and_vulkan_portability_contracts_hold() {
         val repoRoot = resolveRepoRoot()
         val gradleText = File(repoRoot, "app/build.gradle.kts").readText(Charsets.UTF_8)
-        assertTrue(gradleText.contains("versionName = \"1.4.11\""))
+        assertTrue(gradleText.contains("versionName = \"1.4.12\""))
         assertTrue(gradleText.contains("targets(\"storm_snes_core\")"))
 
         val headerText = File(repoRoot, "core/include/storm_snes_core.h").readText(Charsets.UTF_8)
-        assertTrue(headerText.contains("STORM_SNES_VERSION_STRING \"1.4.11\""))
+        assertTrue(headerText.contains("STORM_SNES_VERSION_STRING \"1.4.12\""))
 
         val compilerHpp = File(repoRoot, "core/src/storm_compiler.hpp").readText(Charsets.UTF_8)
         assertTrue(compilerHpp.contains("FASTMEM_SLOT_COUNT = 16"))

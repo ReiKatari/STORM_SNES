@@ -155,6 +155,19 @@ Java_ru_stormgames_snes_NativeCore_nativeAudioPause(JNIEnv*, jclass, jboolean pa
     storm::android_audio_pause(paused == JNI_TRUE);
 }
 
+JNIEXPORT void JNICALL
+Java_ru_stormgames_snes_NativeCore_nativeSetAudioLatencyMs(JNIEnv*, jclass, jlong handle, jint latencyMs) {
+    storm_snes_set_audio_latency_ms(reinterpret_cast<StormSnesContext*>(handle), latencyMs);
+    storm::android_audio_set_latency_ms(latencyMs);
+}
+
+JNIEXPORT void JNICALL
+Java_ru_stormgames_snes_NativeCore_nativeSetAudioStereoPanorama(JNIEnv*, jclass, jlong handle, jint level) {
+    storm_snes_set_audio_stereo_panorama(reinterpret_cast<StormSnesContext*>(handle), level);
+}
+
+
+
 JNIEXPORT jint JNICALL
 Java_ru_stormgames_snes_NativeCore_nativeSetAudioConfig(
     JNIEnv* env, jclass, jlong handle,

@@ -20,7 +20,7 @@ extern "C" {
   #define STORM_SNES_API __attribute__((visibility("default")))
 #endif
 
-#define STORM_SNES_VERSION_STRING "1.4.11"
+#define STORM_SNES_VERSION_STRING "1.4.12"
 
 /* Key bitmask (SNES Joypad + Nintendo Super System Arcade buttons) */
 enum {
@@ -340,6 +340,8 @@ STORM_SNES_API int  storm_snes_is_msu1_active(const StormSnesContext* ctx);
 STORM_SNES_API void storm_snes_set_output_sample_rate(StormSnesContext* ctx, int sample_rate);
 STORM_SNES_API void storm_snes_set_audio_buffer_level(StormSnesContext* ctx, float fill_ratio);
 STORM_SNES_API void storm_snes_set_rewind_active(StormSnesContext* ctx, int active);
+STORM_SNES_API void storm_snes_set_audio_latency_ms(StormSnesContext* ctx, int latency_ms);
+STORM_SNES_API void storm_snes_set_audio_stereo_panorama(StormSnesContext* ctx, int level_0_to_12);
 STORM_SNES_API void storm_snes_flush_rewind_audio(StormSnesContext* ctx);
 
 /* Savestates & SRAM */

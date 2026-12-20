@@ -22,6 +22,7 @@ namespace storm {
 bool android_audio_start(StormSnesContext* ctx);
 void android_audio_stop();
 void android_audio_pause(bool paused);
+void android_audio_set_latency_ms(int latency_ms);
 void android_audio_configure(int sample_rate, int latency_ms);
 
 bool gles_init(const std::string& shader_source);

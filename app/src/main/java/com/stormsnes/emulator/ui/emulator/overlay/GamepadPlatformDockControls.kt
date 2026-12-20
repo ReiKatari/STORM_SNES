@@ -156,7 +156,7 @@ internal fun StormDrawerIconButton(
     val interactionSource = remember { MutableInteractionSource() }
     val isPressed by interactionSource.collectIsPressedAsState()
     val highlighted = active || isPressed
-    val activeAccent = lerp(borderGlow, accent, 0.35f)
+    val activeAccent = if (pulseGlow && accent == Color(0xFFA855F7)) Color(0xFF00E5FF) else lerp(borderGlow, accent, 0.35f)
     val idleBg = if (isMinimal) Color(0x55111827) else Color(0xCC111827)
     val bgColor by animateColorAsState(
         targetValue = if (highlighted) lerp(idleBg, activeAccent, 0.30f) else idleBg,

@@ -8,6 +8,7 @@ import android.os.Bundle
 import android.view.InputDevice
 import android.view.KeyEvent
 import android.view.MotionEvent
+import com.stormsnes.emulator.ui.common.isSoftwareKeyboardVisible
 import android.view.WindowManager
 import android.widget.Toast
 import androidx.activity.OnBackPressedCallback
@@ -88,29 +89,24 @@ import kotlinx.coroutines.withContext
 import kotlinx.serialization.json.Json
 import ru.stormgames.snes.NativeCore
 import kotlin.math.roundToInt
-
 class EmulatorActivity : AppCompatActivity(), SensorEventListener {
     companion object {
         const val EXTRA_ROM_JSON = "extra_rom_json"
     }
-
     private val json = Json { ignoreUnknownKeys = true }
     private val activityScope = CoroutineScope(
         SupervisorJob() + Dispatchers.Main + CoroutineExceptionHandler { _, _ -> }
     )
-
     private lateinit var controller: EmulatorController
     private lateinit var surfaceHost: EmulatorSurfaceHost
     private lateinit var inputBridge: EmulatorInputBridge
     private lateinit var saveManager: EmulatorSaveStateManager
     private lateinit var netplayBridge: EmulatorNetplayBridge
     private lateinit var raBridge: EmulatorRaBridge
-
     private val modalState = EmulatorModalState()
     private val surfaceMountReadyState = mutableStateOf(false)
     private var activeFocusManager: FocusManager? = null
     private var prevGameplayRightMouseDown = false
-
     private val tvInputDispatcher = createEmulatorTvDispatcher(
         focusManagerProvider = { activeFocusManager },
         isGameplayPassthrough = { !::controller.isInitialized || (!controller.showPauseMenuState.value && !hasOpenModalOverlay()) },
@@ -121,17 +117,14 @@ class EmulatorActivity : AppCompatActivity(), SensorEventListener {
             controller.setPaused(false, keepOverlayBitmap = modalState.showOverlayPicker.value)
         },
     )
-
     private fun hasOpenModalOverlay(): Boolean =
         modalState.hasOpenModalOverlay(if (::raBridge.isInitialized) raBridge else null)
-
     private fun handleSystemBackPressed() =
         modalState.handleSystemBackPressed(
             controller = if (::controller.isInitialized) controller else null,
             inputBridge = if (::inputBridge.isInitialized) inputBridge else null,
             raBridge = if (::raBridge.isInitialized) raBridge else null,
         )
-
     private val patchPickerLauncher = registerForActivityResult(ActivityResultContracts.OpenDocument()) { uri ->
         if (uri != null) saveManager.applySoftPatchFromUri(uri, keepOverlayBitmap = modalState.showOverlayPicker.value)
     }
@@ -492,7 +485,7 @@ class EmulatorActivity : AppCompatActivity(), SensorEventListener {
     override fun onWindowFocusChanged(hasFocus: Boolean) {
         super.onWindowFocusChanged(hasFocus)
         if (hasFocus) {
-            AppThemeManager.applyImmersiveFullscreen(this)
+            if (!isSoftwareKeyboardVisible(window?.decorView)) AppThemeManager.applyImmersiveFullscreen(this)
             surfaceMountReadyState.value = true
         }
     }
@@ -511,6 +504,9 @@ class EmulatorActivity : AppCompatActivity(), SensorEventListener {
         ::controller.isInitialized && !controller.showPauseMenuState.value && !hasOpenModalOverlay()
 
     override fun dispatchKeyEvent(event: KeyEvent): Boolean {
+        if (isSoftwareKeyboardVisible(window?.decorView) && event.keyCode != KeyEvent.KEYCODE_BUTTON_B) {
+            return super.dispatchKeyEvent(event)
+        }
         if (isGameplayInputActive() && ::inputBridge.isInitialized && event.keyCode != KeyEvent.KEYCODE_BACK) {
             val handled = when (event.action) {
                 KeyEvent.ACTION_DOWN -> inputBridge.onKeyDown(event.keyCode, event)
@@ -523,6 +519,9 @@ class EmulatorActivity : AppCompatActivity(), SensorEventListener {
     }
 
     override fun dispatchGenericMotionEvent(event: MotionEvent): Boolean {
+        if (isSoftwareKeyboardVisible(window?.decorView)) {
+            return super.dispatchGenericMotionEvent(event)
+        }
         val activeGameplay = isGameplayInputActive()
         if (activeGameplay) {
             val pausedByMouse = handleGameplayAirMouseRightClick(

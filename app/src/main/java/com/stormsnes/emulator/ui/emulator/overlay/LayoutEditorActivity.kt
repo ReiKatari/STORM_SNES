@@ -1,6 +1,7 @@
 package com.stormsnes.emulator.ui.emulator.overlay
 
 import android.content.res.Configuration
+import com.stormsnes.emulator.ui.common.isSoftwareKeyboardVisible
 import android.os.Bundle
 import androidx.activity.compose.BackHandler
 import androidx.activity.compose.setContent
@@ -118,7 +119,7 @@ class LayoutEditorActivity : AppCompatActivity() {
 
     override fun onWindowFocusChanged(hasFocus: Boolean) {
         super.onWindowFocusChanged(hasFocus)
-        if (hasFocus) AppThemeManager.applyImmersiveFullscreen(this)
+        if (hasFocus) if (!isSoftwareKeyboardVisible(window?.decorView)) AppThemeManager.applyImmersiveFullscreen(this)
     }
 }
 

@@ -197,8 +197,8 @@ class Rules25To27ContractTest {
     fun version145_noForbiddenDashes_andUiFilesRespectLocCap() {
         val root = resolveRepoRoot()
         val gradle = File(root, "app/build.gradle.kts").readText(Charsets.UTF_8)
-        assertTrue(gradle.contains("versionName = \"1.4.11\""))
-        assertTrue(gradle.contains("versionCode = 151"))
+        assertTrue(gradle.contains("versionName = \"1.4.12\""))
+        assertTrue(gradle.contains("versionCode = 152"))
         assertTrue(SnesCoreConfig().hideTouchOnGamepad)
 
         val forbiddenDashes = listOf('\u2012', '\u2013', '\u2014', '\u2015')

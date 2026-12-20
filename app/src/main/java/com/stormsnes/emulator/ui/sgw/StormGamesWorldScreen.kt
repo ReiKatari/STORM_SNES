@@ -16,6 +16,9 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.material.CircularProgressIndicator
 import androidx.compose.runtime.Composable
+import com.stormsnes.emulator.ui.theme.TvCalibrationMode
+import com.stormsnes.emulator.ui.theme.StormTvCalibrationBackgroundLayer
+import com.stormsnes.emulator.data.SnesPrefs
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -257,10 +260,17 @@ fun StormGamesWorldScreen(
         StormRequestInitialFocus(firstCardFocus, selectedTab to filteredAndSortedItems.size)
     }
 
-    Column(
+    Box(modifier = Modifier.fillMaxSize().background(colors.bg)) {
+        val tvBgCfg = SnesPrefs.coreConfigState.value
+        StormTvCalibrationBackgroundLayer(
+            mode = TvCalibrationMode.fromId(tvBgCfg.tvCalibrationMode),
+            enabled = tvBgCfg.tvCalibrationAsBackground,
+            isDarkTheme = colors.isDark,
+        )
+        Column(
         modifier = Modifier
             .fillMaxSize()
-            .background(colors.bg)
+            
             .tvOverscanPadding(isTv),
     ) {
         SgwTopHeaderBar(
@@ -380,6 +390,7 @@ fun StormGamesWorldScreen(
             onResetFilters = onResetFilters,
             onBack = onBack,
         )
+    }
     }
 
     if (showSortDialog) {

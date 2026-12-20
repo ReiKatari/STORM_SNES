@@ -754,6 +754,8 @@ object SnesPrefs {
             depth3dMode = cfg.depth3dMode.coerceIn(0, 3),
             depth3dStrength = allowedStrength,
             turboRateHz = cfg.turboRateHz.coerceIn(5, 30),
+            audioLatencyMs = cfg.audioLatencyMs.coerceIn(6, 250),
+            audioStereoPanorama = cfg.audioStereoPanorama.coerceIn(0, 12),
             stormCompilerMode = cfg.stormCompilerMode.coerceIn(NativeCore.COMPILER_COMPATIBILITY, NativeCore.COMPILER_AUTO),
             superfxOverclockPct = cfg.superfxOverclockPct.coerceIn(100, 800),
             aspectMode = cfg.aspectMode.coerceIn(0, 3),
@@ -802,7 +804,19 @@ object SnesPrefs {
                 )
             }
         } else {
-            updateCoreConfig { it.copy(autoSkinBezelOrientation = false) }
+            val bezelEnabled = false
+            ConsoleSystem.entries.forEach { sys ->
+                val cur = getOverlayProfile(sys)
+                if (!cur.bezelStyle.equals("none", ignoreCase = true)) {
+                    saveOverlayProfile(sys, cur.copy(bezelStyle = if (bezelEnabled) cur.bezelStyle else "none"))
+                }
+            }
+            updateCoreConfig {
+                it.copy(
+                    autoSkinBezelOrientation = false,
+                    consoleSkinEnabled = false,
+                )
+            }
         }
     }
 

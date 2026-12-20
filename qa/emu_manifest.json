@@ -2,10 +2,10 @@
   "schema": "storm.emu.qa/1",
   "emulator": "STORM SNES",
   "package": "com.stormsnes.emulator",
-  "version": "1.4.11",
-  "version_code": 151,
-  "artifact_path": "releases/STORM_SNES_1.4.11.apk",
-  "artifact_sha256": "eaaaf7abd589711660c69331900748d88ff520ee29ad71da4cbe1c3801a2e9b9",
+  "version": "1.4.12",
+  "version_code": 152,
+  "artifact_path": "releases/STORM_SNES_1.4.12.apk",
+  "artifact_sha256": "9ff8042900d5e6959772d7d33c714bf5d49f2ee925c9f99bc6a15f7e36e7db11",
   "device": {
     "serial": "R5CY52F0SKW",
     "model": "SM-S938B",
@@ -15,7 +15,7 @@
     "resolution": "1440x3120",
     "gpu": "Adreno 830"
   },
-  "rules_version_audited": 285,
+  "rules_version_audited": 300,
   "screen_categories_verified": [
     "about_credits",
     "ingame_hud",
@@ -64,26 +64,26 @@
     "hotkey_no_overlap_verified": true,
     "windows_parity_verified": true
   },
-  "notes": "EQ8 Ultra 285-rule release (Block 20: NES gold circular hotkey bar, authentic cross D-Pads, 5x 3D portrait skins per platform, auto Portrait 3D Skin / Landscape Bezel)",
-  "verified_at_utc": "2026-12-18T13:57:53Z",
+  "notes": "EQ8 Ultra 300-rule release (Block 22: GBCA audio sync & menu hotkey fix, Mali optimization, 6/12ms audio latency & Stereo Panorama 1-12, uniform red hotkey border, 2-block landscape Pause Menu + WINDOS full UI parity, unified Skin+Bezel dialog with cascade-off, bezel-invariant outer landscape controls, gamepad D-Pad Down + L1/R1/Tab block switching + IME safety + Settings cursor restore, TV Calibration Snow & 7 Test Cards)",
+  "verified_at_utc": "2026-12-20T16:12:30Z",
   "release_artifacts": {
     "android_apk": {
-      "path": "releases/STORM_SNES_1.4.11.apk",
-      "sha256": "eaaaf7abd589711660c69331900748d88ff520ee29ad71da4cbe1c3801a2e9b9",
-      "size_bytes": 33656370
+      "path": "releases/STORM_SNES_1.4.12.apk",
+      "sha256": "9ff8042900d5e6959772d7d33c714bf5d49f2ee925c9f99bc6a15f7e36e7db11",
+      "size_bytes": 33698326
     },
     "windows_setup": {
-      "path": "releases/STORM_SNES_1.4.11_Setup.exe",
-      "sha256": "4a852b7cbe69227f5872ee1077d8e1e33ec7875d8ccca87269722763cc182dd2",
+      "path": "releases/STORM_SNES_1.4.12_Setup.exe",
+      "sha256": "18dded50ad19412ac6e4268b49dbf4555129d9adb314fa353e0cba24dd12140c",
       "size_bytes": 128116648
     },
     "windows_zip": {
-      "path": "releases/STORM_SNES_1.4.11_Windows.zip",
-      "sha256": "4745b891f50844dbfe3bab8e1eaa2ab55e34d4583ea1de25e7f3da566658bf2b",
-      "size_bytes": 76053325
+      "path": "releases/STORM_SNES_1.4.12_Windows.zip",
+      "sha256": "1926133ff5d11a5b4429545c7e9e94f18f9ac077f978c4e0874df93a884a89c6",
+      "size_bytes": 76053317
     }
   },
-  "previous_version": "1.4.10",
+  "previous_version": "1.4.11",
   "platforms_verified": [
     {
       "platform": "Super Nintendo Entertainment System",
