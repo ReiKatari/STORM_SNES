@@ -1,10 +1,10 @@
+@file:OptIn(androidx.compose.foundation.layout.ExperimentalLayoutApi::class)
 package com.stormsnes.emulator.ui.settings
 
 import androidx.compose.foundation.LocalIndication
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
-import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -18,7 +18,6 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
-import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.Icon
@@ -64,6 +63,8 @@ import com.stormsnes.emulator.ui.emulator.skin.SystemBezelStyle
 import com.stormsnes.emulator.ui.theme.SpaceGrotesk
 import com.stormsnes.emulator.ui.theme.WatermelonMono
 import com.stormsnes.emulator.ui.theme.watermelon
+import androidx.compose.foundation.layout.ExperimentalLayoutApi
+import androidx.compose.foundation.layout.FlowRow
 
 @Composable
 internal fun SettingsOverlaySection(
@@ -229,10 +230,10 @@ private fun ControlsStudioQuickCard(
             }
         }
 
-        Row(
+        FlowRow(
             horizontalArrangement = Arrangement.spacedBy(8.dp),
-            modifier = Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()),
-            verticalAlignment = Alignment.CenterVertically,
+            modifier = Modifier.fillMaxWidth(),
+            verticalArrangement = Arrangement.spacedBy(8.dp),
         ) {
             ButtonThemeManager.STYLES.forEach { st ->
                 val selected = profile.buttonStyle.equals(st.key, ignoreCase = true)

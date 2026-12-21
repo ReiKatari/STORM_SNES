@@ -1,11 +1,10 @@
+@file:OptIn(androidx.compose.foundation.layout.ExperimentalLayoutApi::class)
 package com.stormsnes.emulator.ui.emulator.overlay
 
 import android.os.Vibrator
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
-import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.*
-import androidx.compose.foundation.rememberScrollState
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.*
 import androidx.compose.runtime.*
@@ -29,6 +28,8 @@ import com.stormsnes.emulator.model.ConsoleSystem
 import com.stormsnes.emulator.model.DEFAULT_HOTKEY_ORDER
 import com.stormsnes.emulator.model.SystemOverlayProfile
 import kotlin.math.roundToInt
+import androidx.compose.foundation.layout.ExperimentalLayoutApi
+import androidx.compose.foundation.layout.FlowRow
 
 internal val STORM_HOTKEY_DOCK_BG = Color(0xEB0B0F1A)
 internal val STORM_HOTKEY_CRIMSON = Color(0xFFEF4444)
@@ -420,7 +421,7 @@ internal fun BoxScope.GamepadHotkeysAndDockLayer(
         val iconSize = (btnSize * 0.52f).coerceIn(14.dp, 22.dp)
         val swapped = profile.swapDpadAndStick
         val displayHotkeys = if (swapped) orderedHotkeys.asReversed() else orderedHotkeys
-        Row(modifier = Modifier.offset { IntOffset(hx, hy) }.alpha(0.82f).horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(5.dp), verticalAlignment = Alignment.CenterVertically) {
+        FlowRow(modifier = Modifier.offset { IntOffset(hx, hy) }.alpha(0.82f), horizontalArrangement = Arrangement.spacedBy(5.dp), verticalArrangement = Arrangement.spacedBy(5.dp)) {
             if (swapped && hasPlatformControls) SystemControlsToggleButton(system, pointerActive, isMsu1Active, style.glow, platformPopupOpen, profile.hotkeyStyle, onClick = togglePopup, pillMode = false, sizeDp = btnSize, iconSizeDp = iconSize)
             displayHotkeys.forEach { item ->
                 val isFf = item.key == "FAST_FORWARD"

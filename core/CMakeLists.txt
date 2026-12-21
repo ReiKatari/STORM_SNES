@@ -25,7 +25,8 @@ set(CMAKE_POSITION_INDEPENDENT_CODE ON)
 option(STORM_SNES_BUILD_TESTS "Build desktop native smoke test" ON)
 
 if(MSVC)
-    add_compile_options(/MP2 /wd4244 /wd4267 /wd4146 /wd4996)
+    add_compile_options(/MP2 /Gy /wd4244 /wd4267 /wd4146 /wd4996)
+    add_link_options($<$<NOT:$<CONFIG:Debug>>:/OPT:REF> $<$<NOT:$<CONFIG:Debug>>:/OPT:ICF>)
     add_compile_definitions(_CRT_SECURE_NO_WARNINGS NOMINMAX WIN32_LEAN_AND_MEAN)
 endif()
 
@@ -111,13 +112,13 @@ if(MSVC)
     target_compile_options(snes9x_core PRIVATE
         $<$<COMPILE_LANGUAGE:CXX>:/std:c++17>
         /wd4200 /wd4018 /wd4244 /wd4267 /wd4146 /wd4996 /wd4090 /wd4311 /wd4805 /wd4065 /wd4305 /wd4309 /wd4101
-        $<$<NOT:$<CONFIG:Debug>>:/O2;/Oi;/Ot>
+        $<$<NOT:$<CONFIG:Debug>>:/O2> $<$<NOT:$<CONFIG:Debug>>:/Oi> $<$<NOT:$<CONFIG:Debug>>:/Ot>
     )
 else()
     target_compile_definitions(snes9x_core PUBLIC HAVE_STRINGS_H=1)
     target_compile_options(snes9x_core PRIVATE
         -Wno-unused-parameter -Wno-sign-compare -Wno-missing-field-initializers
-        $<$<NOT:$<CONFIG:Debug>>:-O3;-fno-math-errno;-fno-trapping-math;-fomit-frame-pointer>
+        $<$<NOT:$<CONFIG:Debug>>:-O3> $<$<NOT:$<CONFIG:Debug>>:-fno-math-errno> $<$<NOT:$<CONFIG:Debug>>:-fno-trapping-math> $<$<NOT:$<CONFIG:Debug>>:-fomit-frame-pointer>
     )
 endif()
 
@@ -137,9 +138,9 @@ target_include_directories(rcheevos
 )
 target_compile_definitions(rcheevos PRIVATE RC_HASH_NO_DISC RC_HASH_NO_ENCRYPTED)
 if(MSVC)
-    target_compile_options(rcheevos PRIVATE /wd4244 /wd4267 /wd4996 $<$<NOT:$<CONFIG:Debug>>:/O2;/Oi;/Ot>)
+    target_compile_options(rcheevos PRIVATE /wd4244 /wd4267 /wd4996 $<$<NOT:$<CONFIG:Debug>>:/O2> $<$<NOT:$<CONFIG:Debug>>:/Oi> $<$<NOT:$<CONFIG:Debug>>:/Ot>)
 else()
-    target_compile_options(rcheevos PRIVATE $<$<NOT:$<CONFIG:Debug>>:-O3;-fno-math-errno;-fno-trapping-math;-fomit-frame-pointer>)
+    target_compile_options(rcheevos PRIVATE $<$<NOT:$<CONFIG:Debug>>:-O3> $<$<NOT:$<CONFIG:Debug>>:-fno-math-errno> $<$<NOT:$<CONFIG:Debug>>:-fno-trapping-math> $<$<NOT:$<CONFIG:Debug>>:-fomit-frame-pointer>)
 endif()
 
 # ------------------------------------------------------------------------------
@@ -204,11 +205,11 @@ target_include_directories(storm_snes_core
 )
 target_compile_definitions(storm_snes_core PRIVATE STORM_SNES_EXPORTS)
 if(MSVC)
-    target_compile_options(storm_snes_core PRIVATE /std:c++17 $<$<NOT:$<CONFIG:Debug>>:/O2;/Oi;/Ot;/Oy>)
+    target_compile_options(storm_snes_core PRIVATE /std:c++17 $<$<NOT:$<CONFIG:Debug>>:/O2> $<$<NOT:$<CONFIG:Debug>>:/Oi> $<$<NOT:$<CONFIG:Debug>>:/Ot> $<$<NOT:$<CONFIG:Debug>>:/Oy>)
 else()
-    target_compile_options(storm_snes_core PRIVATE $<$<NOT:$<CONFIG:Debug>>:-O3;-fno-math-errno;-fno-trapping-math;-fomit-frame-pointer;-funroll-loops;-fno-semantic-interposition>)
+    target_compile_options(storm_snes_core PRIVATE $<$<NOT:$<CONFIG:Debug>>:-O3> $<$<NOT:$<CONFIG:Debug>>:-fno-math-errno> $<$<NOT:$<CONFIG:Debug>>:-fno-trapping-math> $<$<NOT:$<CONFIG:Debug>>:-fomit-frame-pointer> $<$<NOT:$<CONFIG:Debug>>:-funroll-loops> $<$<NOT:$<CONFIG:Debug>>:-fno-semantic-interposition>)
     if(CMAKE_CXX_COMPILER_ID MATCHES "Clang")
-        target_compile_options(storm_snes_core PRIVATE $<$<NOT:$<CONFIG:Debug>>:-fvectorize;-fslp-vectorize>)
+        target_compile_options(storm_snes_core PRIVATE $<$<NOT:$<CONFIG:Debug>>:-fvectorize> $<$<NOT:$<CONFIG:Debug>>:-fslp-vectorize>)
     endif()
 endif()
 target_link_libraries(storm_snes_core PRIVATE snes9x_core rcheevos)
@@ -216,7 +217,7 @@ target_link_libraries(storm_snes_core PRIVATE snes9x_core rcheevos)
 if(ANDROID)
     if(CMAKE_ANDROID_ARCH_ABI STREQUAL "arm64-v8a")
         foreach(_t snes9x_core rcheevos storm_snes_core)
-            target_compile_options(${_t} PRIVATE $<$<NOT:$<CONFIG:Debug>>:-march=armv8-a;-mtune=cortex-a55>)
+            target_compile_options(${_t} PRIVATE $<$<NOT:$<CONFIG:Debug>>:-march=armv8-a> $<$<NOT:$<CONFIG:Debug>>:-mtune=cortex-a55>)
         endforeach()
     elseif(CMAKE_ANDROID_ARCH_ABI STREQUAL "armeabi-v7a")
         foreach(_t snes9x_core rcheevos storm_snes_core)

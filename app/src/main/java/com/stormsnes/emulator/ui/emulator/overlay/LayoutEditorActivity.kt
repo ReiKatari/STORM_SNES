@@ -1,3 +1,4 @@
+@file:OptIn(androidx.compose.foundation.layout.ExperimentalLayoutApi::class)
 package com.stormsnes.emulator.ui.emulator.overlay
 
 import android.content.res.Configuration
@@ -10,7 +11,6 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.gestures.detectDragGestures
-import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
@@ -26,7 +26,6 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.safeDrawing
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
-import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.Icon
 import androidx.compose.material.Surface
@@ -91,6 +90,8 @@ import com.stormsnes.emulator.ui.theme.WatermelonMono
 import com.stormsnes.emulator.ui.theme.watermelon
 import kotlin.math.abs
 import kotlin.math.roundToInt
+import androidx.compose.foundation.layout.ExperimentalLayoutApi
+import androidx.compose.foundation.layout.FlowRow
 
 class LayoutEditorActivity : AppCompatActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
@@ -268,7 +269,7 @@ private fun LayoutEditorScreen(initialSystem: ConsoleSystem, onDone: () -> Unit)
                 if (isLandscape) {
                     Row(modifier = Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
                         UnifiedBackButton(onClick = ::requestExit)
-                        Row(horizontalArrangement = Arrangement.spacedBy(5.dp), verticalAlignment = Alignment.CenterVertically, modifier = Modifier.weight(1f).horizontalScroll(rememberScrollState())) {
+                        FlowRow(horizontalArrangement = Arrangement.spacedBy(5.dp), verticalArrangement = Arrangement.spacedBy(5.dp), modifier = Modifier.weight(1f)) {
                             ConsoleSystem.entries.forEach { sys ->
                                 val sel = sys == activeSystem
                                 Box(modifier = Modifier.clip(RoundedCornerShape(8.dp)).background(if (sel) colors.green else colors.surface2).clickable { activeSystem = sys; selectedElement = null }.padding(horizontal = 8.dp, vertical = 5.dp)) {
@@ -291,7 +292,7 @@ private fun LayoutEditorScreen(initialSystem: ConsoleSystem, onDone: () -> Unit)
                         }
                     }
                 } else {
-                    Row(horizontalArrangement = Arrangement.spacedBy(5.dp), verticalAlignment = Alignment.CenterVertically, modifier = Modifier.fillMaxWidth().horizontalScroll(rememberScrollState())) {
+                    FlowRow(horizontalArrangement = Arrangement.spacedBy(5.dp), verticalArrangement = Arrangement.spacedBy(5.dp), modifier = Modifier.fillMaxWidth()) {
                         ConsoleSystem.entries.forEach { sys ->
                             val sel = sys == activeSystem
                             Box(modifier = Modifier.clip(RoundedCornerShape(8.dp)).background(if (sel) colors.green else colors.surface2).clickable { activeSystem = sys; selectedElement = null }.padding(horizontal = 8.dp, vertical = 5.dp)) {
@@ -299,7 +300,7 @@ private fun LayoutEditorScreen(initialSystem: ConsoleSystem, onDone: () -> Unit)
                             }
                         }
                     }
-                    Row(horizontalArrangement = Arrangement.spacedBy(5.dp), verticalAlignment = Alignment.CenterVertically, modifier = Modifier.fillMaxWidth().horizontalScroll(rememberScrollState())) {
+                    FlowRow(horizontalArrangement = Arrangement.spacedBy(5.dp), verticalArrangement = Arrangement.spacedBy(5.dp), modifier = Modifier.fillMaxWidth()) {
                         LayoutEditorActionChips(
                             panelExpanded = panelExpanded, onTogglePanel = { panelExpanded = !panelExpanded },
                             elementsExpanded = elementsPanelExpanded, onToggleElements = { elementsPanelExpanded = !elementsPanelExpanded },

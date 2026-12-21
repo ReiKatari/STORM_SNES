@@ -684,8 +684,8 @@ static bool test_msu1_suite() {
 int main() {
     std::setvbuf(stdout, nullptr, _IONBF, 0);
     std::printf("STORM SNES Core Version: %s\n", storm_snes_version());
-    if (std::strcmp(storm_snes_version(), "1.4.0") != 0) {
-        std::printf("[FAIL] Expected version 1.4.0, got %s\n", storm_snes_version());
+    if (std::strcmp(storm_snes_version(), "1.4.14") != 0) {
+        std::printf("[FAIL] Expected version 1.4.14, got %s\n", storm_snes_version());
         return 1;
     }
 

@@ -1,9 +1,9 @@
+@file:OptIn(androidx.compose.foundation.layout.ExperimentalLayoutApi::class)
 package com.stormsnes.emulator.ui.emulator.overlay
 
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
-import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -11,7 +11,6 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.Icon
@@ -54,6 +53,8 @@ import androidx.compose.ui.unit.sp
 import com.stormsnes.emulator.R
 import com.stormsnes.emulator.ui.theme.WatermelonMono
 import com.stormsnes.emulator.ui.theme.watermelon
+import androidx.compose.foundation.layout.ExperimentalLayoutApi
+import androidx.compose.foundation.layout.FlowRow
 
 object OverlayCustomizationKit {
 
@@ -172,9 +173,10 @@ fun OverlayCustomizationSection(
             text = snesUiStr("overlay_section_accent_color", "CONTROLS ACCENT COLOR"),
             color = colors.text2, fontFamily = WatermelonMono, fontSize = 11.sp, fontWeight = FontWeight.Bold,
         )
-        Row(
+        FlowRow(
             horizontalArrangement = Arrangement.spacedBy(8.dp),
-            modifier = Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()),
+            modifier = Modifier.fillMaxWidth(),
+            verticalArrangement = Arrangement.spacedBy(8.dp),
         ) {
             OverlayCustomizationKit.ACCENT_SWATCHES.forEach { sw ->
                 val selected = customAccentHex.equals(sw.hex, ignoreCase = true)
@@ -194,9 +196,10 @@ fun OverlayCustomizationSection(
             text = snesUiStr("overlay_section_stick_style", "ANALOG STICK STYLE"),
             color = colors.text2, fontFamily = WatermelonMono, fontSize = 11.sp, fontWeight = FontWeight.Bold,
         )
-        Row(
+        FlowRow(
             horizontalArrangement = Arrangement.spacedBy(6.dp),
-            modifier = Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()),
+            modifier = Modifier.fillMaxWidth(),
+            verticalArrangement = Arrangement.spacedBy(6.dp),
         ) {
             OverlayCustomizationKit.STICK_STYLES.forEach { opt ->
                 val selected = stickStyle.equals(opt.key, ignoreCase = true)
@@ -217,9 +220,10 @@ fun OverlayCustomizationSection(
             text = snesUiStr("overlay_section_hotkeys_style", "HOTKEYS STYLE"),
             color = colors.text2, fontFamily = WatermelonMono, fontSize = 11.sp, fontWeight = FontWeight.Bold,
         )
-        Row(
+        FlowRow(
             horizontalArrangement = Arrangement.spacedBy(6.dp),
-            modifier = Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()),
+            modifier = Modifier.fillMaxWidth(),
+            verticalArrangement = Arrangement.spacedBy(6.dp),
         ) {
             OverlayCustomizationKit.HOTKEY_STYLES.forEach { opt ->
                 val selected = hotkeyStyle.equals(opt.key, ignoreCase = true)
@@ -240,9 +244,10 @@ fun OverlayCustomizationSection(
             text = snesUiStr("overlay_section_button_icons", "BUTTON & HOTKEY ICONS"),
             color = colors.text2, fontFamily = WatermelonMono, fontSize = 11.sp, fontWeight = FontWeight.Bold,
         )
-        Row(
+        FlowRow(
             horizontalArrangement = Arrangement.spacedBy(6.dp),
-            modifier = Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()),
+            modifier = Modifier.fillMaxWidth(),
+            verticalArrangement = Arrangement.spacedBy(6.dp),
         ) {
             OverlayCustomizationKit.TARGET_BUTTONS.forEach { targetDef ->
                 val btnKey = targetDef.key
@@ -262,9 +267,10 @@ fun OverlayCustomizationSection(
             }
         }
         val activeIconKey = buttonIconOverrides[selectedBtnTarget].orEmpty()
-        Row(
+        FlowRow(
             horizontalArrangement = Arrangement.spacedBy(6.dp),
-            modifier = Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()),
+            modifier = Modifier.fillMaxWidth(),
+            verticalArrangement = Arrangement.spacedBy(6.dp),
         ) {
             OverlayCustomizationKit.ICON_CHOICES.forEach { choice ->
                 val selected = activeIconKey == choice.key

@@ -13,7 +13,7 @@ public sealed record SnesLanguageInfo(string Code, string NativeName, string Eng
 /// </summary>
 public static class SnesLoc
 {
-    public const string AppVersion = "1.4.13";
+    public const string AppVersion = "1.4.14";
 
     public static event Action<string>? LanguageChanged;
 
@@ -215,7 +215,7 @@ public static class SnesLoc
             ["OptHardwareBadges"] = "Показывать аппаратные бейджи (RTC / SOLAR / RUMBLE / GYRO)",
             ["OptRaBadge"] = "Показывать бейдж RetroAchievements (кубок)",
             ["BtnClearCoverCache"] = "Очистить кэш обложек",
-            ["BtnFetchCoversNow"] = "Загрузить обложки сейчас",
+            ["BtnFetchCoversNow"] = "Загрузить обложки",
             ["OptProfileTitle"] = "Режим производительности",
             ["OptLite"] = "Лёгкий (Старые ПК / энергосбережение)",
             ["OptBalanced"] = "Сбалансированный (Рекомендуется)",
@@ -261,7 +261,7 @@ public static class SnesLoc
             ["UpdateCurrentLabel"] = "Текущая",
             ["UpdateNewLabel"] = "Новая",
             ["UpdateWhatsNewLabel"] = "Что нового:",
-            ["UpdateNowBtn"] = "Обновить сейчас",
+            ["UpdateNowBtn"] = "Обновить",
             ["UpdateRemindLaterBtn"] = "Напомнить позже",
             ["UpdateSkipVersionBtn"] = "Пропустить версию",
             ["UpdateOpenPageBtn"] = "Открыть страницу релиза",
@@ -858,7 +858,7 @@ public static class SnesLoc
             ["SetSecLangUpdater"] = "Язык интерфейса и автообновление (GitHub + STORM GAMES WORLD)",
             ["SetLangLabel"] = "Язык приложения:",
             ["SetAutoCheckUpdatesChk"] = "Автопроверка обновлений",
-            ["SetBtnCheckUpdatesNow"] = "Проверить обновления сейчас",
+            ["SetBtnCheckUpdatesNow"] = "Проверить обновления",
             ["SetSecAboutOpenSource"] = "О программе и благодарности",
             ["SetAboutMplDescFmt"] = "STORM SNES {0} - 100% бесплатное ПО с открытым исходным кодом (MPL-2.0): без рекламы, без платных подписок и без телеметрии.",
             ["SetGithubSourceBtn"] = "Исходный код на GitHub",
@@ -868,7 +868,7 @@ public static class SnesLoc
             ["ShaderCatBuiltin"] = "Встроенные",
             ["ShaderCatFeatured"] = "Рекомендуемые",
             ["ShaderCatHandheld"] = "Портативные (LCD)",
-            ["ShaderCatCrt"] = "ЭЛТ (CRT)",
+            ["ShaderCatCrt"] = "ЭЛТ",
             ["ShaderCatPixel"] = "Пиксель-арт",
             ["ShaderCatUpscale"] = "Апскейл",
             ["ShaderCatAnalog"] = "Аналоговые",
@@ -1008,7 +1008,7 @@ public static class SnesLoc
             ["FilterLcdGridDesc"] = "Классическая оливковая матрица LCD и сетка пикселей",
             ["FilterRgbSubpixelDesc"] = "Реалистичная RGB-структура субпикселей цветного LCD-экрана",
             ["FilterXbrzLiteDesc"] = "Лёгкое сглаживание диагональных контуров пиксель-арта",
-            ["FilterCrtScanlinesDesc"] = "Эффект горизонтальных строк ЭЛТ-монитора (CRT)",
+            ["FilterCrtScanlinesDesc"] = "Эффект горизонтальных строк ЭЛТ-монитора",
             ["FilterSharpBilinearDesc"] = "Чёткое билинейное масштабирование без мыла (AGS-101)",
             ["FilterFsr1Desc"] = "AMD FidelityFX Super Resolution 1 (пространственный апскейлинг EASU + RCAS)",
             ["FilterFsr3Desc"] = "AMD FSR 3 с временным сглаживанием кадров, YCoCg и резким RCAS",
@@ -1035,7 +1035,7 @@ public static class SnesLoc
             ["FfModeHold"] = "Удержание (ускорение пока нажата)",
             ["KeyOpenMenu"] = "Вызов меню",
             ["KeyHoldFastForward"] = "Ускорение (удержание)",
-            ["KeyToggleTouch"] = "Вкл/выкл сенсорное управление",
+            ["KeyToggleTouch"] = "Переключить сенсорное управление",
             ["KeyLockScreenView"] = "Закрепить вид экрана",
             ["SetScreenViewLock"] = "Закрепление вида экрана",
             ["StatsTabOverview"] = "Обзор",
@@ -1086,7 +1086,7 @@ public static class SnesLoc
             ["Np4RoomCreatedFmt"] = "Комната создана: {0}",
             ["Np4RoomJoinedFmt"] = "Вход в комнату {0} (P{1})",
             ["Np4ErrorFmt"] = "Ошибка релея: {0}",
-            ["Np4PacketsFmt"] = "Отпр. {0} / Получ. {1}",
+            ["Np4PacketsFmt"] = "Отправлено {0} / Получено {1}",
             ["Np4LocalStarted"] = "Локальный мультиплеер активен",
             ["SettingsWindowTitle"] = "Настройки",
             ["SettingsRestoreDefaultsBtn"] = "По умолчанию",
