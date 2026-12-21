@@ -28,7 +28,7 @@
     <string name="pause_landscape_panels_header">패널 및 보정</string>
     <string name="pause_landscape_actions_header">세션 작업</string>
     <string name="storage_permission_dialog_title">저장소 접근</string>
-    <string name="storage_permission_dialog_body">ROM 폴더, 세이브 및 백업을 스캔하려면 모든 파일 접근 권한을 허용하세요. 나중에 설정에서도 변경할 수 있습니다.</string>
+    <string name="storage_permission_dialog_body">/storage/emulated/0/STORM SNES/ (ROM, 세이브, 상태 저장, 커버, 셰이더) 생성 및 스캔을 위해 모든 파일 접근을 허용해 주세요. 나중에 설정에서 변경할 수 있습니다.</string>
     <string name="storage_permission_allow">허용</string>
     <string name="storage_permission_later">나중에</string>
     <string name="library_rescan_action">다시 스캔</string>

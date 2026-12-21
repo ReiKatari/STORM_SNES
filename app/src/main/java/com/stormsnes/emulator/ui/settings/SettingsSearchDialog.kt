@@ -1,5 +1,7 @@
 package com.stormsnes.emulator.ui.settings
 
+import com.stormsnes.emulator.ui.emulator.overlay.formatRewindSpeedBadge
+import com.stormsnes.emulator.ui.emulator.overlay.formatFastForwardSpeedBadge
 import androidx.compose.foundation.LocalIndication
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
@@ -135,6 +137,8 @@ internal fun buildSettingsSearchIndex(
         SettingsSearchEntry(stringResource(R.string.vid_depth3d_mode_title), stringResource(R.string.vid_depth3d_section), stringResource(R.string.set_video_title), SettingsPage.VIDEO, Icons.Filled.Tune),
         SettingsSearchEntry(stringResource(R.string.skin_title), controlsLiveSub, stringResource(R.string.set_controls_title), SettingsPage.CONTROLS, Icons.Filled.Gamepad),
         SettingsSearchEntry(stringResource(R.string.overlay_left_handed_mode), controlsLiveSub, stringResource(R.string.set_controls_title), SettingsPage.CONTROLS, Icons.Filled.Gamepad),
+        SettingsSearchEntry(stringResource(R.string.ff_speed_menu_title), formatFastForwardSpeedBadge(cfg.fastForwardMultiplier, stringResource(R.string.ff_speed_unlimited)), stringResource(R.string.set_controls_title), SettingsPage.CONTROLS, Icons.Filled.Speed),
+        SettingsSearchEntry(stringResource(R.string.rewind_speed_menu_title), formatRewindSpeedBadge(cfg.rewindSpeedMultiplier), stringResource(R.string.set_controls_title), SettingsPage.CONTROLS, Icons.Filled.Speed),
         SettingsSearchEntry(stringResource(R.string.aud_enable), audioLiveSub, stringResource(R.string.set_audio_title), SettingsPage.AUDIO, Icons.Filled.GraphicEq),
         SettingsSearchEntry(stringResource(R.string.aud_mute_ff), stringResource(R.string.aud_cat_output), stringResource(R.string.set_audio_title), SettingsPage.AUDIO, Icons.Filled.GraphicEq),
         SettingsSearchEntry(stringResource(R.string.aud_master), "${(cfg.masterVolume * 100).roundToInt()}%", stringResource(R.string.set_audio_title), SettingsPage.AUDIO, Icons.Filled.GraphicEq),

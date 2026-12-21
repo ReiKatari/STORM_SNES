@@ -184,12 +184,6 @@ internal fun SettingsCoreBiosSection(
         checked = cfg.rewindEnabled,
         onCheckedChange = { c -> onUpdateConfig { it.copy(rewindEnabled = c) } },
     )
-    StormDsPreferenceCard(
-        title = stringResource(R.string.rewind_speed_menu_title),
-        summary = formatRewindSpeedBadge(cfg.rewindSpeedMultiplier),
-        enabled = cfg.rewindEnabled,
-        onClick = { onOpenChoice(SettingsChoiceKind.REWIND_SPEED) },
-    )
 
     StormDsPreferenceCategory(stringResource(R.string.sys_cat_bios))
     SufamiSlotBCard(

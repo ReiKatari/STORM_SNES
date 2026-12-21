@@ -1,6 +1,7 @@
 @file:OptIn(androidx.compose.foundation.layout.ExperimentalLayoutApi::class)
 package com.stormsnes.emulator.ui.settings
 
+import com.stormsnes.emulator.ui.emulator.overlay.formatRewindSpeedBadge
 import androidx.compose.foundation.LocalIndication
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
@@ -174,6 +175,12 @@ internal fun SettingsOverlaySection(
         title = stringResource(R.string.ff_speed_menu_title),
         summary = formatFastForwardSpeedBadge(cfg.fastForwardMultiplier, stringResource(R.string.ff_speed_unlimited)),
         onClick = { onOpenChoice(SettingsChoiceKind.FF_SPEED) },
+    )
+    StormDsPreferenceCard(
+        title = stringResource(R.string.rewind_speed_menu_title),
+        summary = formatRewindSpeedBadge(cfg.rewindSpeedMultiplier),
+        enabled = cfg.rewindEnabled,
+        onClick = { onOpenChoice(SettingsChoiceKind.REWIND_SPEED) },
     )
 
     StormDsPreferenceCategory(stringResource(R.string.ctrl_gamepad))

@@ -28,7 +28,7 @@
     <string name="pause_landscape_panels_header">Panel &amp; Kalibrasi</string>
     <string name="pause_landscape_actions_header">Tindakan Sesi</string>
     <string name="storage_permission_dialog_title">Akses penyimpanan</string>
-    <string name="storage_permission_dialog_body">Izinkan akses semua file untuk memindai folder ROM, penyimpanan, dan cadangan. Anda juga dapat mengaktifkannya nanti di Pengaturan.</string>
+    <string name="storage_permission_dialog_body">Izinkan akses semua file untuk membuat dan memindai /storage/emulated/0/STORM SNES/ (ROM, save, state, sampul, shader). Anda dapat mengaktifkannya nanti di Pengaturan.</string>
     <string name="storage_permission_allow">Izinkan</string>
     <string name="storage_permission_later">Nanti</string>
     <string name="library_rescan_action">Pindai ulang</string>

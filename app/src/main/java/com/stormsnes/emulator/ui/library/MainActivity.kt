@@ -2,10 +2,7 @@ package com.stormsnes.emulator.ui.library
 
 import android.content.Intent
 import android.net.Uri
-import android.os.Build
 import android.os.Bundle
-import android.os.Environment
-import android.provider.Settings
 import android.view.KeyEvent
 import android.view.MotionEvent
 import com.stormsnes.emulator.ui.common.isSoftwareKeyboardVisible
@@ -180,8 +177,11 @@ class MainActivity : AppCompatActivity() {
 
     private val showStoragePermissionDialogState = mutableStateOf(false)
 
+    private var hadStoragePermissionOnPause = false
+
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
+        hadStoragePermissionOnPause = StormUserStorage.hasStoragePermission(this)
         supportActionBar?.hide()
         AppThemeManager.applyEdgeToEdgeTheme(this)
 
@@ -201,17 +201,7 @@ class MainActivity : AppCompatActivity() {
                     val uiState by libraryViewModel.uiState.collectAsState()
                     val coreCfg = SnesPrefs.coreConfigState.value
                     var showMultiplayerHub by showMultiplayerHubState
-                    if (showStoragePermissionDialogState.value) {
-                        val markPrompted = {
-                            getSharedPreferences("storm_storage_prefs", MODE_PRIVATE)
-                                .edit().putBoolean("storage_all_files_prompted", true).commit()
-                            showStoragePermissionDialogState.value = false
-                        }
-                        StoragePermissionPromptDialog(
-                            onAllow = { showStoragePermissionDialogState.value = false; launchAllFilesAccessSettings() },
-                            onLater = { markPrompted() },
-                        )
-                    }
+                    StoragePermissionPromptHost(this@MainActivity, showStoragePermissionDialogState)
 
                 val sgwSnapshot by SgwCatalogRepository.snapshot.collectAsState()
                 val sgwUpdatesMap = remember(sgwSnapshot.updates, coreCfg.autoCheckGameUpdates) {
@@ -442,7 +432,7 @@ class MainActivity : AppCompatActivity() {
 
     override fun onResume() {
         super.onResume()
-        StormUserStorage.ensureAndMigrateAsync(this, force = true)
+        hadStoragePermissionOnPause = syncStorageOnResume(this, hadStoragePermissionOnPause) { libraryViewModel.rescanLibrary(this, forceRescan = true) }
         supportActionBar?.hide()
         window?.decorView?.post { if (!isFinishing && !isDestroyed) AppThemeManager.applyImmersiveFullscreen(this) }
         StormUpdateSession.retryPendingInstallIfPermitted(this)
@@ -454,33 +444,6 @@ class MainActivity : AppCompatActivity() {
         super.onWindowFocusChanged(hasFocus)
         if (hasFocus) {
             if (!isSoftwareKeyboardVisible(window?.decorView)) AppThemeManager.applyImmersiveFullscreen(this)
-        }
-    }
-
-    private fun checkAndRequestStoragePermission() {
-        val prefs = getSharedPreferences("storm_storage_prefs", MODE_PRIVATE)
-        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.R && !Environment.isExternalStorageManager()) {
-            if (!prefs.getBoolean("storage_all_files_prompted", false)) {
-                window?.decorView?.post {
-                    if (!isFinishing && !isDestroyed && !Environment.isExternalStorageManager()) {
-                        showStoragePermissionDialogState.value = true
-                    }
-                }
-            }
-        }
-    }
-
-    private fun launchAllFilesAccessSettings() {
-        val prefs = getSharedPreferences("storm_storage_prefs", MODE_PRIVATE)
-        prefs.edit().putBoolean("storage_all_files_prompted", true).commit()
-        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.R) {
-            val intent = Intent(Settings.ACTION_MANAGE_APP_ALL_FILES_ACCESS_PERMISSION).apply {
-                data = Uri.parse("package:$packageName")
-                addFlags(Intent.FLAG_ACTIVITY_NO_HISTORY)
-            }
-            try { startActivity(intent) } catch (_: Exception) {
-                runCatching { startActivity(Intent(Settings.ACTION_MANAGE_ALL_FILES_ACCESS_PERMISSION).addFlags(Intent.FLAG_ACTIVITY_NO_HISTORY)) }
-            }
         }
     }
 
@@ -527,4 +490,9 @@ class MainActivity : AppCompatActivity() {
         LibraryActivityHelpers.checkUpdatesOnLaunch(
             lifecycleScope, latestUpdateState, showUpdateDialogState,
         )
+    private fun checkAndRequestStoragePermission() = requestStoragePromptIfNeeded(this, showStoragePermissionDialogState)
+    override fun onRequestPermissionsResult(requestCode: Int, permissions: Array<out String>, grantResults: IntArray) {
+        super.onRequestPermissionsResult(requestCode, permissions, grantResults)
+        if (handleLegacyStoragePermissionResult(this, requestCode) { libraryViewModel.rescanLibrary(this, forceRescan = true) }) hadStoragePermissionOnPause = true
+    }
 }

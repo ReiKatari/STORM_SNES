@@ -106,3 +106,105 @@ fun StoragePermissionPromptDialog(
         }
     }
 }
+
+internal const val REQUEST_CODE_LEGACY_STORAGE = 4201
+private const val STORAGE_PREFS_NAME = "storm_storage_prefs"
+private const val KEY_STORAGE_PROMPTED = "storage_all_files_prompted"
+
+internal fun requestStoragePromptIfNeeded(
+    activity: androidx.activity.ComponentActivity,
+    showDialogState: androidx.compose.runtime.MutableState<Boolean>,
+) {
+    if (com.stormsnes.emulator.data.StormUserStorage.hasStoragePermission(activity)) return
+    val prefs = activity.getSharedPreferences(STORAGE_PREFS_NAME, android.content.Context.MODE_PRIVATE)
+    if (!prefs.getBoolean(KEY_STORAGE_PROMPTED, false)) {
+        activity.window?.decorView?.post {
+            if (!activity.isFinishing && !activity.isDestroyed && !com.stormsnes.emulator.data.StormUserStorage.hasStoragePermission(activity)) {
+                showDialogState.value = true
+            }
+        }
+    }
+}
+
+internal fun syncStorageOnResume(
+    activity: androidx.activity.ComponentActivity,
+    hadPermissionBefore: Boolean,
+    onNewlyGranted: () -> Unit,
+): Boolean {
+    val hasPerm = com.stormsnes.emulator.data.StormUserStorage.hasStoragePermission(activity)
+    com.stormsnes.emulator.data.StormUserStorage.ensureAndMigrateAsync(activity, force = true)
+    if (hasPerm && !hadPermissionBefore) onNewlyGranted()
+    return hasPerm
+}
+
+internal fun handleLegacyStoragePermissionResult(
+    activity: androidx.activity.ComponentActivity,
+    requestCode: Int,
+    onGranted: () -> Unit,
+): Boolean {
+    if (requestCode == REQUEST_CODE_LEGACY_STORAGE && com.stormsnes.emulator.data.StormUserStorage.hasStoragePermission(activity)) {
+        com.stormsnes.emulator.data.StormUserStorage.ensureAndMigrateAsync(activity, force = true)
+        onGranted()
+        return true
+    }
+    return false
+}
+
+internal fun launchStoragePermissionRequest(activity: androidx.activity.ComponentActivity) {
+    activity.getSharedPreferences(STORAGE_PREFS_NAME, android.content.Context.MODE_PRIVATE)
+        .edit().putBoolean(KEY_STORAGE_PROMPTED, true).commit()
+    if (android.os.Build.VERSION.SDK_INT >= android.os.Build.VERSION_CODES.R) {
+        val intent = android.content.Intent(android.provider.Settings.ACTION_MANAGE_APP_ALL_FILES_ACCESS_PERMISSION).apply {
+            data = android.net.Uri.parse("package:${activity.packageName}")
+            addFlags(android.content.Intent.FLAG_ACTIVITY_NO_HISTORY)
+        }
+        try {
+            activity.startActivity(intent)
+        } catch (_: android.content.ActivityNotFoundException) {
+            runCatching {
+                activity.startActivity(
+                    android.content.Intent(android.provider.Settings.ACTION_MANAGE_ALL_FILES_ACCESS_PERMISSION).apply {
+                        addFlags(android.content.Intent.FLAG_ACTIVITY_NO_HISTORY)
+                    },
+                )
+            }
+        } catch (_: Exception) {
+            runCatching {
+                activity.startActivity(
+                    android.content.Intent(android.provider.Settings.ACTION_MANAGE_ALL_FILES_ACCESS_PERMISSION).apply {
+                        addFlags(android.content.Intent.FLAG_ACTIVITY_NO_HISTORY)
+                    },
+                )
+            }
+        }
+    } else if (android.os.Build.VERSION.SDK_INT < android.os.Build.VERSION_CODES.TIRAMISU) {
+        androidx.core.app.ActivityCompat.requestPermissions(
+            activity,
+            arrayOf(
+                android.Manifest.permission.READ_EXTERNAL_STORAGE,
+                android.Manifest.permission.WRITE_EXTERNAL_STORAGE,
+            ),
+            REQUEST_CODE_LEGACY_STORAGE,
+        )
+    }
+}
+
+@androidx.compose.runtime.Composable
+internal fun StoragePermissionPromptHost(
+    activity: androidx.activity.ComponentActivity,
+    showDialogState: androidx.compose.runtime.MutableState<Boolean>,
+) {
+    if (showDialogState.value) {
+        StoragePermissionPromptDialog(
+            onAllow = {
+                showDialogState.value = false
+                launchStoragePermissionRequest(activity)
+            },
+            onLater = {
+                activity.getSharedPreferences(STORAGE_PREFS_NAME, android.content.Context.MODE_PRIVATE)
+                    .edit().putBoolean(KEY_STORAGE_PROMPTED, true).commit()
+                showDialogState.value = false
+            },
+        )
+    }
+}

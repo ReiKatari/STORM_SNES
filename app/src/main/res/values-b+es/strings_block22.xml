@@ -28,7 +28,7 @@
     <string name="pause_landscape_panels_header">Paneles y calibracion</string>
     <string name="pause_landscape_actions_header">Acciones de sesion</string>
     <string name="storage_permission_dialog_title">Acceso al almacenamiento</string>
-    <string name="storage_permission_dialog_body">Permite el acceso a todos los archivos para buscar carpetas de ROM, partidas guardadas y copias de seguridad. También puedes activarlo más tarde en Ajustes.</string>
+    <string name="storage_permission_dialog_body">Permite el acceso a todos los archivos para crear y escanear /storage/emulated/0/STORM SNES/ (ROM, partidas, estados, portadas y shaders). Puedes activarlo después en Ajustes.</string>
     <string name="storage_permission_allow">Permitir</string>
     <string name="storage_permission_later">Más tarde</string>
     <string name="library_rescan_action">Volver a escanear</string>
