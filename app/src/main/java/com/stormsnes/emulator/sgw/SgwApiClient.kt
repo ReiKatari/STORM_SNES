@@ -575,12 +575,22 @@ object SgwApiClient {
         isCancelled: () -> Boolean,
     ): DownloadOutcome = withContext(Dispatchers.IO) {
         val urls = (
+            listOfNotNull(entry.translationReleaseId?.takeIf { it > 0 }?.let { "$BASE_URL/dl/$it" }) +
             listOf(entry.downloadUrl) +
                 entry.fallbackDownloadUrls +
                 listOfNotNull(entry.fallbackDownloadUrl)
             )
             .filter { it.isNotBlank() }
             .distinct()
+        val partMetaFile = File(partFile.parentFile, "${partFile.name}.meta")
+        val desiredPartSig = "${entry.id}|${entry.translationReleaseId ?: 0}|${entry.translationVersion.orEmpty()}|${entry.fileSizeBytes}"
+        if (partFile.exists()) {
+            val prevSig = runCatching { partMetaFile.takeIf(File::exists)?.readText()?.trim() }.getOrNull()
+            if (prevSig != desiredPartSig) {
+                partFile.delete()
+            }
+        }
+        runCatching { partMetaFile.writeText(desiredPartSig) }
         if (urls.isEmpty()) {
             return@withContext DownloadOutcome(
                 success = false,
@@ -704,6 +714,13 @@ object SgwApiClient {
 
                             if (partFile.length() <= 0L) {
                                 lastError = StormSnesApplication.appString(R.string.err_empty_download)
+                                return@use
+                            }
+                            if (entry.fileSizeBytes > 0L && partFile.length() != entry.fileSizeBytes) {
+                                val gotBytes = partFile.length()
+                                partFile.delete()
+                                partMetaFile.delete()
+                                lastError = "Size mismatch: got $gotBytes expected ${entry.fileSizeBytes}"
                                 return@use
                             }
 
@@ -843,6 +860,7 @@ object SgwApiClient {
         val translator = apiTranslator ?: modTranslation.translator
 
         val translationVersion = stripVersionPrefix(o.optCleanString("translationVersion"))
+            .ifBlank { stripVersionPrefix(o.optCleanString("latestVersion")) }
             .ifBlank { stripVersionPrefix(o.optCleanString("rusVersion")) }
             .takeIf { it.isNotBlank() }
             ?: modTranslation.version
@@ -909,6 +927,7 @@ object SgwApiClient {
 
         val md5 = o.optCleanString("md5").takeIf { it.isNotBlank() }
         val crc = o.optCleanString("crc").takeIf { it.isNotBlank() }
+        val chdSha1 = o.optCleanString("chdSha1").takeIf { it.isNotBlank() }
         val fileName = o.optCleanString("fileName")
             .ifBlank { o.optCleanString("filename") }
             .takeIf { it.isNotBlank() }
@@ -936,6 +955,7 @@ object SgwApiClient {
             fallbackDownloadUrls = fallbackUrls,
             md5 = md5,
             crc = crc,
+            chdSha1 = chdSha1,
             fileName = fileName,
             gameVersion = gameVersion,
         )
@@ -1090,5 +1110,38 @@ object SgwApiClient {
             else -> "sfc"
         }
         return "$safeBase.$ext"
+    }
+
+    /** Reads CHD v5 header SHA-1 (offset 84..104, 20 bytes) verifying MComprHD magic & headerLen >= 124. */
+    fun readChdV5Sha1(file: File): String? {
+        if (!file.isFile || file.length() < 124L) return null
+        return runCatching {
+            file.inputStream().use { ins ->
+                val hdr = ByteArray(124)
+                var read = 0
+                while (read < 124) {
+                    val n = ins.read(hdr, read, 124 - read)
+                    if (n <= 0) return@use null
+                    read += n
+                }
+                val magic = String(hdr, 0, 8, Charsets.US_ASCII)
+                if (magic != "MComprHD") return@use null
+                val hdrLen = ((hdr[8].toInt() and 0xFF) shl 24) or
+                    ((hdr[9].toInt() and 0xFF) shl 16) or
+                    ((hdr[10].toInt() and 0xFF) shl 8) or
+                    (hdr[11].toInt() and 0xFF)
+                val ver = ((hdr[12].toInt() and 0xFF) shl 24) or
+                    ((hdr[13].toInt() and 0xFF) shl 16) or
+                    ((hdr[14].toInt() and 0xFF) shl 8) or
+                    (hdr[15].toInt() and 0xFF)
+                if (ver != 5 || hdrLen < 124) return@use null
+                val sb = StringBuilder(40)
+                for (i in 84 until 104) {
+                    sb.append(String.format("%02x", hdr[i].toInt() and 0xFF))
+                }
+                val hex = sb.toString()
+                if (hex.all { it == '0' }) null else hex
+            }
+        }.getOrNull()
     }
 }

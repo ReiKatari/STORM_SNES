@@ -1,3 +1,12 @@
+# STORM SNES 1.4.13
+
+- Block 23 quality and parity update over 1.4.12:
+- Post-frame storage permission dialog with .commit() guard and API 33 SDK_INT check (E301).
+- Authentic TV calibration cards (UEIT, TIT-0249, PM5544, EBU, FuBK, SMPTE, RCA Indian Head) with live app background layer on Android and Windows (E302, E307).
+- Accurate upstream credits and empty-library scan guard (E303, E304).
+- SGW catalog hash merge, chdSha1 parsing, /dl/{releaseId} priority, and download size check (E305).
+- Dual-Stage Stereo Panorama DSP (M/S widener, 140 Hz mono-bass anchor, all-pass decorrelator, soft-knee limiter) with live update on Android and Windows (E308).
+
 # STORM SNES 1.4.11
 
 ## Русский (RU)

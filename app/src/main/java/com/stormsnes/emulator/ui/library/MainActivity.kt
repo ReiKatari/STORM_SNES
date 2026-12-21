@@ -55,11 +55,8 @@ import com.stormsnes.emulator.ui.theme.AppThemeManager
 import com.stormsnes.emulator.ui.theme.StormWatermelonTheme
 import com.stormsnes.emulator.ui.theme.watermelon
 import com.stormsnes.emulator.update.DualMirrorUpdateBundle
-import com.stormsnes.emulator.update.StormUpdateDialog
-import com.stormsnes.emulator.update.StormUpdateInfoDialog
 import com.stormsnes.emulator.update.StormUpdateInfoMode
 import com.stormsnes.emulator.update.StormUpdateMirrorClient
-import com.stormsnes.emulator.update.StormUpdateProgressDialog
 import com.stormsnes.emulator.update.StormUpdateSession
 import com.stormsnes.emulator.update.UpdateDownloadState
 import com.stormsnes.emulator.utils.DirectoryPickerContract
@@ -180,6 +177,8 @@ class MainActivity : AppCompatActivity() {
         if (uri != null) pendingImportSaveConfirmState.value = rom to uri
     }
 
+    private val showStoragePermissionDialogState = mutableStateOf(false)
+
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         supportActionBar?.hide()
@@ -201,6 +200,17 @@ class MainActivity : AppCompatActivity() {
                     val uiState by libraryViewModel.uiState.collectAsState()
                     val coreCfg = SnesPrefs.coreConfigState.value
                     var showMultiplayerHub by showMultiplayerHubState
+                    if (showStoragePermissionDialogState.value) {
+                        val markPrompted = {
+                            getSharedPreferences("storm_storage_prefs", MODE_PRIVATE)
+                                .edit().putBoolean("storage_all_files_prompted", true).commit()
+                            showStoragePermissionDialogState.value = false
+                        }
+                        StoragePermissionPromptDialog(
+                            onAllow = { showStoragePermissionDialogState.value = false; launchAllFilesAccessSettings() },
+                            onLater = { markPrompted() },
+                        )
+                    }
 
                 val sgwSnapshot by SgwCatalogRepository.snapshot.collectAsState()
                 val sgwUpdatesMap = remember(sgwSnapshot.updates, coreCfg.autoCheckGameUpdates) {
@@ -373,59 +383,15 @@ class MainActivity : AppCompatActivity() {
                     )
                 }
 
-                val sessionDownloadState by StormUpdateSession.state.collectAsState()
-                val sessionBackgrounded by StormUpdateSession.isBackgrounded.collectAsState()
-                val updateRes = latestUpdateState.value
-                val showProgModal = activeProgressVersionState.value != null &&
-                    !sessionBackgrounded &&
-                    sessionDownloadState !is UpdateDownloadState.Idle
-
-                if (showProgModal) {
-                    StormUpdateProgressDialog(
-                        version = activeProgressVersionState.value ?: updateRes?.primary?.version.orEmpty(),
-                        downloadState = sessionDownloadState,
-                        onMoveToBackground = { StormUpdateSession.moveToBackground() },
-                        onCancelDownload = {
-                            StormUpdateSession.cancelDownload()
-                            activeProgressVersionState.value = null
-                        },
-                        onInstallApk = { apk ->
-                            StormUpdateMirrorClient.installApkWithPermissionCheck(this@MainActivity, apk)
-                        },
-                    )
-                } else if (showUpdateDialogState.value && updateRes != null) {
-                    StormUpdateDialog(
-                        release = updateRes.primary,
-                        stormRelease = updateRes.stormRelease,
-                        githubRelease = updateRes.githubRelease,
-                        preferredSource = SnesPrefs.coreConfigState.value.updateSourcePref,
-                        downloadState = sessionDownloadState,
-                        onStartDownload = { selectedRel ->
-                            activeProgressVersionState.value = selectedRel.version
-                            showUpdateDialogState.value = false
-                            StormUpdateSession.startDownload(this@MainActivity, updateRes, selectedRel)
-                        },
-                        onInstallApk = { apk ->
-                            StormUpdateMirrorClient.installApkWithPermissionCheck(this@MainActivity, apk)
-                        },
-                        onSkipVersion = {
-                            SnesPrefs.setSkippedUpdateVersion(updateRes.primary.version)
-                            showUpdateDialogState.value = false
-                        },
-                        onDismiss = { showUpdateDialogState.value = false },
-                    )
-                }
-
-                updateInfoDialogState.value?.let { (infoMode, infoMsg) ->
-                    StormUpdateInfoDialog(
-                        mode = infoMode,
-                        message = infoMsg,
-                        onRetry = if (infoMode == StormUpdateInfoMode.ERROR) {
-                            { runManualUpdateCheck() }
-                        } else null,
-                        onDismiss = { updateInfoDialogState.value = null },
-                    )
-                }
+                LibraryUpdateDialogsHost(
+                    activity = this@MainActivity, updateRes = latestUpdateState.value,
+                    activeProgressVersion = activeProgressVersionState.value,
+                    showUpdateDialog = showUpdateDialogState.value, updateInfoDialog = updateInfoDialogState.value,
+                    onActiveProgressVersionChange = { activeProgressVersionState.value = it },
+                    onShowUpdateDialogChange = { showUpdateDialogState.value = it },
+                    onUpdateInfoDialogChange = { updateInfoDialogState.value = it },
+                    onRetryManualCheck = { runManualUpdateCheck() },
+                )
 
                 tvPickerModeState.value?.let { (pickerMode, initialPath) ->
                     LibraryTvFolderPickerHost(
@@ -476,7 +442,7 @@ class MainActivity : AppCompatActivity() {
     override fun onResume() {
         super.onResume()
         supportActionBar?.hide()
-        AppThemeManager.applyImmersiveFullscreen(this)
+        window?.decorView?.post { if (!isFinishing && !isDestroyed) AppThemeManager.applyImmersiveFullscreen(this) }
         StormUpdateSession.retryPendingInstallIfPermitted(this)
         libraryViewModel.refreshStorageVolumes(this)
         libraryViewModel.onResumeRefresh(this)
@@ -493,13 +459,25 @@ class MainActivity : AppCompatActivity() {
         val prefs = getSharedPreferences("storm_storage_prefs", MODE_PRIVATE)
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.R && !Environment.isExternalStorageManager()) {
             if (!prefs.getBoolean("storage_all_files_prompted", false)) {
-                prefs.edit().putBoolean("storage_all_files_prompted", true).apply()
-                val intent = Intent(Settings.ACTION_MANAGE_APP_ALL_FILES_ACCESS_PERMISSION).apply {
-                    data = Uri.parse("package:$packageName")
+                window?.decorView?.post {
+                    if (!isFinishing && !isDestroyed && !Environment.isExternalStorageManager()) {
+                        showStoragePermissionDialogState.value = true
+                    }
                 }
-                if (runCatching { startActivity(intent) }.isFailure) {
-                    runCatching { startActivity(Intent(Settings.ACTION_MANAGE_ALL_FILES_ACCESS_PERMISSION)) }
-                }
+            }
+        }
+    }
+
+    private fun launchAllFilesAccessSettings() {
+        val prefs = getSharedPreferences("storm_storage_prefs", MODE_PRIVATE)
+        prefs.edit().putBoolean("storage_all_files_prompted", true).commit()
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.R) {
+            val intent = Intent(Settings.ACTION_MANAGE_APP_ALL_FILES_ACCESS_PERMISSION).apply {
+                data = Uri.parse("package:$packageName")
+                addFlags(Intent.FLAG_ACTIVITY_NO_HISTORY)
+            }
+            try { startActivity(intent) } catch (_: Exception) {
+                runCatching { startActivity(Intent(Settings.ACTION_MANAGE_ALL_FILES_ACCESS_PERMISSION).addFlags(Intent.FLAG_ACTIVITY_NO_HISTORY)) }
             }
         }
     }

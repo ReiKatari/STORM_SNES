@@ -1367,6 +1367,46 @@ public class SettingsView : Grid
         shaderPanel.Children.Add(applyRow);
         RefreshShaderGalleryUi();
         p.Children.Add(shaderPanel);
+
+        bool isRuVid = string.Equals(SnesLoc.CurrentLanguage, "ru", StringComparison.OrdinalIgnoreCase);
+        p.Children.Add(CreateSectionTitle(SnesLoc.T("TvCalibTitle")));
+        string[] tvModes = ["off", ..StormTvCalibrationControl.SelectableModes];
+        string[] tvLabels = tvModes.Select(m => StormTvCalibrationControl.GetModeLabel(m, isRuVid)).ToArray();
+        int tvIdx = Math.Max(0, Array.IndexOf(tvModes, string.IsNullOrWhiteSpace(s.TvCalibrationMode) ? "off" : s.TvCalibrationMode.Trim().ToLowerInvariant()));
+        p.Children.Add(CreateCombo(SnesLoc.T("TvCalibTestCardLabel"), tvLabels, tvIdx, i =>
+        {
+            string picked = tvModes[Math.Clamp(i, 0, tvModes.Length - 1)];
+            s.TvCalibrationMode = picked;
+            if (picked == "off") s.TvCalibrationAsBackground = false;
+            StormSnesUiState.Instance.NotifySkinOrOverlayChanged();
+        }, reloadAfter: true));
+        p.Children.Add(CreateCheck(SnesLoc.T("TvCalibUseAsBg"), s.TvCalibrationAsBackground, v =>
+        {
+            s.TvCalibrationAsBackground = v;
+            if (v && (string.IsNullOrWhiteSpace(s.TvCalibrationMode) || s.TvCalibrationMode == "off"))
+                s.TvCalibrationMode = "smpte";
+            StormSnesUiState.Instance.NotifySkinOrOverlayChanged();
+        }));
+        var openTvBtn = new AuroraVolumetricButton { Height = 34, Padding = new Thickness(14, 0), Margin = new Thickness(0, 6, 0, 8), HorizontalAlignment = HorizontalAlignment.Left };
+        openTvBtn.Content = new TextBlock { Text = SnesLoc.T("TvCalibOpenBtn"), FontSize = 11.5, FontWeight = FontWeight.SemiBold, Foreground = StormThemeBrushes.PrimaryText, VerticalAlignment = VerticalAlignment.Center };
+        openTvBtn.Click += (_, _) =>
+        {
+            var win = new StormTvCalibrationWindow(
+                s.TvCalibrationMode == "off" ? "smpte" : s.TvCalibrationMode,
+                s.TvCalibrationAsBackground,
+                isRuVid,
+                StormThemeBrushes.IsDark,
+                (mode, bg) =>
+                {
+                    s.TvCalibrationMode = mode;
+                    s.TvCalibrationAsBackground = bg;
+                    CommitSave();
+                    StormSnesUiState.Instance.NotifySkinOrOverlayChanged();
+                });
+            var owner = TopLevel.GetTopLevel(this) as Window;
+            if (owner != null) win.Show(owner); else win.Show();
+        };
+        p.Children.Add(openTvBtn);
     }
 
     private static string GetActiveRetroArchShaderPath(SnesAppSettings s)
@@ -1733,6 +1773,26 @@ public class SettingsView : Grid
             int idx = i;
             p.Children.Add(CreateSlider(chLabels[idx], 0.0, 1.5, s.ChannelVolumes[idx], "x", v => s.ChannelVolumes[idx] = (float)v));
         }
+
+        string PanoLabel(int lvl) => lvl <= 0
+            ? SnesLoc.T("AudStereoPanoramaOffLabel")
+            : SnesLoc.Format("AudStereoPanoramaLevelFmt", lvl);
+        var panoGrid = new Grid { Margin = new Thickness(0, 4), RowDefinitions = new RowDefinitions("Auto,Auto") };
+        int panoInit = Math.Clamp(s.StereoPanoramaLevel, 0, 12);
+        var panoLbl = new TextBlock { Text = PanoLabel(panoInit), FontSize = 11, Foreground = StormThemeBrushes.BodyText, TextWrapping = TextWrapping.Wrap };
+        panoGrid.Children.Add(panoLbl);
+        var panoSlider = new AuroraVolumetricSlider { Minimum = 0, Maximum = 12, Value = panoInit, Height = 24 };
+        panoSlider.ValueChanged += (_, val) =>
+        {
+            int lvl = Math.Clamp((int)Math.Round(val), 0, 12);
+            panoLbl.Text = PanoLabel(lvl);
+            s.StereoPanoramaLevel = lvl;
+            StormSnesUiState.Instance.Emulator.SetStereoPanoramaLevel(lvl);
+            ScheduleDebouncedSave();
+        };
+        panoGrid.Children.Add(panoSlider);
+        Grid.SetRow(panoSlider, 1);
+        p.Children.Add(panoGrid);
 
         p.Children.Add(CreateCheck(SnesLoc.T("AudUiSoundsLabel"), s.UiTactileAudioEnabled, v =>
         {

@@ -278,6 +278,10 @@ public sealed class SnesAppSettings
     public bool DynamicRateControl { get; set; } = true;
     public float DrcMaxSkew { get; set; } = 0.005f;
     public bool AudioMuted { get; set; } = false;
+    public int StereoPanoramaLevel { get; set; } = 0;
+    public string TvCalibrationMode { get; set; } = "off";
+    public bool TvCalibrationAsBackground { get; set; } = false;
+    public double TvCalibrationOpacity { get; set; } = -1.0;
     public bool ShowStatusBarSpeed { get; set; } = true;
     public bool ShowStatusBarFps { get; set; } = true;
     public bool ShowStatusBarFrametime { get; set; } = true;
@@ -788,6 +792,12 @@ public static class SnesSettingsStore
         s.RecentRoms ??= [];
         s.CloudFavoriteKeys ??= [];
         EnsureDefaultBiosPaths(s);
+        s.StereoPanoramaLevel = Math.Clamp(s.StereoPanoramaLevel, 0, 12);
+        s.TvCalibrationMode = string.IsNullOrWhiteSpace(s.TvCalibrationMode) ? "off" : s.TvCalibrationMode.Trim().ToLowerInvariant();
+        if (double.IsNaN(s.TvCalibrationOpacity) || double.IsInfinity(s.TvCalibrationOpacity))
+            s.TvCalibrationOpacity = -1.0;
+        else if (s.TvCalibrationOpacity >= 0.0)
+            s.TvCalibrationOpacity = Math.Clamp(s.TvCalibrationOpacity, 0.05, 1.0);
         s.DefaultUpdateSource = string.Equals(s.DefaultUpdateSource, "github", StringComparison.OrdinalIgnoreCase)
             ? "github"
             : (string.Equals(s.DefaultUpdateSource, "ask", StringComparison.OrdinalIgnoreCase) ? "ask" : "storm");

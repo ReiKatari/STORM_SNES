@@ -59,6 +59,7 @@ public sealed class SgwCatalogGame
     public double AverageRating { get; set; }
     public string Md5 { get; set; } = string.Empty;
     public string Crc { get; set; } = string.Empty;
+    public string ChdSha1 { get; set; } = string.Empty;
     public bool IsInMainCatalog { get; set; }
     public bool IsTranslationRelease { get; set; }
     public bool HasTranslation { get; set; }
@@ -641,6 +642,7 @@ public sealed class SgwCatalogService
         if (string.IsNullOrWhiteSpace(trans.CoverUrl)) trans.CoverUrl = main.CoverUrl;
         if (string.IsNullOrWhiteSpace(trans.Md5)) trans.Md5 = main.Md5;
         if (string.IsNullOrWhiteSpace(trans.Crc)) trans.Crc = main.Crc;
+        if (string.IsNullOrWhiteSpace(trans.ChdSha1)) trans.ChdSha1 = main.ChdSha1;
         trans.HasRetroAchievements = trans.HasRetroAchievements || main.HasRetroAchievements;
         if (trans.Downloads <= 0) trans.Downloads = main.Downloads;
         if (trans.AverageRating <= 0) trans.AverageRating = main.AverageRating;
@@ -936,8 +938,8 @@ public sealed class SgwCatalogService
         }
         else
         {
-            AddUrl(staticFileUrl);
             if (releaseId > 0) AddUrl($"{host}/dl/{releaseId}");
+            AddUrl(staticFileUrl);
             AddUrl($"{host}/dl/game/{id}");
             AddUrl($"{host}/api/games/{id}/download");
         }
@@ -969,6 +971,7 @@ public sealed class SgwCatalogService
             AverageRating = GetDouble(item, "averageRating"),
             Md5 = GetString(item, "md5"),
             Crc = GetString(item, "crc"),
+            ChdSha1 = GetString(item, "chdSha1"),
             IsInMainCatalog = !isTranslationSource,
             IsTranslationRelease = isTranslationSource,
             HasTranslation = hasTrans,
@@ -2217,10 +2220,10 @@ public sealed class SgwCatalogService
         string host = PrimaryHost;
         if (game.IsTranslationRelease || game.HasTranslation || game.IsStormTeam)
         {
+            if (game.TranslationReleaseId > 0) Add($"{host}/dl/{game.TranslationReleaseId}");
             if (!string.IsNullOrWhiteSpace(game.TranslationFileUrl)) Add(ResolveHostUrl(host, game.TranslationFileUrl));
             Add(game.DownloadUrl);
             foreach (var u in game.FallbackDownloadUrls) Add(u);
-            if (game.TranslationReleaseId > 0) Add($"{host}/dl/{game.TranslationReleaseId}");
             if (game.GameId > 0)
             {
                 Add($"{host}/dl/game/{game.GameId}");

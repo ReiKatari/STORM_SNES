@@ -69,8 +69,8 @@ android {
         applicationId = "com.stormsnes.emulator"
         minSdk = 26
         targetSdk = 36
-        versionCode = 152
-        versionName = "1.4.12"
+        versionCode = 153
+        versionName = "1.4.13"
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
 
         ndk {

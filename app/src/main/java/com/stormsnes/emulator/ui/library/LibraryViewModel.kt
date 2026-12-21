@@ -306,7 +306,7 @@ class LibraryViewModel : ViewModel() {
                 try {
                     val scanned = RomRepository.scanFolders(appContext, forceRescan = forceRescan)
                     withContext(Dispatchers.IO) {
-                        SnesPrefs.pruneMissingCachedRoms(appContext)
+                        if (scanned.isNotEmpty()) SnesPrefs.pruneMissingCachedRoms(appContext)
                     }
                     val meta = SnesPrefs.getSgwInstalledMeta()
                     _uiState.update { cur ->

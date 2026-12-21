@@ -1,5 +1,7 @@
 package com.stormsnes.emulator.ui.library
 
+import com.stormsnes.emulator.data.SnesPrefs
+
 import com.stormsnes.emulator.ui.common.StormModalDialog
 import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.LocalIndication
@@ -132,7 +134,8 @@ internal fun WatermelonLibraryHeader(
         onSearchOpenChange(false)
     }
 
-    Column(modifier = Modifier.fillMaxWidth().background(colors.bg)) {
+    val isTvHeaderBg = SnesPrefs.coreConfigState.value.tvCalibrationAsBackground
+    Column(modifier = Modifier.fillMaxWidth().background(if (isTvHeaderBg) Color.Transparent else colors.bg)) {
         Row(
             modifier = Modifier
                 .fillMaxWidth()

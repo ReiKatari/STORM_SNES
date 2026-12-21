@@ -170,6 +170,11 @@ public sealed unsafe class SnesEmulatorSession : IDisposable
         }
     }
 
+    public void SetStereoPanoramaLevel(int level)
+    {
+        _audioOut.StereoPanoramaLevel = Math.Clamp(level, 0, 12);
+    }
+
     public void ApplySettings(SnesAppSettings settings, bool hardcoreActive = false)
     {
         if (_ctx == nint.Zero || !NativeCoreBindings.IsAvailable) return;
@@ -234,6 +239,7 @@ public sealed unsafe class SnesEmulatorSession : IDisposable
         _muteAudioOnFastForward = settings.MuteAudioOnFastForward;
         _audioOut.IsMuted = settings.AudioMuted;
         _audioOut.Volume = 1.0f;
+        _audioOut.StereoPanoramaLevel = Math.Clamp(settings.StereoPanoramaLevel, 0, 12);
         _turboRateHz = Math.Clamp(settings.TurboRateHz, 5, 30);
         _xInputXyAsTurbo = settings.XInputXYAsTurbo;
         _rsLeftAction = string.IsNullOrWhiteSpace(settings.RightStickLeftAction) ? "Rewind" : settings.RightStickLeftAction;

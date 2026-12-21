@@ -82,8 +82,7 @@ object SgwCatalogRepository {
                         }
                         val perPlatformTranslations = transResults.values.flatMap { it.getOrDefault(emptyList()) }
                         val overviewTranslations = overviewRes.getOrDefault(emptyList())
-                        val rawTranslations = (perPlatformTranslations + overviewTranslations)
-                            .distinctBy { it.platform to it.id }
+                        val rawTranslations = mergeTranslationEntries(perPlatformTranslations + overviewTranslations)
 
                         val transByPlatformId = rawTranslations.associateBy { it.platform to it.id }
                         val transById = rawTranslations.associateBy { it.id }
@@ -199,6 +198,9 @@ object SgwCatalogRepository {
             return main
         }
         val combinedUrls = (
+            listOfNotNull(
+                trans.translationReleaseId?.takeIf { it > 0 }?.let { "${SgwApiClient.BASE_URL}/dl/$it" },
+            ) +
             listOf(trans.downloadUrl) +
                 trans.fallbackDownloadUrls +
                 listOfNotNull(trans.fallbackDownloadUrl) +
@@ -206,7 +208,6 @@ object SgwCatalogRepository {
                 main.fallbackDownloadUrls +
                 listOfNotNull(main.fallbackDownloadUrl) +
                 listOfNotNull(
-                    trans.translationReleaseId?.takeIf { it > 0 }?.let { "${SgwApiClient.BASE_URL}/dl/$it" },
                     "${SgwApiClient.BASE_URL}/dl/game/${main.id}",
                     "${SgwApiClient.BASE_URL}/api/games/${main.id}/download",
                 )
@@ -241,6 +242,7 @@ object SgwCatalogRepository {
             serialId = main.serialId ?: trans.serialId,
             md5 = trans.md5 ?: main.md5,
             crc = trans.crc ?: main.crc,
+            chdSha1 = trans.chdSha1 ?: main.chdSha1,
             fileName = trans.fileName?.takeIf { it.isNotBlank() } ?: main.fileName,
         )
     }
@@ -280,6 +282,7 @@ object SgwCatalogRepository {
             fallbackDownloadUrls = fallbacks,
             md5 = trans.md5 ?: main.md5,
             crc = trans.crc ?: main.crc,
+            chdSha1 = trans.chdSha1 ?: main.chdSha1,
             fileName = trans.fileName?.takeIf { it.isNotBlank() } ?: main.fileName,
         )
     }
@@ -415,5 +418,35 @@ object SgwCatalogRepository {
         if (!entry.md5.isNullOrBlank() || !entry.crc.isNullOrBlank()) score += 2
         if (!entry.fileName.isNullOrBlank()) score += 1
         return score
+    }
+
+    private fun mergeTranslationEntries(entries: List<SgwGameEntry>): List<SgwGameEntry> {
+        return entries
+            .groupBy { it.platform to it.id }
+            .values
+            .map { group ->
+                val best = group.maxByOrNull { entryRichnessScore(it) } ?: group.first()
+                val bestUrls = group
+                    .flatMap { e ->
+                        listOfNotNull(
+                            e.translationReleaseId?.takeIf { it > 0 }?.let { "${SgwApiClient.BASE_URL}/dl/$it" },
+                            e.downloadUrl.takeIf { it.isNotBlank() && !it.contains("/dl/game/") && !it.contains("/api/games/") },
+                        ) + listOf(e.downloadUrl) + e.fallbackDownloadUrls + listOfNotNull(e.fallbackDownloadUrl)
+                    }
+                    .filter { it.isNotBlank() }
+                    .distinct()
+                val bestSize = if (best.fileSizeBytes > 0L) best.fileSizeBytes else group.maxOf { it.fileSizeBytes }
+                best.copy(
+                    downloadUrl = bestUrls.firstOrNull() ?: best.downloadUrl,
+                    fallbackDownloadUrl = bestUrls.drop(1).firstOrNull(),
+                    fallbackDownloadUrls = bestUrls.drop(1),
+                    fileSizeBytes = bestSize,
+                    md5 = best.md5?.takeIf { it.isNotBlank() } ?: group.firstNotNullOfOrNull { it.md5?.takeIf(String::isNotBlank) },
+                    crc = best.crc?.takeIf { it.isNotBlank() } ?: group.firstNotNullOfOrNull { it.crc?.takeIf(String::isNotBlank) },
+                    chdSha1 = best.chdSha1?.takeIf { it.isNotBlank() } ?: group.firstNotNullOfOrNull { it.chdSha1?.takeIf(String::isNotBlank) },
+                    translationVersion = best.translationVersion?.takeIf { it.isNotBlank() } ?: group.firstNotNullOfOrNull { it.translationVersion?.takeIf(String::isNotBlank) },
+                    translationReleaseId = best.translationReleaseId ?: group.firstNotNullOfOrNull { it.translationReleaseId },
+                )
+            }
     }
 }

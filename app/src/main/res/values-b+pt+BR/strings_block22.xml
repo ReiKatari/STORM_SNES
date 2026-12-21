@@ -27,4 +27,9 @@
     <string name="gamepad_block_switch_hint">L1 / R1 ou Tab - alternar entre blocos do menu</string>
     <string name="pause_landscape_panels_header">Paineis e calibracao</string>
     <string name="pause_landscape_actions_header">Acoes da sessao</string>
+    <string name="storage_permission_dialog_title">Acesso ao armazenamento</string>
+    <string name="storage_permission_dialog_body">Permita acesso a todos os arquivos para ler pastas de ROM, jogos salvos e backups. Você também pode ativar isso depois nas Configurações.</string>
+    <string name="storage_permission_allow">Permitir</string>
+    <string name="storage_permission_later">Depois</string>
+    <string name="library_rescan_action">Reescanear</string>
 </resources>
