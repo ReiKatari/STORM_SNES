@@ -137,7 +137,7 @@ internal class EmulatorSaveStateManager(
             val h = controller.nativeHandle
             if (h == 0L) return
             val bmp = captureFrameIntoBitmap(h) ?: return
-            val dir = File(context.getExternalFilesDir(Environment.DIRECTORY_PICTURES), "STORM_SNES").apply { mkdirs() }
+            val dir = com.stormsnes.emulator.data.StormUserStorage.resolveSubdir(context, "screenshots")
             val safeTitle = rom.displayTitle.replace(Regex("[^a-zA-Z0-9_-]"), "_").take(32).ifBlank { "shot" }
             val outFile = File(dir, "${safeTitle}_${System.currentTimeMillis()}.png")
             val saved = StormAtomicFile.writeAtomic(outFile) { bmp.compress(Bitmap.CompressFormat.PNG, 100, it) }

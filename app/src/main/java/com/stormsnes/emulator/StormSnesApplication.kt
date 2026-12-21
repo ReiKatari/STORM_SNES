@@ -17,6 +17,7 @@ import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.launch
+import com.stormsnes.emulator.data.StormUserStorage
 
 class StormSnesApplication : Application() {
     companion object {
@@ -49,6 +50,7 @@ class StormSnesApplication : Application() {
         super.onCreate()
         instance = this
         SnesPrefs.init(this)
+        StormUserStorage.ensureAndMigrateAsync(this)
         AppOrientationManager.registerLifecycleCallbacks(this)
         AppThemeManager.init(this)
         createNotificationChannels()

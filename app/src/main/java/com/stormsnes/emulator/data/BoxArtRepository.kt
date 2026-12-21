@@ -107,7 +107,7 @@ object BoxArtRepository {
         File(context.filesDir, "ra_boxart").apply { mkdirs() }
 
     private fun customDir(context: Context): File =
-        File(context.filesDir, "custom_covers").apply { mkdirs() }
+        File(StormUserStorage.resolveSubdir(context, "covers"), "custom").apply { mkdirs() }
 
     private fun downloadedIndexFile(context: Context, system: ConsoleSystem): File =
         File(libretroCacheDir(context), "gh_index_${system.name.lowercase()}_v3.txt")

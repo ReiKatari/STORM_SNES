@@ -13,7 +13,7 @@ public sealed record SnesLanguageInfo(string Code, string NativeName, string Eng
 /// </summary>
 public static class SnesLoc
 {
-    public const string AppVersion = "1.4.14";
+    public const string AppVersion = "1.4.15";
 
     public static event Action<string>? LanguageChanged;
 
