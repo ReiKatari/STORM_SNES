@@ -377,7 +377,13 @@ object RomFileReplacementManager {
             ?: entry.fileName?.trim()?.takeIf { it.isNotBlank() }
             ?: "${entry.title}.$defaultExt"
         val cleanTargetName = normalizeRomFilename(rawCandidate, defaultExt)
-        return partFile to cleanTargetName
+        val ext = cleanTargetName.substringAfterLast('.', defaultExt).lowercase(Locale.ROOT)
+        val stagedFile = File(partFile.parentFile, "staged_${entry.id}_${entry.translationReleaseId ?: 0}.$ext")
+        if (stagedFile.exists()) stagedFile.delete()
+        if (!partFile.renameTo(stagedFile)) {
+            partFile.inputStream().use { inp -> FileOutputStream(stagedFile, false).use { out -> inp.copyTo(out, 64 * 1024); out.flush() } }
+        }
+        return stagedFile to cleanTargetName
     }
 
     private fun extractRarPayloadIfSupported(partFile: File, entry: SgwGameEntry): Pair<File, String>? {
@@ -773,10 +779,6 @@ object RomFileReplacementManager {
                     val oldSidecar = children.firstOrNull {
                         !it.isDirectory && it.name?.equals(oldName, ignoreCase = true) == true
                     } ?: continue
-                    val bytes = runCatching {
-                        context.contentResolver.openInputStream(oldSidecar.uri)?.use { it.readBytes() }
-                    }.getOrNull() ?: continue
-                    if (bytes.isEmpty()) continue
                     deleteMatchingFilesIgnoreCase(context, parentDirDoc, newName)
                     val newSidecar = parentDirDoc.createFile("application/octet-stream", newName) ?: continue
                     val out = runCatching { context.contentResolver.openOutputStream(newSidecar.uri, "wt") }.getOrNull()
@@ -784,9 +786,12 @@ object RomFileReplacementManager {
                         ?: runCatching { context.contentResolver.openOutputStream(newSidecar.uri, "rwt") }.getOrNull()
                     val copied = out?.use { stream ->
                         runCatching {
-                            stream.write(bytes)
-                            stream.flush()
-                            true
+                            val total = context.contentResolver.openInputStream(oldSidecar.uri)?.use { inp ->
+                                val c = inp.copyTo(stream, 64 * 1024)
+                                stream.flush()
+                                c
+                            } ?: 0L
+                            total > 0L
                         }.getOrDefault(false)
                     } ?: false
                     if (copied) {

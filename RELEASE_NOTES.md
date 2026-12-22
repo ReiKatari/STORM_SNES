@@ -1,6 +1,9 @@
-# STORM SNES 1.4.16
+# STORM SNES 1.4.17
 
 ## RU
+- Унифицирован каталог STORM GAMES WORLD по стандарту STORM DREAM: удалены дубли «Переводы» и «Обновления» из списка платформ (`E323`).
+- В диалог обновления добавлена нижняя кнопка Назад (`StormModalDialog`, `E326`), проверены запрос доступа к хранилищу (`E324`) и экран пустой библиотеки (`E325`).
+- Перенесено потоковое копирование файлов (`E327`) и добавлена SIMD-векторизация (ARM64 NEON / x86_64 SSE2) конвертации RGB565 без делений (`E329`).
 - Устранено схлопывание диалога обновления: оболочка карточки ограничена по высоте без внешнего `verticalScroll` (`E318`).
 - Усилена двухэтапная стереопанорама DSP (`C++` и Windows `C#`): вогнутая кривая `pow(t, 0.68)`, буфер 512 сэмплов, двойной отвод Haas (86/211), мягкий лимитер без клиппинга и точный проход на уровне 0 (`E319`).
 - Возвращён единый тёмный запрос доступа к хранилищу `/storage/emulated/0/STORM SNES/` при первом запуске (после первого кадра, поддержка API 30+ и API < 30, автоперескан при выдаче прав, `E320`).
@@ -8,6 +11,9 @@
 - Убраны дубли скорости ускорения и перемотки из раздела «Система и BIOS»: настройки оставлены строго в «Управление и геймпады» (`E322`).
 
 ## EN
+- Unified STORM GAMES WORLD to match STORM DREAM: removed duplicate Translations and Updates entries from the platform dropdown (`E323`).
+- Added the unified bottom Back bar to the update dialog (`StormModalDialog`, `E326`) and verified storage prompt (`E324`) and empty-library startup (`E325`).
+- Switched remaining reads/sidecar copies to 64 KB streaming (`E327`) and vectorized RGB565 pixel conversion with division-free ARM64 NEON / x86_64 SSE2 SIMD (`E329`).
 - Fixed update dialog collapse by keeping the outer card shell bounded with zero nested `verticalScroll` (`E318`).
 - Upgraded dual-stage Stereo Panorama DSP (`C++` and Windows `C#`): concave `pow(t, 0.68)` curve, 512-sample ring buffer, dual-tap Haas decorrelator (86/211), clip-free soft-knee limiter, and bit-exact L0 passthrough (`E319`).
 - Restored the first-launch post-first-frame dark storage permission prompt for `/storage/emulated/0/STORM SNES/` covering API 30+ and API < 30 with automatic rescan once granted (`E320`).

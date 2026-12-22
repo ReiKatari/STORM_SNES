@@ -339,16 +339,15 @@ internal fun SgwSearchAndFilterSection(
         Triple(SgwStoreTab.SUFAMI_TURBO, stringResource(R.string.sgw_tab_sufami), snapshot.sufamiTurboGames.size),
         Triple(SgwStoreTab.NSS, stringResource(R.string.sgw_tab_nss), snapshot.nssGames.size),
         Triple(SgwStoreTab.MSU1, stringResource(R.string.sgw_tab_msu1), snapshot.msu1Games.size),
-        Triple(SgwStoreTab.TRANSLATIONS, stringResource(R.string.sgw_tab_translations), snapshot.translations.size),
-        Triple(SgwStoreTab.UPDATES, stringResource(R.string.sgw_tab_updates, snapshot.updates.size), snapshot.updates.size),
     )
     val activeTabEntry = tabOptions.firstOrNull { it.first == selectedTab } ?: tabOptions.first()
+    val effectiveTab = activeTabEntry.first
     StormIconFilterDropdown(
-        selectedKey = selectedTab,
+        selectedKey = effectiveTab,
         selectedLabel = activeTabEntry.second,
-        selectedIconRes = sgwStoreTabIconRes(selectedTab),
+        selectedIconRes = sgwStoreTabIconRes(effectiveTab),
         selectedBadgeCount = activeTabEntry.third,
-        highlighted = selectedTab != SgwStoreTab.ALL,
+        highlighted = effectiveTab != SgwStoreTab.ALL,
         options = tabOptions.map { (tab, label, cnt) ->
             StormDropdownOption(
                 key = tab,

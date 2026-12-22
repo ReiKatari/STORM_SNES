@@ -735,8 +735,8 @@ static bool test_stereo_panorama_e319() {
 int main() {
     std::setvbuf(stdout, nullptr, _IONBF, 0);
     std::printf("STORM SNES Core Version: %s\n", storm_snes_version());
-    if (std::strcmp(storm_snes_version(), "1.4.16") != 0) {
-        std::printf("[FAIL] Expected version 1.4.16, got %s\n", storm_snes_version());
+    if (std::strcmp(storm_snes_version(), "1.4.17") != 0) {
+        std::printf("[FAIL] Expected version 1.4.17, got %s\n", storm_snes_version());
         return 1;
     }
 
