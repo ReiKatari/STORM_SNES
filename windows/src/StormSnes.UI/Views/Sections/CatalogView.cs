@@ -490,15 +490,13 @@ public sealed class CatalogView : Grid
 
         DropdownOptionItem[] options =
         [
-            new($"{SnesLoc.T("CatalogFilterAll")} ({allGames.Count})", "ic_plat_all.png"),
+            new(SnesLoc.T("FilterAllPlatforms"), "ic_plat_all.png"),
             new($"Super Nintendo Entertainment System ({snesCount})", "ic_plat_snes.png"),
             new($"Nintendo Super Famicom ({sfcCount})", "ic_plat_sfc.png"),
             new($"Nintendo Satellaview ({bsxCount})", "ic_plat_satellaview.png"),
             new($"Bandai Sufami Turbo ({sufamiCount})", "ic_plat_sufami_turbo.png"),
             new($"Nintendo Super System ({nssCount})", "ic_plat_nss.png"),
             new($"Super Nintendo Entertainment System (MSU-1) ({msu1Count})", "ic_plat_msu1.png"),
-            new($"{SnesLoc.T("CatalogFilterTranslations")} ({transCount})", "ic_cat_translations.png"),
-            new(string.Format(CultureInfo.InvariantCulture, SnesLoc.T("CatalogFilterUpdatesFmt"), updateCount), "ic_cat_all_games.png"),
         ];
 
         var sourceOptions = new List<DropdownOptionItem>

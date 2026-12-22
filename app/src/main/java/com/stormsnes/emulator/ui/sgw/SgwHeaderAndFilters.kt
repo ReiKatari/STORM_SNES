@@ -332,7 +332,7 @@ internal fun SgwSearchAndFilterSection(
 
     // Platform & Section Dropdown with Live Counts and bespoke ic_plat_*.png icons
     val tabOptions = listOf(
-        Triple(SgwStoreTab.ALL, stringResource(R.string.platform_all), allCatalogCount),
+        Triple(SgwStoreTab.ALL, stringResource(R.string.filter_all_platforms), allCatalogCount),
         Triple(SgwStoreTab.SNES, stringResource(R.string.sgw_tab_snes), snapshot.snesGames.size),
         Triple(SgwStoreTab.SFC, stringResource(R.string.sgw_tab_sfc), snapshot.sfcGames.size),
         Triple(SgwStoreTab.SATELLAVIEW, stringResource(R.string.sgw_tab_bsx), snapshot.satellaviewGames.size),

@@ -16,6 +16,7 @@ import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -83,7 +84,6 @@ import com.stormsnes.emulator.ui.emulator.overlay.overlayStateFor
 import com.stormsnes.emulator.ui.emulator.overlay.skinStateFor
 import com.stormsnes.emulator.ui.emulator.skin.SnesSkinId
 import com.stormsnes.emulator.ui.ra.RaMeasuredProgress
-import com.stormsnes.emulator.ui.settings.VideoInterlockCompactLine
 import com.stormsnes.emulator.ui.settings.computeVideoInterlockState
 import com.stormsnes.emulator.ui.settings.readDisplayRefreshHz
 import com.stormsnes.emulator.ui.theme.SpaceGrotesk
@@ -295,7 +295,6 @@ fun PauseMenuOverlay(
                     onToggleHardcoreMode = onToggleHardcoreMode,
                     onResume = onResume,
                 )
-                        VideoInterlockCompactLine(state = pauseVideoInterlock, modifier = Modifier.padding(horizontal = if (isLandscapePauseSplit) 0.dp else horizontalEdge, vertical = 2.dp)) { subDialog = PauseSubDialog.VIDEO }
                         PauseNetplayStatusBanner(
                     linkStatus = linkStatus,
                     onOpenMultiplayer = { subDialog = PauseSubDialog.NETPLAY },
@@ -438,9 +437,6 @@ fun PauseMenuOverlay(
                         Text(stringResource(R.string.pause_quick_slot_fmt, activeQuickSlot), color = colors.green, fontFamily = WatermelonMono, fontSize = 11.sp, fontWeight = FontWeight.Bold)
                     }
                 }
-                VideoInterlockCompactLine(state = pauseVideoInterlock, modifier = Modifier.padding(horizontal = horizontalEdge, vertical = 2.dp)) {
-                    subDialog = PauseSubDialog.VIDEO
-                }
                 PauseNetplayStatusBanner(
                     linkStatus = linkStatus,
                     onOpenMultiplayer = { subDialog = PauseSubDialog.NETPLAY },
@@ -451,8 +447,9 @@ fun PauseMenuOverlay(
                     columns = GridCells.Fixed(gridColumns),
                     horizontalArrangement = Arrangement.spacedBy(7.dp),
                     verticalArrangement = Arrangement.spacedBy(7.dp),
+                contentPadding = PaddingValues(bottom = 6.dp),
                     modifier = Modifier.fillMaxWidth()
-                        .let { if (isLandscape) it.weight(1f) else it.weight(1f, fill = false).heightIn(max = 430.dp) }
+                        .let { if (isLandscape) it.weight(1f) else it.weight(1f, fill = false).heightIn(max = 520.dp) }
                         .padding(horizontal = horizontalEdge, vertical = if (isLandscape) 2.dp else 4.dp),
                 ) {
                     itemsIndexed(displayedTiles, key = { _, tile -> tile.key }) { idx, tile ->
