@@ -27,7 +27,14 @@
     "portraitCutoutLeft": 0.0597,
     "portraitCutoutTop": 0.17,
     "portraitCutoutRight": 0.9403,
-    "portraitCutoutBottom": 0.4675
+    "portraitCutoutBottom": 0.4675,
+    "portraitFile": "snes/hardware_art_portrait.webp",
+    "portraitWidth": 720,
+    "portraitHeight": 1600,
+    "canvasW": 1600,
+    "canvasH": 900,
+    "portraitCanvasW": 720,
+    "portraitCanvasH": 1600
   },
   {
     "id": "snes__classic_cartridge",
@@ -57,7 +64,14 @@
     "portraitCutoutLeft": 0.0597,
     "portraitCutoutTop": 0.17,
     "portraitCutoutRight": 0.9403,
-    "portraitCutoutBottom": 0.4675
+    "portraitCutoutBottom": 0.4675,
+    "portraitFile": "snes/classic_cartridge_portrait.webp",
+    "portraitWidth": 720,
+    "portraitHeight": 1600,
+    "canvasW": 1600,
+    "canvasH": 900,
+    "portraitCanvasW": 720,
+    "portraitCanvasH": 1600
   },
   {
     "id": "snes__super_border",
@@ -87,7 +101,14 @@
     "portraitCutoutLeft": 0.0597,
     "portraitCutoutTop": 0.17,
     "portraitCutoutRight": 0.9403,
-    "portraitCutoutBottom": 0.4675
+    "portraitCutoutBottom": 0.4675,
+    "portraitFile": "snes/super_border_portrait.webp",
+    "portraitWidth": 720,
+    "portraitHeight": 1600,
+    "canvasW": 1600,
+    "canvasH": 900,
+    "portraitCanvasW": 720,
+    "portraitCanvasH": 1600
   },
   {
     "id": "snes__cyber_arcade",
@@ -117,7 +138,14 @@
     "portraitCutoutLeft": 0.0597,
     "portraitCutoutTop": 0.17,
     "portraitCutoutRight": 0.9403,
-    "portraitCutoutBottom": 0.4675
+    "portraitCutoutBottom": 0.4675,
+    "portraitFile": "snes/cyber_arcade_portrait.webp",
+    "portraitWidth": 720,
+    "portraitHeight": 1600,
+    "canvasW": 1600,
+    "canvasH": 900,
+    "portraitCanvasW": 720,
+    "portraitCanvasH": 1600
   },
   {
     "id": "snes__museum_dark",
@@ -147,7 +175,14 @@
     "portraitCutoutLeft": 0.0597,
     "portraitCutoutTop": 0.17,
     "portraitCutoutRight": 0.9403,
-    "portraitCutoutBottom": 0.4675
+    "portraitCutoutBottom": 0.4675,
+    "portraitFile": "snes/museum_dark_portrait.webp",
+    "portraitWidth": 720,
+    "portraitHeight": 1600,
+    "canvasW": 1600,
+    "canvasH": 900,
+    "portraitCanvasW": 720,
+    "portraitCanvasH": 1600
   },
   {
     "id": "snes__retro_magazine",
@@ -177,7 +212,14 @@
     "portraitCutoutLeft": 0.0597,
     "portraitCutoutTop": 0.17,
     "portraitCutoutRight": 0.9403,
-    "portraitCutoutBottom": 0.4675
+    "portraitCutoutBottom": 0.4675,
+    "portraitFile": "snes/retro_magazine_portrait.webp",
+    "portraitWidth": 720,
+    "portraitHeight": 1600,
+    "canvasW": 1600,
+    "canvasH": 900,
+    "portraitCanvasW": 720,
+    "portraitCanvasH": 1600
   },
   {
     "id": "sfc__hardware_art",
@@ -207,7 +249,14 @@
     "portraitCutoutLeft": 0.0597,
     "portraitCutoutTop": 0.17,
     "portraitCutoutRight": 0.9403,
-    "portraitCutoutBottom": 0.4675
+    "portraitCutoutBottom": 0.4675,
+    "portraitFile": "sfc/hardware_art_portrait.webp",
+    "portraitWidth": 720,
+    "portraitHeight": 1600,
+    "canvasW": 1600,
+    "canvasH": 900,
+    "portraitCanvasW": 720,
+    "portraitCanvasH": 1600
   },
   {
     "id": "sfc__classic_cartridge",
@@ -237,7 +286,14 @@
     "portraitCutoutLeft": 0.0597,
     "portraitCutoutTop": 0.17,
     "portraitCutoutRight": 0.9403,
-    "portraitCutoutBottom": 0.4675
+    "portraitCutoutBottom": 0.4675,
+    "portraitFile": "sfc/classic_cartridge_portrait.webp",
+    "portraitWidth": 720,
+    "portraitHeight": 1600,
+    "canvasW": 1600,
+    "canvasH": 900,
+    "portraitCanvasW": 720,
+    "portraitCanvasH": 1600
   },
   {
     "id": "sfc__super_border",
@@ -267,7 +323,14 @@
     "portraitCutoutLeft": 0.0597,
     "portraitCutoutTop": 0.17,
     "portraitCutoutRight": 0.9403,
-    "portraitCutoutBottom": 0.4675
+    "portraitCutoutBottom": 0.4675,
+    "portraitFile": "sfc/super_border_portrait.webp",
+    "portraitWidth": 720,
+    "portraitHeight": 1600,
+    "canvasW": 1600,
+    "canvasH": 900,
+    "portraitCanvasW": 720,
+    "portraitCanvasH": 1600
   },
   {
     "id": "sfc__cyber_arcade",
@@ -297,7 +360,14 @@
     "portraitCutoutLeft": 0.0597,
     "portraitCutoutTop": 0.17,
     "portraitCutoutRight": 0.9403,
-    "portraitCutoutBottom": 0.4675
+    "portraitCutoutBottom": 0.4675,
+    "portraitFile": "sfc/cyber_arcade_portrait.webp",
+    "portraitWidth": 720,
+    "portraitHeight": 1600,
+    "canvasW": 1600,
+    "canvasH": 900,
+    "portraitCanvasW": 720,
+    "portraitCanvasH": 1600
   },
   {
     "id": "sfc__museum_dark",
@@ -327,7 +397,14 @@
     "portraitCutoutLeft": 0.0597,
     "portraitCutoutTop": 0.17,
     "portraitCutoutRight": 0.9403,
-    "portraitCutoutBottom": 0.4675
+    "portraitCutoutBottom": 0.4675,
+    "portraitFile": "sfc/museum_dark_portrait.webp",
+    "portraitWidth": 720,
+    "portraitHeight": 1600,
+    "canvasW": 1600,
+    "canvasH": 900,
+    "portraitCanvasW": 720,
+    "portraitCanvasH": 1600
   },
   {
     "id": "sfc__retro_magazine",
@@ -357,7 +434,14 @@
     "portraitCutoutLeft": 0.0597,
     "portraitCutoutTop": 0.17,
     "portraitCutoutRight": 0.9403,
-    "portraitCutoutBottom": 0.4675
+    "portraitCutoutBottom": 0.4675,
+    "portraitFile": "sfc/retro_magazine_portrait.webp",
+    "portraitWidth": 720,
+    "portraitHeight": 1600,
+    "canvasW": 1600,
+    "canvasH": 900,
+    "portraitCanvasW": 720,
+    "portraitCanvasH": 1600
   },
   {
     "id": "satellaview__hardware_art",
@@ -387,7 +471,14 @@
     "portraitCutoutLeft": 0.0597,
     "portraitCutoutTop": 0.17,
     "portraitCutoutRight": 0.9403,
-    "portraitCutoutBottom": 0.4675
+    "portraitCutoutBottom": 0.4675,
+    "portraitFile": "satellaview/hardware_art_portrait.webp",
+    "portraitWidth": 720,
+    "portraitHeight": 1600,
+    "canvasW": 1600,
+    "canvasH": 900,
+    "portraitCanvasW": 720,
+    "portraitCanvasH": 1600
   },
   {
     "id": "satellaview__classic_cartridge",
@@ -417,7 +508,14 @@
     "portraitCutoutLeft": 0.0597,
     "portraitCutoutTop": 0.17,
     "portraitCutoutRight": 0.9403,
-    "portraitCutoutBottom": 0.4675
+    "portraitCutoutBottom": 0.4675,
+    "portraitFile": "satellaview/classic_cartridge_portrait.webp",
+    "portraitWidth": 720,
+    "portraitHeight": 1600,
+    "canvasW": 1600,
+    "canvasH": 900,
+    "portraitCanvasW": 720,
+    "portraitCanvasH": 1600
   },
   {
     "id": "satellaview__super_border",
@@ -447,7 +545,14 @@
     "portraitCutoutLeft": 0.0597,
     "portraitCutoutTop": 0.17,
     "portraitCutoutRight": 0.9403,
-    "portraitCutoutBottom": 0.4675
+    "portraitCutoutBottom": 0.4675,
+    "portraitFile": "satellaview/super_border_portrait.webp",
+    "portraitWidth": 720,
+    "portraitHeight": 1600,
+    "canvasW": 1600,
+    "canvasH": 900,
+    "portraitCanvasW": 720,
+    "portraitCanvasH": 1600
   },
   {
     "id": "satellaview__cyber_arcade",
@@ -477,7 +582,14 @@
     "portraitCutoutLeft": 0.0597,
     "portraitCutoutTop": 0.17,
     "portraitCutoutRight": 0.9403,
-    "portraitCutoutBottom": 0.4675
+    "portraitCutoutBottom": 0.4675,
+    "portraitFile": "satellaview/cyber_arcade_portrait.webp",
+    "portraitWidth": 720,
+    "portraitHeight": 1600,
+    "canvasW": 1600,
+    "canvasH": 900,
+    "portraitCanvasW": 720,
+    "portraitCanvasH": 1600
   },
   {
     "id": "satellaview__museum_dark",
@@ -507,7 +619,14 @@
     "portraitCutoutLeft": 0.0597,
     "portraitCutoutTop": 0.17,
     "portraitCutoutRight": 0.9403,
-    "portraitCutoutBottom": 0.4675
+    "portraitCutoutBottom": 0.4675,
+    "portraitFile": "satellaview/museum_dark_portrait.webp",
+    "portraitWidth": 720,
+    "portraitHeight": 1600,
+    "canvasW": 1600,
+    "canvasH": 900,
+    "portraitCanvasW": 720,
+    "portraitCanvasH": 1600
   },
   {
     "id": "satellaview__retro_magazine",
@@ -537,7 +656,14 @@
     "portraitCutoutLeft": 0.0597,
     "portraitCutoutTop": 0.17,
     "portraitCutoutRight": 0.9403,
-    "portraitCutoutBottom": 0.4675
+    "portraitCutoutBottom": 0.4675,
+    "portraitFile": "satellaview/retro_magazine_portrait.webp",
+    "portraitWidth": 720,
+    "portraitHeight": 1600,
+    "canvasW": 1600,
+    "canvasH": 900,
+    "portraitCanvasW": 720,
+    "portraitCanvasH": 1600
   },
   {
     "id": "sufami_turbo__hardware_art",
@@ -567,7 +693,14 @@
     "portraitCutoutLeft": 0.0597,
     "portraitCutoutTop": 0.17,
     "portraitCutoutRight": 0.9403,
-    "portraitCutoutBottom": 0.4675
+    "portraitCutoutBottom": 0.4675,
+    "portraitFile": "sufami_turbo/hardware_art_portrait.webp",
+    "portraitWidth": 720,
+    "portraitHeight": 1600,
+    "canvasW": 1600,
+    "canvasH": 900,
+    "portraitCanvasW": 720,
+    "portraitCanvasH": 1600
   },
   {
     "id": "sufami_turbo__classic_cartridge",
@@ -597,7 +730,14 @@
     "portraitCutoutLeft": 0.0597,
     "portraitCutoutTop": 0.17,
     "portraitCutoutRight": 0.9403,
-    "portraitCutoutBottom": 0.4675
+    "portraitCutoutBottom": 0.4675,
+    "portraitFile": "sufami_turbo/classic_cartridge_portrait.webp",
+    "portraitWidth": 720,
+    "portraitHeight": 1600,
+    "canvasW": 1600,
+    "canvasH": 900,
+    "portraitCanvasW": 720,
+    "portraitCanvasH": 1600
   },
   {
     "id": "sufami_turbo__super_border",
@@ -627,7 +767,14 @@
     "portraitCutoutLeft": 0.0597,
     "portraitCutoutTop": 0.17,
     "portraitCutoutRight": 0.9403,
-    "portraitCutoutBottom": 0.4675
+    "portraitCutoutBottom": 0.4675,
+    "portraitFile": "sufami_turbo/super_border_portrait.webp",
+    "portraitWidth": 720,
+    "portraitHeight": 1600,
+    "canvasW": 1600,
+    "canvasH": 900,
+    "portraitCanvasW": 720,
+    "portraitCanvasH": 1600
   },
   {
     "id": "sufami_turbo__cyber_arcade",
@@ -657,7 +804,14 @@
     "portraitCutoutLeft": 0.0597,
     "portraitCutoutTop": 0.17,
     "portraitCutoutRight": 0.9403,
-    "portraitCutoutBottom": 0.4675
+    "portraitCutoutBottom": 0.4675,
+    "portraitFile": "sufami_turbo/cyber_arcade_portrait.webp",
+    "portraitWidth": 720,
+    "portraitHeight": 1600,
+    "canvasW": 1600,
+    "canvasH": 900,
+    "portraitCanvasW": 720,
+    "portraitCanvasH": 1600
   },
   {
     "id": "sufami_turbo__museum_dark",
@@ -687,7 +841,14 @@
     "portraitCutoutLeft": 0.0597,
     "portraitCutoutTop": 0.17,
     "portraitCutoutRight": 0.9403,
-    "portraitCutoutBottom": 0.4675
+    "portraitCutoutBottom": 0.4675,
+    "portraitFile": "sufami_turbo/museum_dark_portrait.webp",
+    "portraitWidth": 720,
+    "portraitHeight": 1600,
+    "canvasW": 1600,
+    "canvasH": 900,
+    "portraitCanvasW": 720,
+    "portraitCanvasH": 1600
   },
   {
     "id": "sufami_turbo__retro_magazine",
@@ -717,7 +878,14 @@
     "portraitCutoutLeft": 0.0597,
     "portraitCutoutTop": 0.17,
     "portraitCutoutRight": 0.9403,
-    "portraitCutoutBottom": 0.4675
+    "portraitCutoutBottom": 0.4675,
+    "portraitFile": "sufami_turbo/retro_magazine_portrait.webp",
+    "portraitWidth": 720,
+    "portraitHeight": 1600,
+    "canvasW": 1600,
+    "canvasH": 900,
+    "portraitCanvasW": 720,
+    "portraitCanvasH": 1600
   },
   {
     "id": "nss__hardware_art",
@@ -747,7 +915,14 @@
     "portraitCutoutLeft": 0.0597,
     "portraitCutoutTop": 0.17,
     "portraitCutoutRight": 0.9403,
-    "portraitCutoutBottom": 0.4675
+    "portraitCutoutBottom": 0.4675,
+    "portraitFile": "nss/hardware_art_portrait.webp",
+    "portraitWidth": 720,
+    "portraitHeight": 1600,
+    "canvasW": 1600,
+    "canvasH": 900,
+    "portraitCanvasW": 720,
+    "portraitCanvasH": 1600
   },
   {
     "id": "nss__classic_cartridge",
@@ -777,7 +952,14 @@
     "portraitCutoutLeft": 0.0597,
     "portraitCutoutTop": 0.17,
     "portraitCutoutRight": 0.9403,
-    "portraitCutoutBottom": 0.4675
+    "portraitCutoutBottom": 0.4675,
+    "portraitFile": "nss/classic_cartridge_portrait.webp",
+    "portraitWidth": 720,
+    "portraitHeight": 1600,
+    "canvasW": 1600,
+    "canvasH": 900,
+    "portraitCanvasW": 720,
+    "portraitCanvasH": 1600
   },
   {
     "id": "nss__super_border",
@@ -807,7 +989,14 @@
     "portraitCutoutLeft": 0.0597,
     "portraitCutoutTop": 0.17,
     "portraitCutoutRight": 0.9403,
-    "portraitCutoutBottom": 0.4675
+    "portraitCutoutBottom": 0.4675,
+    "portraitFile": "nss/super_border_portrait.webp",
+    "portraitWidth": 720,
+    "portraitHeight": 1600,
+    "canvasW": 1600,
+    "canvasH": 900,
+    "portraitCanvasW": 720,
+    "portraitCanvasH": 1600
   },
   {
     "id": "nss__cyber_arcade",
@@ -837,7 +1026,14 @@
     "portraitCutoutLeft": 0.0597,
     "portraitCutoutTop": 0.17,
     "portraitCutoutRight": 0.9403,
-    "portraitCutoutBottom": 0.4675
+    "portraitCutoutBottom": 0.4675,
+    "portraitFile": "nss/cyber_arcade_portrait.webp",
+    "portraitWidth": 720,
+    "portraitHeight": 1600,
+    "canvasW": 1600,
+    "canvasH": 900,
+    "portraitCanvasW": 720,
+    "portraitCanvasH": 1600
   },
   {
     "id": "nss__museum_dark",
@@ -867,7 +1063,14 @@
     "portraitCutoutLeft": 0.0597,
     "portraitCutoutTop": 0.17,
     "portraitCutoutRight": 0.9403,
-    "portraitCutoutBottom": 0.4675
+    "portraitCutoutBottom": 0.4675,
+    "portraitFile": "nss/museum_dark_portrait.webp",
+    "portraitWidth": 720,
+    "portraitHeight": 1600,
+    "canvasW": 1600,
+    "canvasH": 900,
+    "portraitCanvasW": 720,
+    "portraitCanvasH": 1600
   },
   {
     "id": "nss__retro_magazine",
@@ -897,7 +1100,14 @@
     "portraitCutoutLeft": 0.0597,
     "portraitCutoutTop": 0.17,
     "portraitCutoutRight": 0.9403,
-    "portraitCutoutBottom": 0.4675
+    "portraitCutoutBottom": 0.4675,
+    "portraitFile": "nss/retro_magazine_portrait.webp",
+    "portraitWidth": 720,
+    "portraitHeight": 1600,
+    "canvasW": 1600,
+    "canvasH": 900,
+    "portraitCanvasW": 720,
+    "portraitCanvasH": 1600
   },
   {
     "id": "msu1__hardware_art",
@@ -927,7 +1137,14 @@
     "portraitCutoutLeft": 0.0597,
     "portraitCutoutTop": 0.17,
     "portraitCutoutRight": 0.9403,
-    "portraitCutoutBottom": 0.4675
+    "portraitCutoutBottom": 0.4675,
+    "portraitFile": "msu1/hardware_art_portrait.webp",
+    "portraitWidth": 720,
+    "portraitHeight": 1600,
+    "canvasW": 1600,
+    "canvasH": 900,
+    "portraitCanvasW": 720,
+    "portraitCanvasH": 1600
   },
   {
     "id": "msu1__classic_cartridge",
@@ -957,7 +1174,14 @@
     "portraitCutoutLeft": 0.0597,
     "portraitCutoutTop": 0.17,
     "portraitCutoutRight": 0.9403,
-    "portraitCutoutBottom": 0.4675
+    "portraitCutoutBottom": 0.4675,
+    "portraitFile": "msu1/classic_cartridge_portrait.webp",
+    "portraitWidth": 720,
+    "portraitHeight": 1600,
+    "canvasW": 1600,
+    "canvasH": 900,
+    "portraitCanvasW": 720,
+    "portraitCanvasH": 1600
   },
   {
     "id": "msu1__super_border",
@@ -987,7 +1211,14 @@
     "portraitCutoutLeft": 0.0597,
     "portraitCutoutTop": 0.17,
     "portraitCutoutRight": 0.9403,
-    "portraitCutoutBottom": 0.4675
+    "portraitCutoutBottom": 0.4675,
+    "portraitFile": "msu1/super_border_portrait.webp",
+    "portraitWidth": 720,
+    "portraitHeight": 1600,
+    "canvasW": 1600,
+    "canvasH": 900,
+    "portraitCanvasW": 720,
+    "portraitCanvasH": 1600
   },
   {
     "id": "msu1__cyber_arcade",
@@ -1017,7 +1248,14 @@
     "portraitCutoutLeft": 0.0597,
     "portraitCutoutTop": 0.17,
     "portraitCutoutRight": 0.9403,
-    "portraitCutoutBottom": 0.4675
+    "portraitCutoutBottom": 0.4675,
+    "portraitFile": "msu1/cyber_arcade_portrait.webp",
+    "portraitWidth": 720,
+    "portraitHeight": 1600,
+    "canvasW": 1600,
+    "canvasH": 900,
+    "portraitCanvasW": 720,
+    "portraitCanvasH": 1600
   },
   {
     "id": "msu1__museum_dark",
@@ -1047,7 +1285,14 @@
     "portraitCutoutLeft": 0.0597,
     "portraitCutoutTop": 0.17,
     "portraitCutoutRight": 0.9403,
-    "portraitCutoutBottom": 0.4675
+    "portraitCutoutBottom": 0.4675,
+    "portraitFile": "msu1/museum_dark_portrait.webp",
+    "portraitWidth": 720,
+    "portraitHeight": 1600,
+    "canvasW": 1600,
+    "canvasH": 900,
+    "portraitCanvasW": 720,
+    "portraitCanvasH": 1600
   },
   {
     "id": "msu1__retro_magazine",
@@ -1077,6 +1322,13 @@
     "portraitCutoutLeft": 0.0597,
     "portraitCutoutTop": 0.17,
     "portraitCutoutRight": 0.9403,
-    "portraitCutoutBottom": 0.4675
+    "portraitCutoutBottom": 0.4675,
+    "portraitFile": "msu1/retro_magazine_portrait.webp",
+    "portraitWidth": 720,
+    "portraitHeight": 1600,
+    "canvasW": 1600,
+    "canvasH": 900,
+    "portraitCanvasW": 720,
+    "portraitCanvasH": 1600
   }
 ]
