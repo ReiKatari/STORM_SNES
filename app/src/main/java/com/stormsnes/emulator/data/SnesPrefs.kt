@@ -183,7 +183,7 @@ object SnesPrefs {
 
     fun defaultOverlayFor(system: ConsoleSystem): SystemOverlayProfile = when (system) {
         ConsoleSystem.SNES -> SystemOverlayProfile(
-            layoutVersion = 10,
+            layoutVersion = 11,
             buttonStyle = "snes_na_purple",
             shaderOverlay = NativeCore.FILTER_NEAREST,
             hotkeyPlacement = "pinned_bar",
@@ -195,11 +195,12 @@ object SnesPrefs {
             showTranslateBtn = false,
             showStickToggleBtn = true,
             showSwapSidesBtn = true,
+            showTurboButtons = true,
             portraitControls = OrientationControlsLayout.defaultPortrait(system),
             landscapeControls = OrientationControlsLayout.defaultLandscape(system),
         )
         ConsoleSystem.SFC -> SystemOverlayProfile(
-            layoutVersion = 10,
+            layoutVersion = 11,
             buttonStyle = "sfc_rainbow",
             shaderOverlay = NativeCore.FILTER_NEAREST,
             hotkeyPlacement = "pinned_bar",
@@ -211,11 +212,12 @@ object SnesPrefs {
             showTranslateBtn = false,
             showStickToggleBtn = true,
             showSwapSidesBtn = true,
+            showTurboButtons = true,
             portraitControls = OrientationControlsLayout.defaultPortrait(system),
             landscapeControls = OrientationControlsLayout.defaultLandscape(system),
         )
         ConsoleSystem.SATELLAVIEW -> SystemOverlayProfile(
-            layoutVersion = 10,
+            layoutVersion = 11,
             buttonStyle = "bsx_broadcast",
             shaderOverlay = NativeCore.FILTER_NEAREST,
             hotkeyPlacement = "pinned_bar",
@@ -227,11 +229,12 @@ object SnesPrefs {
             showTranslateBtn = false,
             showStickToggleBtn = true,
             showSwapSidesBtn = true,
+            showTurboButtons = true,
             portraitControls = OrientationControlsLayout.defaultPortrait(system),
             landscapeControls = OrientationControlsLayout.defaultLandscape(system),
         )
         ConsoleSystem.SUFAMI_TURBO -> SystemOverlayProfile(
-            layoutVersion = 10,
+            layoutVersion = 11,
             buttonStyle = "sufami_cyan",
             shaderOverlay = NativeCore.FILTER_NEAREST,
             hotkeyPlacement = "pinned_bar",
@@ -243,11 +246,12 @@ object SnesPrefs {
             showTranslateBtn = false,
             showStickToggleBtn = true,
             showSwapSidesBtn = true,
+            showTurboButtons = true,
             portraitControls = OrientationControlsLayout.defaultPortrait(system),
             landscapeControls = OrientationControlsLayout.defaultLandscape(system),
         )
         ConsoleSystem.NSS -> SystemOverlayProfile(
-            layoutVersion = 10,
+            layoutVersion = 11,
             buttonStyle = "nss_arcade",
             shaderOverlay = NativeCore.FILTER_NEAREST,
             hotkeyPlacement = "pinned_bar",
@@ -260,11 +264,12 @@ object SnesPrefs {
             showTranslateBtn = false,
             showStickToggleBtn = true,
             showSwapSidesBtn = true,
+            showTurboButtons = true,
             portraitControls = OrientationControlsLayout.defaultPortrait(system),
             landscapeControls = OrientationControlsLayout.defaultLandscape(system),
         )
         ConsoleSystem.MSU1 -> SystemOverlayProfile(
-            layoutVersion = 10,
+            layoutVersion = 11,
             buttonStyle = "msu1_symphony",
             shaderOverlay = NativeCore.FILTER_NEAREST,
             hotkeyPlacement = "pinned_bar",
@@ -276,6 +281,7 @@ object SnesPrefs {
             showTranslateBtn = false,
             showStickToggleBtn = true,
             showSwapSidesBtn = true,
+            showTurboButtons = true,
             portraitControls = OrientationControlsLayout.defaultPortrait(system),
             landscapeControls = OrientationControlsLayout.defaultLandscape(system),
         )
@@ -473,7 +479,7 @@ object SnesPrefs {
     private fun migrateLegacyUiPrefsIfNeeded(context: Context) {
         if (prefs.getBoolean("migrated_gbca_ui_prefs_v1", false)) return
         runCatching {
-            val legacy = context.getSharedPreferences("gbca_ui_prefs", Context.MODE_PRIVATE)
+            val legacy = context.getSharedPreferences("storm_snes_ui_prefs", Context.MODE_PRIVATE)
             val all = legacy.all
             if (all.isNotEmpty()) {
                 val target = context.getSharedPreferences("storm_snes_ui_prefs", Context.MODE_PRIVATE)
@@ -759,6 +765,8 @@ object SnesPrefs {
             stormCompilerMode = cfg.stormCompilerMode.coerceIn(NativeCore.COMPILER_COMPATIBILITY, NativeCore.COMPILER_AUTO),
             superfxOverclockPct = cfg.superfxOverclockPct.coerceIn(100, 800),
             aspectMode = cfg.aspectMode.coerceIn(0, 3),
+            masterVolume = cfg.masterVolume.coerceIn(0f, 2.0f),
+            msu1Volume = cfg.msu1Volume.coerceIn(0f, 2.0f),
             rewindSpeedMultiplier = cfg.rewindSpeedMultiplier.coerceIn(0.5f, 4.0f),
             updateChannel = "stable",
         )
@@ -948,28 +956,39 @@ object SnesPrefs {
         if (!raw.isNullOrBlank()) {
             val decoded = runCatching { json.decodeFromString<SystemOverlayProfile>(raw) }.getOrNull()
             if (decoded != null) {
-                if (decoded.layoutVersion < 10) {
+                var current = decoded
+                var dirty = false
+                if (current.layoutVersion < 10) {
                     val defaults = defaultOverlayFor(system)
-                    val migrated = decoded.copy(
+                    current = current.copy(
                         layoutVersion = 10,
-                        leftControlMode = decoded.effectiveLeftControlMode(),
+                        leftControlMode = current.effectiveLeftControlMode(),
                         showShoulders = true,
-                        portraitControls = if (decoded.layoutPreset.equals(OverlayLayoutPreset.CUSTOM.key, ignoreCase = true)) {
-                            decoded.portraitControls
+                        portraitControls = if (current.layoutPreset.equals(OverlayLayoutPreset.CUSTOM.key, ignoreCase = true)) {
+                            current.portraitControls
                         } else {
                             defaults.portraitControls
                         },
-                        landscapeControls = if (decoded.layoutPreset.equals(OverlayLayoutPreset.CUSTOM.key, ignoreCase = true)) {
-                            decoded.landscapeControls
+                        landscapeControls = if (current.layoutPreset.equals(OverlayLayoutPreset.CUSTOM.key, ignoreCase = true)) {
+                            current.landscapeControls
                         } else {
                             defaults.landscapeControls
                         },
                     )
-                    prefs.edit().putString(overlayPrefKey(system), json.encodeToString(migrated)).apply()
-                    return migrated
+                    dirty = true
                 }
-                val normMode = decoded.effectiveLeftControlMode()
-                return if (normMode != decoded.leftControlMode) decoded.copy(leftControlMode = normMode) else decoded
+                if (current.layoutVersion < 11) {
+                    current = current.copy(layoutVersion = 11, showTurboButtons = true)
+                    dirty = true
+                }
+                val normMode = current.effectiveLeftControlMode()
+                if (normMode != current.leftControlMode) {
+                    current = current.copy(leftControlMode = normMode)
+                }
+                if (dirty) {
+                    prefs.edit().putString(overlayPrefKey(system), json.encodeToString(current)).apply()
+                }
+                return current
             }
         }
         return defaultOverlayFor(system)

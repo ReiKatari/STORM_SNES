@@ -135,7 +135,7 @@
     <string name="tv_picker_empty_hint">Nessun file o sottocartella compatibile qui.</string>
     <string name="tv_picker_no_saf">Selettore di sistema non disponibile su questo dispositivo.</string>
     <string name="ff_speed_menu_title">Velocità avanzamento</string>
-    <string name="ff_speed_unlimited">MAX</string>
+    <string name="ff_speed_unlimited">MASSIMO</string>
     <string name="ff_radial_speed_label">VELOCITÀ</string>
     <string name="toast_ff_on_str_fmt">Avanzamento %s</string>
     <string name="toast_ff_speed_set_fmt">Velocità avanzamento: %s</string>

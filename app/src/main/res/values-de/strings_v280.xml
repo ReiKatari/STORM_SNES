@@ -119,7 +119,7 @@
     <string name="ctrl_open_style_hotkeys_studio">Tasten- &amp; Hotkey-Studio</string>
     <string name="overlay_tab_appearance">Aussehen</string>
     <string name="overlay_tab_controls">Steuerung</string>
-    <string name="overlay_tab_hotkeys">Hotkeys</string>
+    <string name="overlay_tab_hotkeys">Schnelltasten</string>
     <string name="overlay_hotkey_preview_title">Live-Vorschau der Hotkey-Leiste</string>
     <string name="layout_redo">Wiederholen</string>
     <string name="layout_rulers">Lineale</string>
@@ -135,7 +135,7 @@
     <string name="tv_picker_empty_hint">Keine passenden Dateien oder Unterordner vorhanden.</string>
     <string name="tv_picker_no_saf">Systemdateiauswahl ist auf diesem Geraet nicht verfuegbar.</string>
     <string name="ff_speed_menu_title">Vorspul-Tempo</string>
-    <string name="ff_speed_unlimited">MAX</string>
+    <string name="ff_speed_unlimited">MAXIMAL</string>
     <string name="ff_radial_speed_label">TEMPO</string>
     <string name="toast_ff_on_str_fmt">Vorspulen %s</string>
     <string name="toast_ff_speed_set_fmt">Vorspul-Tempo: %s</string>
@@ -202,7 +202,7 @@
     <string name="gamepad_p2_active_banner">Touch-Gamepad -&gt; 2P</string>
     <string name="platform_all">Alle Plattformen</string>
     <string name="sgw_filter_status_label">Status</string>
-    <string name="sgw_filter_region_label">Region</string>
+    <string name="sgw_filter_region_label">Spielregion</string>
     <string name="overlay_left_mode_arcade_lever">8-Wege-Arcade-Hebel</string>
     <string name="overlay_left_mode_arcade_floating">Schwebender Arcade-Stick</string>
     <string name="gamepad_deadzone_title">Analogstick-Totzone</string>

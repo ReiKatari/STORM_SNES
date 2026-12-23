@@ -9,6 +9,7 @@ import com.stormsnes.emulator.model.PhysicalAction
 import com.stormsnes.emulator.model.ConsoleSystem
 import com.stormsnes.emulator.model.RomEntry
 import com.stormsnes.emulator.model.SnesCoreConfig
+import com.stormsnes.emulator.ui.emulator.overlay.SnesOverlayExtras
 import com.stormsnes.emulator.ui.emulator.overlay.overlayStateFor
 import ru.stormgames.snes.NativeCore
 import java.io.File
@@ -214,6 +215,13 @@ internal object EmulatorCoreConfigSync {
         )
         NativeCore.nativeSetUpscale(h, effScale, effUpscale)
         NativeCore.nativeSetMsu1Volume(h, cfg.msu1Volume)
+        runCatching {
+            NativeCore.nativeSetPeripheralDevice(
+                h,
+                SnesOverlayExtras.toNativeExpansionDevice(SnesOverlayExtras.peripheralModeState.intValue),
+            )
+            NativeCore.nativeNssSetDip(h, SnesOverlayExtras.nssDipMaskState.intValue)
+        }
         NativeCore.nativeSetPerformance(h, effOverclock, cfg.frameSkip)
         val opt = SnesPrefs.getEffectiveOptimizationProfile()
         NativeCore.nativeSetOptimizationProfile(h, opt)

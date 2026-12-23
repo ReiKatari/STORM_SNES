@@ -43,12 +43,12 @@
     <string name="region_ntsc_60hz">NTSC (60Hz)</string>
     <string name="region_pal_50hz">PAL (50Hz)</string>
     <string name="ram_region_apu">APU RAM (64 KB)</string>
-    <string name="sgw_tab_bsx">Nintendo Satellaview</string>
+    <string name="sgw_tab_bsx">任天堂サテラビュー</string>
     <string name="sgw_tab_msu1">Super Nintendo Entertainment System (MSU-1)</string>
     <string name="sgw_tab_nss">Nintendo Super System</string>
     <string name="sgw_tab_sfc">Super Famicom</string>
     <string name="sgw_tab_snes">Super Nintendo Entertainment System</string>
-    <string name="sgw_tab_sufami">Bandai Sufami Turbo</string>
+    <string name="sgw_tab_sufami">バンダイ スーファミターボ</string>
     <string name="skin_bsx_base_unit">Satellaview ベースユニット</string>
     <string name="skin_bsx_broadcast_silver">BS-X ブロードキャストシルバー</string>
     <string name="skin_bsx_cobalt_orbit">BS-X コバルトオービット</string>

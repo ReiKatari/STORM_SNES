@@ -355,15 +355,22 @@ internal fun PauseAudioSlider(
     value: Float,
     labelColor: Color,
     fontSizeSp: Float,
+    valueRange: ClosedFloatingPointRange<Float> = 0f..1.5f,
     onValueChangeFinished: (Float) -> Unit,
 ) {
     val colors = watermelon
-    var sliderVal by remember(value) { mutableFloatStateOf(value) }
+    var sliderVal by remember(value) { mutableFloatStateOf(value.coerceIn(valueRange.start, valueRange.endInclusive)) }
     Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
         Text(label, color = labelColor, fontSize = fontSizeSp.sp)
         Text("${(sliderVal * 100).roundToInt()}%", color = colors.green, fontFamily = WatermelonMono, fontSize = 11.sp)
     }
-    Slider(value = sliderVal, onValueChange = { sliderVal = it }, onValueChangeFinished = { onValueChangeFinished(sliderVal) }, valueRange = 0f..1.5f, colors = SliderDefaults.colors(thumbColor = colors.green, activeTrackColor = colors.green))
+    Slider(
+        value = sliderVal,
+        onValueChange = { sliderVal = it },
+        onValueChangeFinished = { onValueChangeFinished(sliderVal.coerceIn(valueRange.start, valueRange.endInclusive)) },
+        valueRange = valueRange,
+        colors = SliderDefaults.colors(thumbColor = colors.green, activeTrackColor = colors.green),
+    )
 }
 
 @Composable

@@ -115,7 +115,7 @@
     <string name="ff_speed_menu_title">Kecepatan Fast-Forward</string>
     <string name="ff_speed_unlimited">MAKS</string>
     <string name="ff_radial_speed_label">KECEPATAN</string>
-    <string name="toast_ff_on_str_fmt">Fast-Forward %s</string>
+    <string name="toast_ff_on_str_fmt">Maju Cepat %s</string>
     <string name="toast_ff_speed_set_fmt">Kecepatan Fast-Forward: %s</string>
     <string name="aud_msu1">Audio CD MSU-1</string>
     <string name="overlay_hotkey_circle">Lingkaran</string>

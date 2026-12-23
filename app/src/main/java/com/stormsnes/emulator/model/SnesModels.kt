@@ -223,7 +223,7 @@ val DEFAULT_HOTKEY_ORDER: List<String> = listOf(
 
 @Serializable
 data class SystemOverlayProfile(
-    val layoutVersion: Int = 10,
+    val layoutVersion: Int = 11,
     val layoutPreset: String = OverlayLayoutPreset.CLASSIC_HANDHELD.key,
     val buttonStyle: String = "storm_neon",
     val customAccentColorHex: String = "",
@@ -265,7 +265,7 @@ data class SystemOverlayProfile(
     val swapDpadAndStick: Boolean = false,
     val showRightStick: Boolean = false,
     val rightStickMapping: String = RightStickMapping.AB_LR.key,
-    val showTurboButtons: Boolean = false,
+    val showTurboButtons: Boolean = true,
     val portraitScreen: ScreenRectConfig = ScreenRectConfig(
         useCustom = false, screenPreset = 0, hideSkinInFullscreen = true, centerX = 0.50f, centerY = 0.30f, widthFraction = 0.94f, heightFraction = 0.43f, aspectMode = 0, rotationDeg = 0,
     ),
@@ -419,7 +419,7 @@ data class SnesCoreConfig(
     val nssDipMask: Int = 0,
     val dynamicRateControl: Boolean = true,
     val drcMaxSkew: Float = 0.005f,
-    val fastForwardMultiplier: Float = 2.0f,
+    val fastForwardMultiplier: Float = 3.0f,
     val rewindSpeedMultiplier: Float = 1.0f,
     val rumbleEnabled: Boolean = true,
     val showBootSplash: Boolean = false,

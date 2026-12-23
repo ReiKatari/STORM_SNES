@@ -141,6 +141,7 @@ internal class EmulatorController(
             raBridge.raHardcoreActive.set(raActiveHardcore)
             val outcome = coreLock.withLock {
                 nativeHandle = h
+                SnesOverlayExtras.activeNativeHandle = h
                 EmulatorCoreConfigSync.bootLoadRomLocked(
                     h = h, rom = rom, cachedRom = cachedRom, patchFile = patchFile,
                     activeSystem = activeSystem, raActiveHardcore = raActiveHardcore,
@@ -148,7 +149,10 @@ internal class EmulatorController(
                     surfaceHost = surfaceHost, compilerModeResolver = compilerModeResolver,
                     onTurboRateChanged = { turboRateHz = it },
                     onCoreNameUpdated = { activeCoreLabelState.value = it },
-                    onHandleReset = { nativeHandle = 0L },
+                    onHandleReset = {
+                        nativeHandle = 0L
+                        SnesOverlayExtras.activeNativeHandle = 0L
+                    },
                 )
             }
             if (outcome.loadedRc != 0) {
@@ -531,6 +535,7 @@ internal class EmulatorController(
             if (nativeHandle != 0L && (thread == null || !thread.isAlive)) {
                 NativeCore.nativeDestroy(nativeHandle)
                 nativeHandle = 0L
+                SnesOverlayExtras.activeNativeHandle = 0L
             }
         }
         surfaceHost.onDestroy()

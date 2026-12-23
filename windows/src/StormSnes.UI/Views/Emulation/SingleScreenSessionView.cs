@@ -310,19 +310,21 @@ public class SingleScreenSessionView : Grid
             setActive: active =>
             {
                 var emu = StormSnesUiState.Instance.Emulator;
-                emu.SetFastForward(active, StormSnesUiState.Instance.Settings.FastForwardMultiplier);
+                var eff = StormSnesUiState.Instance.GetEffectiveSettings();
+                emu.SetFastForward(active, eff.FastForwardMultiplier);
                 UpdateFastForwardLabel();
                 Focus();
             },
             restoreActive: prev =>
             {
                 var emu = StormSnesUiState.Instance.Emulator;
-                emu.SetFastForward(prev, StormSnesUiState.Instance.Settings.FastForwardMultiplier);
+                var eff = StormSnesUiState.Instance.GetEffectiveSettings();
+                emu.SetFastForward(prev, eff.FastForwardMultiplier);
                 UpdateFastForwardLabel();
             },
             openRadialWheel: () => _speedWheelOverlay.Open(
                 isRewind: false,
-                currentSpeed: StormSnesUiState.Instance.Settings.FastForwardMultiplier,
+                currentSpeed: StormSnesUiState.Instance.GetEffectiveSettings().FastForwardMultiplier,
                 onSelected: speed =>
                 {
                     var s = StormSnesUiState.Instance.Settings;
@@ -338,6 +340,13 @@ public class SingleScreenSessionView : Grid
             isActive: () => StormSnesUiState.Instance.Emulator.IsRewindActive,
             setActive: active =>
             {
+                var eff = StormSnesUiState.Instance.GetEffectiveSettings();
+                if (active && !eff.RewindEnabled)
+                {
+                    UpdateFastForwardLabel();
+                    return;
+                }
+                StormSnesUiState.Instance.Emulator.SetRewindSpeedMultiplier(eff.RewindSpeedMultiplier);
                 StormSnesUiState.Instance.Emulator.SetRewindToggled(active);
                 UpdateFastForwardLabel();
                 Focus();
@@ -356,7 +365,7 @@ public class SingleScreenSessionView : Grid
                 }
                 _speedWheelOverlay.Open(
                     isRewind: true,
-                    currentSpeed: StormSnesUiState.Instance.Settings.RewindSpeedMultiplier,
+                    currentSpeed: StormSnesUiState.Instance.GetEffectiveSettings().RewindSpeedMultiplier,
                     onSelected: speed =>
                     {
                         var s = StormSnesUiState.Instance.Settings;
@@ -868,7 +877,7 @@ public class SingleScreenSessionView : Grid
     private void PushFrameToViewport()
     {
         var emu = StormSnesUiState.Instance.Emulator;
-        var settings = StormSnesUiState.Instance.Settings;
+        var settings = StormSnesUiState.Instance.GetEffectiveSettings();
         var effectiveFilter = settings.VideoFilter;
 
         var plat = emu.ActivePlatform == StormPlatform.None ? StormPlatform.Snes : emu.ActivePlatform;
@@ -905,7 +914,7 @@ public class SingleScreenSessionView : Grid
         int h = (int)Math.Round(_stageHost.Bounds.Height);
         if (w < 64 || h < 64) return;
 
-        var settings = StormSnesUiState.Instance.Settings;
+        var settings = StormSnesUiState.Instance.GetEffectiveSettings();
         var plat = StormSnesUiState.Instance.Emulator.ActivePlatform;
         if (plat == StormPlatform.None) plat = StormPlatform.Snes;
         _shakeBtn.IsVisible = plat == StormPlatform.Nss;
@@ -970,7 +979,7 @@ public class SingleScreenSessionView : Grid
         int h = (int)Math.Round(_stageHost.Bounds.Height);
         if (w < 64 || h < 64) return;
 
-        var settings = StormSnesUiState.Instance.Settings;
+        var settings = StormSnesUiState.Instance.GetEffectiveSettings();
         var plat = StormSnesUiState.Instance.Emulator.ActivePlatform;
         if (plat == StormPlatform.None) plat = StormPlatform.Snes;
         var prof = settings.GetOverlayProfileForPlatform(plat);
@@ -1192,16 +1201,18 @@ public class SingleScreenSessionView : Grid
         if (!isPmShakeKey && MatchesBinding(e.Key, settings.KeyBindings, "HoldFastForward"))
         {
             var emu = StormSnesUiState.Instance.Emulator;
-            if (!emu.IsFastForward) { emu.SetFastForward(true, settings.FastForwardMultiplier); UpdateFastForwardLabel(); }
+            var eff = StormSnesUiState.Instance.GetEffectiveSettings();
+            if (!emu.IsFastForward) { emu.SetFastForward(true, eff.FastForwardMultiplier); UpdateFastForwardLabel(); }
             e.Handled = true;
             return;
         }
         if (!isPmShakeKey && MatchesBinding(e.Key, settings.KeyBindings, "FastForward"))
         {
             var emu = StormSnesUiState.Instance.Emulator;
+            var eff = StormSnesUiState.Instance.GetEffectiveSettings();
             if (string.Equals(settings.FastForwardMode, "hold", StringComparison.OrdinalIgnoreCase))
             {
-                if (!emu.IsFastForward) { emu.SetFastForward(true, settings.FastForwardMultiplier); UpdateFastForwardLabel(); }
+                if (!emu.IsFastForward) { emu.SetFastForward(true, eff.FastForwardMultiplier); UpdateFastForwardLabel(); }
             }
             else
             {
@@ -1213,12 +1224,14 @@ public class SingleScreenSessionView : Grid
         if (MatchesBinding(e.Key, settings.KeyBindings, "Rewind"))
         {
             var emu = StormSnesUiState.Instance.Emulator;
+            var eff = StormSnesUiState.Instance.GetEffectiveSettings();
             if (emu.IsHardcoreMode || !StormSnesUiState.Instance.RetroAchievements.IsFeatureAllowedInCurrentMode("rewind"))
             {
                 StormSnesUiState.Instance.NotifyStatus(SnesLoc.T("CoreRewindHardcoreBlocked"));
             }
-            else
+            else if (eff.RewindEnabled)
             {
+                emu.SetRewindSpeedMultiplier(eff.RewindSpeedMultiplier);
                 emu.SetKeyboardRewindHeld(true);
             }
             e.Handled = true;
@@ -1402,7 +1415,7 @@ public class SingleScreenSessionView : Grid
     {
         var emu = StormSnesUiState.Instance.Emulator;
         bool next = !emu.IsFastForward;
-        float mult = StormSnesUiState.Instance.Settings.FastForwardMultiplier;
+        float mult = StormSnesUiState.Instance.GetEffectiveSettings().FastForwardMultiplier;
         emu.SetFastForward(next, mult);
         UpdateFastForwardLabel();
         Focus();
@@ -1542,13 +1555,18 @@ public class SingleScreenSessionView : Grid
 
     private void PerformRewind()
     {
-        if (StormSnesUiState.Instance.Emulator.IsHardcoreMode ||
+        var emu = StormSnesUiState.Instance.Emulator;
+        if (emu.IsHardcoreMode ||
             !StormSnesUiState.Instance.RetroAchievements.IsFeatureAllowedInCurrentMode("rewind"))
         {
             StormSnesUiState.Instance.NotifyStatus(SnesLoc.T("CoreRewindHardcoreBlocked"));
             return;
         }
-        if (StormSnesUiState.Instance.Emulator.RewindStep())
+        if (!StormSnesUiState.Instance.GetEffectiveSettings().RewindEnabled)
+        {
+            return;
+        }
+        if (emu.RewindStep())
         {
             PushFrameToViewport();
             StormSnesUiState.Instance.NotifyStatus(SnesLoc.T("HudRewindDone"));

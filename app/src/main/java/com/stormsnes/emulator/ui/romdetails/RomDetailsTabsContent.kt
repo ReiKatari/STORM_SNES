@@ -55,6 +55,7 @@ import com.stormsnes.emulator.model.RomEntry
 import com.stormsnes.emulator.ui.common.LocalIsTvMode
 import com.stormsnes.emulator.ui.common.StormFolderPickerDialog
 import com.stormsnes.emulator.ui.common.StormFolderPickerLogic
+import com.stormsnes.emulator.ui.common.StormHintTrigger
 import com.stormsnes.emulator.ui.common.StormPickerMode
 import com.stormsnes.emulator.ui.common.WatermelonCard
 import com.stormsnes.emulator.ui.common.WatermelonRowSeparator
@@ -104,7 +105,7 @@ fun RomConfigTab(
     val resources = LocalResources.current
     val cfg = SnesPrefs.coreConfigState.value
     val romKey = remember(rom.uriString) { RomRepository.getRomStorageKey(rom) }
-    val romUiPrefs = remember(context) { context.getSharedPreferences("gbca_ui_prefs", Context.MODE_PRIVATE) }
+    val romUiPrefs = remember(context) { context.getSharedPreferences("storm_snes_ui_prefs", Context.MODE_PRIVATE) }
 
     var romFilterOverride by remember(romKey) { mutableIntStateOf(romUiPrefs.getInt("rom_override_filter_$romKey", -1)) }
     var romAspectOverride by remember(romKey) { mutableIntStateOf(romUiPrefs.getInt("rom_override_aspect_$romKey", -1)) }
@@ -233,6 +234,10 @@ fun RomConfigTab(
                         fontWeight = FontWeight.Bold,
                     )
                 }
+                StormHintTrigger(
+                    title = stringResource(R.string.rom_details_configuration_tab),
+                    message = stringResource(R.string.rom_config_reset_all_confirm),
+                )
             }
         }
 

@@ -459,16 +459,23 @@ internal fun AudioMixerDialog(
                     NativeCore.nativeAudioPause(muted)
                 })
             }
-            PauseAudioSlider(label = stringResource(R.string.aud_master), value = cfg.masterVolume, labelColor = colors.text, fontSizeSp = 12.5f) { nextVol ->
-                SnesPrefs.updateCoreConfig { it.copy(masterVolume = nextVol) }; onConfigApplied()
+            PauseAudioSlider(
+                label = stringResource(R.string.aud_master),
+                value = cfg.masterVolume,
+                labelColor = colors.text,
+                fontSizeSp = 12.5f,
+                valueRange = 0f..2.0f,
+            ) { nextVol ->
+                SnesPrefs.updateCoreConfig { it.copy(masterVolume = nextVol.coerceIn(0f, 2.0f)) }; onConfigApplied()
             }
             PauseAudioSlider(
                 label = if (isMsu1Active) "${snesUiStr("aud_msu1", "MSU-1 CD Audio")} [ACTIVE]" else snesUiStr("aud_msu1", "MSU-1 CD Audio"),
                 value = cfg.msu1Volume,
                 labelColor = if (isMsu1Active) colors.green else colors.text,
                 fontSizeSp = 12.5f,
+                valueRange = 0f..2.0f,
             ) { nextVol ->
-                SnesPrefs.updateCoreConfig { it.copy(msu1Volume = nextVol) }; onConfigApplied()
+                SnesPrefs.updateCoreConfig { it.copy(msu1Volume = nextVol.coerceIn(0f, 2.0f)) }; onConfigApplied()
             }
             sdspChannelNames.forEachIndexed { idx, resName ->
                 PauseAudioSlider(label = snesUiStr(resName, "S-DSP Ch ${idx + 1}"), value = cfg.channelVolumes.getOrElse(idx) { 1f }, labelColor = colors.text2, fontSizeSp = 12f) { nextVol ->

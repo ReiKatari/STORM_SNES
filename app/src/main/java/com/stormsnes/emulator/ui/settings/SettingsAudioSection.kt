@@ -1,13 +1,20 @@
 package com.stormsnes.emulator.ui.settings
 
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.padding
 import androidx.compose.runtime.Composable
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.unit.dp
 import com.stormsnes.emulator.R
 import com.stormsnes.emulator.model.SnesCoreConfig
 import com.stormsnes.emulator.ui.common.StormDsPreferenceCard
 import com.stormsnes.emulator.ui.common.StormDsPreferenceCategory
 import com.stormsnes.emulator.ui.common.StormDsSeekBarPreferenceCard
 import com.stormsnes.emulator.ui.common.StormDsSwitchPreferenceCard
+import com.stormsnes.emulator.ui.common.StormHintTrigger
 import ru.stormgames.snes.NativeCore
 import kotlin.math.roundToInt
 
@@ -17,7 +24,19 @@ internal fun SettingsAudioSection(
     onUpdateConfig: ((SnesCoreConfig) -> SnesCoreConfig) -> Unit,
     onOpenChoice: (SettingsChoiceKind) -> Unit,
 ) {
-    StormDsPreferenceCategory(stringResource(R.string.aud_cat_output))
+    Row(
+        modifier = Modifier.fillMaxWidth().padding(end = 14.dp),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        StormDsPreferenceCategory(
+            title = stringResource(R.string.aud_cat_output),
+            modifier = Modifier.weight(1f),
+        )
+        StormHintTrigger(
+            title = stringResource(R.string.set_audio_title),
+            message = stringResource(R.string.set_audio_summary),
+        )
+    }
     StormDsSwitchPreferenceCard(
         title = stringResource(R.string.aud_enable),
         checked = !cfg.audioMuted,
@@ -32,20 +51,20 @@ internal fun SettingsAudioSection(
         title = stringResource(R.string.aud_master),
         valueText = "${(cfg.masterVolume * 100).roundToInt()}%",
         value = cfg.masterVolume * 100f,
-        valueRange = 0f..150f,
+        valueRange = 0f..200f,
         formatValue = { "${it.roundToInt()}%" },
         onValueChangeFinished = { v ->
-            onUpdateConfig { it.copy(masterVolume = (v / 100f).coerceIn(0f, 1.5f)) }
+            onUpdateConfig { it.copy(masterVolume = (v / 100f).coerceIn(0f, 2.0f)) }
         },
     )
     StormDsSeekBarPreferenceCard(
         title = stringResource(R.string.msu1_audio_volume),
         valueText = "${(cfg.msu1Volume * 100).roundToInt()}%",
         value = cfg.msu1Volume * 100f,
-        valueRange = 0f..150f,
+        valueRange = 0f..200f,
         formatValue = { "${it.roundToInt()}%" },
         onValueChangeFinished = { v ->
-            onUpdateConfig { it.copy(msu1Volume = (v / 100f).coerceIn(0f, 1.5f)) }
+            onUpdateConfig { it.copy(msu1Volume = (v / 100f).coerceIn(0f, 2.0f)) }
         },
     )
     StormDsPreferenceCard(

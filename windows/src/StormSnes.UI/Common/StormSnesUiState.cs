@@ -57,6 +57,7 @@ public sealed class StormSnesUiState
     private SnesFrameMetrics _lastMetrics;
 
     public SnesRomRecord? SelectedRom { get; private set; }
+    public SnesRomRecord? ActiveEmulationRom { get; private set; }
     public bool IsEmulationActive { get; private set; }
     public bool IsPaused { get; private set; }
     public bool IsHiddenToTray { get; private set; }
@@ -178,7 +179,33 @@ public sealed class StormSnesUiState
         SnesSettingsStore.Save(Settings);
         if (IsEmulationActive)
         {
-            Emulator.SetHardcoreMode(enabled, Settings, Cheats, RetroAchievements);
+            Emulator.SetHardcoreMode(enabled, GetEffectiveSettings(ActiveEmulationRom), Cheats, RetroAchievements);
+        }
+        SettingsSaved?.Invoke();
+        StateChanged?.Invoke();
+    }
+
+    public SnesAppSettings GetEffectiveSettings(SnesRomRecord? rom = null)
+        => SnesSettingsStore.CreateEffectiveSettings(Settings, rom ?? (IsEmulationActive ? ActiveEmulationRom : SelectedRom));
+
+    public void SavePerGameOverrides(SnesRomRecord rom)
+    {
+        if (!rom.IsCloudSgw)
+        {
+            Library.SaveLibraryCache();
+        }
+        if (IsEmulationActive && ActiveEmulationRom != null &&
+            string.Equals(ActiveEmulationRom.FilePath, rom.FilePath, StringComparison.OrdinalIgnoreCase))
+        {
+            if (!ReferenceEquals(ActiveEmulationRom, rom))
+            {
+                ActiveEmulationRom.VideoFilterOverride = rom.VideoFilterOverride;
+                ActiveEmulationRom.ScaleModeOverride = rom.ScaleModeOverride;
+                ActiveEmulationRom.FastForwardMultiplierOverride = rom.FastForwardMultiplierOverride;
+                ActiveEmulationRom.RewindEnabledOverride = rom.RewindEnabledOverride;
+                ActiveEmulationRom.RewindSpeedMultiplierOverride = rom.RewindSpeedMultiplierOverride;
+            }
+            Emulator.ApplySettings(GetEffectiveSettings(ActiveEmulationRom), RetroAchievements.IsHardcoreMode);
         }
         SettingsSaved?.Invoke();
         StateChanged?.Invoke();
@@ -190,7 +217,7 @@ public sealed class StormSnesUiState
         SyncServicesFromSettings();
         if (IsEmulationActive)
         {
-            Emulator.ApplySettings(Settings, RetroAchievements.IsHardcoreMode);
+            Emulator.ApplySettings(GetEffectiveSettings(ActiveEmulationRom), RetroAchievements.IsHardcoreMode);
         }
         SettingsSaved?.Invoke();
         SkinOrOverlayChanged?.Invoke();
@@ -362,9 +389,11 @@ public sealed class StormSnesUiState
     private bool StartEmulationInternal(SnesRomRecord target, string? overrideRomPath)
     {
         SelectRom(target);
-        bool ok = Emulator.LoadAndStartRom(target, Settings, Cheats, RetroAchievements, overrideRomPath);
+        ActiveEmulationRom = target;
+        bool ok = Emulator.LoadAndStartRom(target, GetEffectiveSettings(target), Cheats, RetroAchievements, overrideRomPath);
         if (!ok)
         {
+            ActiveEmulationRom = null;
             NotifyStatus(SnesLoc.Format("UiLaunchFailedFmt", target.FileName));
             return false;
         }
@@ -422,6 +451,7 @@ public sealed class StormSnesUiState
     public void StopEmulation()
     {
         Emulator.Stop();
+        ActiveEmulationRom = null;
         IsEmulationActive = false;
         IsPaused = false;
         EmulationStopped?.Invoke();
@@ -468,7 +498,7 @@ public sealed class StormSnesUiState
         SnesSettingsStore.Save(Settings);
         if (IsEmulationActive)
         {
-            Emulator.ApplySettings(Settings, RetroAchievements.IsHardcoreMode);
+            Emulator.ApplySettings(GetEffectiveSettings(ActiveEmulationRom), RetroAchievements.IsHardcoreMode);
         }
         SkinOrOverlayChanged?.Invoke();
         StateChanged?.Invoke();

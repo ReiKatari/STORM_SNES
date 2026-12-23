@@ -219,7 +219,7 @@ internal fun SensorsDialog(
             }
 
             // 4. MSU-1 Volume Control
-            var msu1Slider by remember(cfg.msu1Volume) { mutableFloatStateOf(cfg.msu1Volume) }
+            var msu1Slider by remember(cfg.msu1Volume) { mutableFloatStateOf(cfg.msu1Volume.coerceIn(0f, 2.0f)) }
             Column(
                 modifier = Modifier.fillMaxWidth().clip(RoundedCornerShape(12.dp)).background(colors.surface2).border(1.dp, if (isMsu1Active) colors.green.copy(alpha = 0.55f) else colors.line, RoundedCornerShape(12.dp)).padding(horizontal = 12.dp, vertical = 8.dp),
             ) {
@@ -234,10 +234,10 @@ internal fun SensorsDialog(
                     value = msu1Slider,
                     onValueChange = { msu1Slider = it },
                     onValueChangeFinished = {
-                        SnesPrefs.updateCoreConfig { it.copy(msu1Volume = msu1Slider.coerceIn(0f, 1.5f)) }
+                        SnesPrefs.updateCoreConfig { it.copy(msu1Volume = msu1Slider.coerceIn(0f, 2.0f)) }
                         onConfigApplied()
                     },
-                    valueRange = 0f..1.5f,
+                    valueRange = 0f..2.0f,
                     colors = SliderDefaults.colors(thumbColor = colors.green, activeTrackColor = colors.green),
                 )
             }

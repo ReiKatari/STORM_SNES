@@ -135,7 +135,7 @@
     <string name="tv_picker_empty_hint">Aucun fichier ou sous-dossier compatible ici.</string>
     <string name="tv_picker_no_saf">Le selecteur systeme est indisponible sur cet appareil.</string>
     <string name="ff_speed_menu_title">Vitesse d\'avance rapide</string>
-    <string name="ff_speed_unlimited">MAX</string>
+    <string name="ff_speed_unlimited">MAXI</string>
     <string name="ff_radial_speed_label">VITESSE</string>
     <string name="toast_ff_on_str_fmt">Avance rapide %s</string>
     <string name="toast_ff_speed_set_fmt">Vitesse d\'avance rapide : %s</string>

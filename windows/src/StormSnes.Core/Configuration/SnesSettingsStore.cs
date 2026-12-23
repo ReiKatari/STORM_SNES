@@ -474,6 +474,20 @@ public sealed class SnesRomRecord
     public long PlayTimeSeconds { get; set; }
     public DateTime? LastPlayedUtc { get; set; }
 
+    public StormVideoFilter? VideoFilterOverride { get; set; }
+    public SnesScaleMode? ScaleModeOverride { get; set; }
+    public float? FastForwardMultiplierOverride { get; set; }
+    public bool? RewindEnabledOverride { get; set; }
+    public float? RewindSpeedMultiplierOverride { get; set; }
+
+    [JsonIgnore]
+    public bool HasPerGameOverrides =>
+        VideoFilterOverride.HasValue ||
+        ScaleModeOverride.HasValue ||
+        FastForwardMultiplierOverride.HasValue ||
+        RewindEnabledOverride.HasValue ||
+        RewindSpeedMultiplierOverride.HasValue;
+
     [JsonIgnore]
     public bool IsCloudSgw { get; set; }
     [JsonIgnore]
@@ -708,6 +722,41 @@ public static class SnesSettingsStore
                 try { prop.SetValue(target, prop.GetValue(source)); } catch { }
             }
         }
+    }
+
+    public static SnesAppSettings CreateEffectiveSettings(SnesAppSettings global, SnesRomRecord? rom)
+    {
+        var effective = new SnesAppSettings();
+        CopyInto(global, effective);
+        if (rom != null)
+        {
+            if (rom.VideoFilterOverride.HasValue)
+            {
+                var filter = rom.VideoFilterOverride.Value;
+                if (effective.OptimizationProfile == StormOptimizationProfile.Lite && filter == StormVideoFilter.Fsr3)
+                {
+                    filter = StormVideoFilter.Bilinear;
+                }
+                effective.VideoFilter = filter;
+            }
+            if (rom.ScaleModeOverride.HasValue)
+            {
+                effective.ScaleMode = rom.ScaleModeOverride.Value;
+            }
+            if (rom.FastForwardMultiplierOverride.HasValue)
+            {
+                effective.FastForwardMultiplier = Math.Clamp(rom.FastForwardMultiplierOverride.Value, 1.0f, 8.0f);
+            }
+            if (rom.RewindEnabledOverride.HasValue)
+            {
+                effective.RewindEnabled = rom.RewindEnabledOverride.Value;
+            }
+            if (rom.RewindSpeedMultiplierOverride.HasValue)
+            {
+                effective.RewindSpeedMultiplier = Math.Clamp(rom.RewindSpeedMultiplierOverride.Value, 0.5f, 4.0f);
+            }
+        }
+        return effective;
     }
 
     public static void Save(SnesAppSettings settings)

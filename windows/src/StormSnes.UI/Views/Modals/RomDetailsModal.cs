@@ -13,6 +13,7 @@ using Storm.AuroraFluid.Kit.Services;
 using StormSnes.Core.Configuration;
 using StormSnes.Core.Library;
 using StormSnes.Core.Localization;
+using StormSnes.Core.Native;
 using StormSnes.Core.Paths;
 using StormSnes.Core.Subsystems;
 using StormSnes.UI.Common;
@@ -70,6 +71,7 @@ public class RomDetailsModal : AuroraGlassCard
             Content = new AuroraVectorIcon { Kind = AuroraIconKind.WindowClose, Size = 13 }
         };
         closeBtn.Click += (_, _) => CloseRequested?.Invoke();
+        StormTooltipHelper.SetTip(closeBtn, SnesLoc.T("ActionClose"));
         header.Children.Add(closeBtn);
         Grid.SetColumn(closeBtn, 2);
         mainGrid.Children.Add(header);
@@ -79,6 +81,7 @@ public class RomDetailsModal : AuroraGlassCard
         AddTabHeader(1, AuroraIconKind.CheatMatrix, SnesLoc.T("InspectorBtnCheats"));
         AddTabHeader(2, AuroraIconKind.TrophyCrown, SnesLoc.T("RomDetailsTabAchievements"));
         AddTabHeader(3, AuroraIconKind.SaveSlotRibbon, SnesLoc.T("RomDetailsTabSaves"));
+        AddTabHeader(4, AuroraIconKind.SettingsCore, SnesLoc.T("MenuSettings"));
         mainGrid.Children.Add(_tabBar);
         Grid.SetRow(_tabBar, 1);
 
@@ -90,12 +93,21 @@ public class RomDetailsModal : AuroraGlassCard
 
         SnesLoc.LanguageChanged += _ => Dispatcher.UIThread.Post(() =>
         {
-            if (_tabLabels.Count >= 4)
+            StormTooltipHelper.SetTip(closeBtn, SnesLoc.T("ActionClose"));
+            if (_tabLabels.Count >= 5)
             {
                 _tabLabels[0].Text = SnesLoc.T("RomDetailsTabInfo");
                 _tabLabels[1].Text = SnesLoc.T("InspectorBtnCheats");
                 _tabLabels[2].Text = SnesLoc.T("RomDetailsTabAchievements");
                 _tabLabels[3].Text = SnesLoc.T("RomDetailsTabSaves");
+                _tabLabels[4].Text = SnesLoc.T("MenuSettings");
+                for (int i = 0; i < _tabBar.Children.Count && i < _tabLabels.Count; i++)
+                {
+                    if (_tabBar.Children[i] is Border tbBorder)
+                    {
+                        StormTooltipHelper.SetTip(tbBorder, _tabLabels[i].Text);
+                    }
+                }
             }
             LoadTab(_selectedTab);
         });
@@ -130,6 +142,7 @@ public class RomDetailsModal : AuroraGlassCard
             AuroraTactileFeedbackService.Instance.PlayClick();
             LoadTab(idx);
         };
+        StormTooltipHelper.SetTip(btn, title);
         _tabBar.Children.Add(btn);
     }
 
@@ -160,6 +173,7 @@ public class RomDetailsModal : AuroraGlassCard
             case 1: BuildCheatsTab(stack); break;
             case 2: BuildAchievementsTab(stack); break;
             case 3: BuildSavesTab(stack); break;
+            case 4: BuildConfigTab(stack); break;
         }
         scroll.Content = stack;
         _tabContent.Content = scroll;
@@ -637,7 +651,7 @@ public class RomDetailsModal : AuroraGlassCard
             Foreground = StormThemeBrushes.PrimaryText,
             TextTrimming = TextTrimming.CharacterEllipsis
         });
-        return new Border
+        var card = new Border
         {
             Padding = new Thickness(10, 7),
             CornerRadius = new CornerRadius(8),
@@ -646,6 +660,8 @@ public class RomDetailsModal : AuroraGlassCard
             BorderThickness = new Thickness(1),
             Child = sp
         };
+        StormTooltipHelper.SetTip(card, $"{label}: {value}");
+        return card;
     }
 
     private static Grid CreateMetaRow(string label, string val)
@@ -655,6 +671,236 @@ public class RomDetailsModal : AuroraGlassCard
         var vt = new TextBlock { Text = val, FontSize = 11, FontWeight = FontWeight.SemiBold, Foreground = StormThemeBrushes.PrimaryText, TextTrimming = TextTrimming.CharacterEllipsis };
         g.Children.Add(vt);
         Grid.SetColumn(vt, 1);
+        StormTooltipHelper.SetTip(g, $"{label} {val}");
         return g;
+    }
+
+    private void BuildConfigTab(StackPanel stack)
+    {
+        var ui = StormSnesUiState.Instance;
+        StormVideoFilter? workFilter = _rom.VideoFilterOverride;
+        SnesScaleMode? workScale = _rom.ScaleModeOverride;
+        float? workFf = _rom.FastForwardMultiplierOverride;
+        bool? workRewind = _rom.RewindEnabledOverride;
+        float? workRwSpeed = _rom.RewindSpeedMultiplierOverride;
+
+        stack.Children.Add(new TextBlock
+        {
+            Text = $"{SnesLoc.T("HeroGameDetails")} - {SnesLoc.T("MenuSettings")}",
+            FontSize = 13,
+            FontWeight = FontWeight.Bold,
+            Foreground = StormThemeBrushes.PrimaryText
+        });
+        stack.Children.Add(new TextBlock
+        {
+            Text = _rom.GetCleanTitleBeforeYear(),
+            FontSize = 11,
+            Foreground = StormThemeBrushes.SecondaryText,
+            TextWrapping = TextWrapping.Wrap,
+            Margin = new Thickness(0, 0, 0, 6)
+        });
+
+        string globalLbl = SnesLoc.T("SettingsRestoreDefaultsBtn");
+
+        ComboBox AddComboRow(string label, string[] items, int selectedIdx, Action<int> onPick, TextBlock? liveDesc = null, string? tipText = null)
+        {
+            var rowStack = new StackPanel { Spacing = 3, Margin = new Thickness(0, 2) };
+            var g = new Grid { ColumnDefinitions = new ColumnDefinitions("210,*"), ColumnSpacing = 8 };
+            g.Children.Add(new TextBlock
+            {
+                Text = label,
+                FontSize = 11.5,
+                Foreground = StormThemeBrushes.SecondaryText,
+                VerticalAlignment = VerticalAlignment.Center,
+                TextWrapping = TextWrapping.Wrap
+            });
+            var cb = new ComboBox
+            {
+                ItemsSource = items,
+                SelectedIndex = Math.Clamp(selectedIdx, 0, Math.Max(0, items.Length - 1)),
+                HorizontalAlignment = HorizontalAlignment.Stretch,
+                FontSize = 11.5
+            };
+            string resolvedTip = string.IsNullOrWhiteSpace(tipText) ? label : tipText;
+            StormTooltipHelper.SetTip(g, resolvedTip);
+            StormTooltipHelper.SetTip(cb, resolvedTip);
+            cb.SelectionChanged += (_, _) =>
+            {
+                if (cb.SelectedIndex >= 0) onPick(cb.SelectedIndex);
+            };
+            g.Children.Add(cb);
+            Grid.SetColumn(cb, 1);
+            rowStack.Children.Add(g);
+            if (liveDesc != null)
+            {
+                liveDesc.Margin = new Thickness(218, 0, 0, 2);
+                rowStack.Children.Add(liveDesc);
+            }
+            stack.Children.Add(rowStack);
+            return cb;
+        }
+
+        // Video Filter Override
+        string[] filterNames =
+        [
+            globalLbl,
+            SnesLoc.T("FilterNearest"),
+            SnesLoc.T("FilterBilinear"),
+            SnesLoc.T("FilterLcdGrid"),
+            SnesLoc.T("FilterRgbSubpixel"),
+            SnesLoc.T("FilterXbrzLite"),
+            SnesLoc.T("FilterCrtScanlines"),
+            SnesLoc.T("FilterSharpBilinear"),
+            SnesLoc.T("FilterFsr1"),
+            SnesLoc.T("FilterFsr3")
+        ];
+        string[] filterDescs =
+        [
+            string.Empty,
+            SnesLoc.T("FilterNearestDesc"),
+            SnesLoc.T("FilterBilinearDesc"),
+            SnesLoc.T("FilterLcdGridDesc"),
+            SnesLoc.T("FilterRgbSubpixelDesc"),
+            SnesLoc.T("FilterXbrzLiteDesc"),
+            SnesLoc.T("FilterCrtScanlinesDesc"),
+            SnesLoc.T("FilterSharpBilinearDesc"),
+            SnesLoc.T("FilterFsr1Desc"),
+            SnesLoc.T("FilterFsr3Desc")
+        ];
+        var filterDescLbl = new TextBlock { FontSize = 10.5, Foreground = StormThemeBrushes.SecondaryText, TextWrapping = TextWrapping.Wrap };
+        int filterIdx = workFilter.HasValue ? Math.Clamp((int)workFilter.Value + 1, 1, filterNames.Length - 1) : 0;
+        filterDescLbl.Text = filterDescs[Math.Clamp(filterIdx, 0, filterDescs.Length - 1)];
+        filterDescLbl.IsVisible = !string.IsNullOrEmpty(filterDescLbl.Text);
+        ComboBox? filterCombo = null;
+        filterCombo = AddComboRow(SnesLoc.T("SetVideoFilterLabel"), filterNames, filterIdx, idx =>
+        {
+            workFilter = idx == 0 ? null : (StormVideoFilter)(idx - 1);
+            string desc = filterDescs[Math.Clamp(idx, 0, filterDescs.Length - 1)];
+            filterDescLbl.Text = desc;
+            filterDescLbl.IsVisible = !string.IsNullOrEmpty(desc);
+            if (filterCombo != null)
+            {
+                StormTooltipHelper.SetTip(filterCombo, string.IsNullOrEmpty(desc) ? SnesLoc.T("SetVideoFilterLabel") : desc);
+            }
+        }, filterDescLbl, string.IsNullOrEmpty(filterDescLbl.Text) ? SnesLoc.T("SetVideoFilterLabel") : filterDescLbl.Text);
+
+        // Aspect Ratio / Scale Mode Override
+        string[] scaleNames =
+        [
+            globalLbl,
+            SnesLoc.T("SetAspectKeep"),
+            SnesLoc.T("SetAspectInt"),
+            SnesLoc.T("SetAspectStretch")
+        ];
+        string[] scaleDescs =
+        [
+            string.Empty,
+            SnesLoc.T("SetAspectKeepDesc"),
+            SnesLoc.T("SetAspectIntDesc"),
+            SnesLoc.T("SetAspectStretchDesc")
+        ];
+        var scaleDescLbl = new TextBlock { FontSize = 10.5, Foreground = StormThemeBrushes.SecondaryText, TextWrapping = TextWrapping.Wrap };
+        int scaleIdx = workScale.HasValue ? Math.Clamp((int)workScale.Value + 1, 1, scaleNames.Length - 1) : 0;
+        scaleDescLbl.Text = scaleDescs[Math.Clamp(scaleIdx, 0, scaleDescs.Length - 1)];
+        scaleDescLbl.IsVisible = !string.IsNullOrEmpty(scaleDescLbl.Text);
+        ComboBox? scaleCombo = null;
+        scaleCombo = AddComboRow(SnesLoc.T("SetAspectModeLabel"), scaleNames, scaleIdx, idx =>
+        {
+            workScale = idx == 0 ? null : (SnesScaleMode)(idx - 1);
+            string desc = scaleDescs[Math.Clamp(idx, 0, scaleDescs.Length - 1)];
+            scaleDescLbl.Text = desc;
+            scaleDescLbl.IsVisible = !string.IsNullOrEmpty(desc);
+            if (scaleCombo != null)
+            {
+                StormTooltipHelper.SetTip(scaleCombo, string.IsNullOrEmpty(desc) ? SnesLoc.T("SetAspectModeLabel") : desc);
+            }
+        }, scaleDescLbl, string.IsNullOrEmpty(scaleDescLbl.Text) ? SnesLoc.T("SetAspectModeLabel") : scaleDescLbl.Text);
+
+        // Fast-Forward Multiplier Override
+        float[] ffVals = [1.5f, 2.0f, 3.0f, 4.0f, 6.0f, 8.0f];
+        string[] ffOpts = [globalLbl, "1.5x", "2x", "3x", "4x", "6x", "8x"];
+        int ffIdx = 0;
+        if (workFf.HasValue)
+        {
+            float bestDiff = float.MaxValue;
+            for (int i = 0; i < ffVals.Length; i++)
+            {
+                float diff = Math.Abs(workFf.Value - ffVals[i]);
+                if (diff < bestDiff) { bestDiff = diff; ffIdx = i + 1; }
+            }
+        }
+        AddComboRow(SnesLoc.T("SetFastForwardLabel"), ffOpts, ffIdx, idx =>
+        {
+            workFf = idx == 0 ? null : ffVals[Math.Clamp(idx - 1, 0, ffVals.Length - 1)];
+        });
+
+        // Rewind Enabled Override
+        string[] rwBoolOpts = [globalLbl, SnesLoc.T("CommonEnabled"), SnesLoc.T("CommonDisabled")];
+        int rwEnabledIdx = workRewind.HasValue ? (workRewind.Value ? 1 : 2) : 0;
+        AddComboRow(SnesLoc.T("SetRewindEnable"), rwBoolOpts, rwEnabledIdx, idx =>
+        {
+            workRewind = idx == 0 ? null : (idx == 1);
+        });
+
+        // Rewind Speed Override
+        float[] rwSpeedVals = [0.5f, 1.0f, 1.5f, 2.0f, 3.0f, 4.0f];
+        string[] rwSpeedOpts = [globalLbl, "0.5x", "1x", "1.5x", "2x", "3x", "4x"];
+        int rwSpeedIdx = 0;
+        if (workRwSpeed.HasValue)
+        {
+            float bestDiff = float.MaxValue;
+            for (int i = 0; i < rwSpeedVals.Length; i++)
+            {
+                float diff = Math.Abs(workRwSpeed.Value - rwSpeedVals[i]);
+                if (diff < bestDiff) { bestDiff = diff; rwSpeedIdx = i + 1; }
+            }
+        }
+        AddComboRow(SnesLoc.T("SetRewindSpeedLabel"), rwSpeedOpts, rwSpeedIdx, idx =>
+        {
+            workRwSpeed = idx == 0 ? null : rwSpeedVals[Math.Clamp(idx - 1, 0, rwSpeedVals.Length - 1)];
+        });
+
+        // Save + Reset buttons
+        var btnRow = new StackPanel { Orientation = Orientation.Horizontal, Spacing = 10, Margin = new Thickness(0, 12, 0, 4) };
+        var saveBtn = new AuroraVolumetricButton
+        {
+            IsHero = true,
+            Height = 34,
+            Padding = new Thickness(16, 4),
+            Content = new TextBlock { Text = SnesLoc.T("SaveSettingsBtn"), FontSize = 12, FontWeight = FontWeight.Bold, Foreground = Brushes.White }
+        };
+        StormTooltipHelper.SetTip(saveBtn, SnesLoc.T("SaveSettingsBtn"));
+        saveBtn.Click += (_, _) =>
+        {
+            _rom.VideoFilterOverride = workFilter;
+            _rom.ScaleModeOverride = workScale;
+            _rom.FastForwardMultiplierOverride = workFf;
+            _rom.RewindEnabledOverride = workRewind;
+            _rom.RewindSpeedMultiplierOverride = workRwSpeed;
+            ui.SavePerGameOverrides(_rom);
+            ui.NotifyStatus(SnesLoc.T("UiConfigSaved"));
+            LoadTab(4);
+        };
+        var resetBtn = new AuroraVolumetricButton
+        {
+            Height = 34,
+            Padding = new Thickness(14, 4),
+            Content = new TextBlock { Text = SnesLoc.T("SettingsRestoreDefaultsBtn"), FontSize = 12, FontWeight = FontWeight.SemiBold, Foreground = StormThemeBrushes.PrimaryText }
+        };
+        StormTooltipHelper.SetTip(resetBtn, SnesLoc.T("SettingsRestoreDefaultsBtn"));
+        resetBtn.Click += (_, _) =>
+        {
+            _rom.VideoFilterOverride = null;
+            _rom.ScaleModeOverride = null;
+            _rom.FastForwardMultiplierOverride = null;
+            _rom.RewindEnabledOverride = null;
+            _rom.RewindSpeedMultiplierOverride = null;
+            ui.SavePerGameOverrides(_rom);
+            ui.NotifyStatus(SnesLoc.T("RestoreDefaultsConfirmMsg"));
+            LoadTab(4);
+        };
+        btnRow.Children.Add(saveBtn);
+        btnRow.Children.Add(resetBtn);
+        stack.Children.Add(btnRow);
     }
 }

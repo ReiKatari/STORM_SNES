@@ -1,7 +1,7 @@
 # STORM SNES 1.4.0
 
 ## Русский (RU)
-- **Официальные 4K-безелы Duimon-Mega-Bezel без текста:** добавлены 12 высокодетализированных рамок (`2560x1440` альбомная и `1080x2400` портретная ориентация) для Super Nintendo Entertainment System, Super Famicom, PVM-20M4U, TM-20, ретро-ЭЛТ телевизора и аркадного автомата с точным вырезом 4:3 и без логотипов.
+- **Официальные 4K-безели Duimon-Mega-Bezel без текста:** добавлены 12 высокодетализированных рамок (`2560x1440` альбомная и `1080x2400` портретная ориентация) для Super Nintendo Entertainment System, Super Famicom, PVM-20M4U, TM-20, ретро-ЭЛТ телевизора и аркадного автомата с точным вырезом 4:3 и без логотипов.
 - **Полная 12-язычная локализация и канонические названия:** завершен перевод всех 12 языков (менее 3.5% английских строк в любой неанглийской локали), унифицированы полные названия всех 6 платформ (`Super Nintendo Entertainment System`, `Super Famicom`, `Nintendo Satellaview`, `Bandai Sufami Turbo`, `Nintendo Super System`, `Super Nintendo Entertainment System (MSU-1)`).
 - **Расширенные функции SNES и BIOS:** добавлен импорт и сброс пользовательского BIOS, поддержка второго слота Sufami Turbo (Слот B), переключатель периферии (SNES Mouse, Super Scope, Konami Justifier, Super Multitap 5P), DIP-переключатели и таймер/кредиты NSS, громкость CD-аудио MSU-1 и 8-канальный микшер SNES APU.
 - **Оптимизация ресурсов и синхронизация Windows 1.4.0:** удалены неиспользуемые шрифты (`fusion_pixel`), лишние не-SNES шейдеры и дублирующие файлы BIOS, добавлен баннер Android TV, обновлены атрибуции Snes9x / Duimon-Mega-Bezel и синхронизирована сборка Windows `1.4.0`.

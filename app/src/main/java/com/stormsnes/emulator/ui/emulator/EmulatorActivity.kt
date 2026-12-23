@@ -366,6 +366,7 @@ class EmulatorActivity : AppCompatActivity(), SensorEventListener {
                             SnesPrefs.updateCoreConfig { it.copy(rewindSpeedMultiplier = mult) }
                             controller.showToast(getString(R.string.toast_rewind_speed_set_fmt, formatRewindSpeedBadge(mult)))
                         },
+                        skinId = effectiveSkinId,
                     )
                 }
 

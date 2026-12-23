@@ -135,6 +135,8 @@ public sealed partial class SnesRomLibrary
         }
     }
 
+    public void SaveLibraryCache() => SaveCache();
+
     private void SaveCache()
     {
         try
@@ -228,6 +230,11 @@ public sealed partial class SnesRomLibrary
                     rec.IsFavorite = prev.IsFavorite;
                     rec.PlayCount = prev.PlayCount;
                     rec.LastPlayedUtc = prev.LastPlayedUtc;
+                    rec.VideoFilterOverride = prev.VideoFilterOverride;
+                    rec.ScaleModeOverride = prev.ScaleModeOverride;
+                    rec.FastForwardMultiplierOverride = prev.FastForwardMultiplierOverride;
+                    rec.RewindEnabledOverride = prev.RewindEnabledOverride;
+                    rec.RewindSpeedMultiplierOverride = prev.RewindSpeedMultiplierOverride;
                     if (string.IsNullOrWhiteSpace(rec.CoverLocalPath)) rec.CoverLocalPath = prev.CoverLocalPath;
                     if (string.IsNullOrWhiteSpace(rec.RaHash)) rec.RaHash = prev.RaHash;
                 }

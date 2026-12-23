@@ -31,7 +31,10 @@ import androidx.compose.material.icons.filled.SystemUpdateAlt
 import androidx.compose.material.icons.filled.Translate
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -421,7 +424,8 @@ internal fun SgwEntryCoverBox(
             .border(1.dp, colors.line, RoundedCornerShape(8.dp)),
         contentAlignment = Alignment.Center,
     ) {
-        if (modelData != null) {
+        var loadFailed by remember(modelData) { mutableStateOf(false) }
+        if (modelData != null && !loadFailed) {
             AsyncImage(
                 model = ImageRequest.Builder(context)
                     .data(modelData)
@@ -430,6 +434,12 @@ internal fun SgwEntryCoverBox(
                 imageLoader = imageLoader,
                 contentDescription = entry.title,
                 contentScale = ContentScale.Crop,
+                onError = {
+                    loadFailed = true
+                    if (coverFile == null) {
+                        onResolveCover()
+                    }
+                },
                 modifier = Modifier.fillMaxSize(),
             )
         } else {

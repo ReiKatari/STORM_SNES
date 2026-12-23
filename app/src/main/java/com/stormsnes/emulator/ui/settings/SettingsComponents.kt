@@ -55,6 +55,7 @@ import com.stormsnes.emulator.model.PhysicalAction
 import com.stormsnes.emulator.model.SnesCoreConfig
 import com.stormsnes.emulator.ui.common.StormDsPreferenceCard
 import com.stormsnes.emulator.ui.common.StormDsPreferenceCategory
+import com.stormsnes.emulator.ui.common.StormHintTrigger
 import com.stormsnes.emulator.ui.common.stormHorizontalSafePadding
 import com.stormsnes.emulator.ui.common.stormTopSystemBarPadding
 import com.stormsnes.emulator.ui.common.stormTvFocusRing
@@ -276,6 +277,10 @@ internal fun SettingsHeaderBar(
                     fontSize = 11.sp,
                 )
             }
+            StormHintTrigger(
+                title = pageTitle,
+                message = pageSubtitle,
+            )
             if (launchedInGame) {
                 Spacer(Modifier.width(8.dp))
                 val returnSrc = remember { MutableInteractionSource() }

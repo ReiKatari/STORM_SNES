@@ -175,6 +175,49 @@ public sealed unsafe class SnesEmulatorSession : IDisposable
         _audioOut.StereoPanoramaLevel = Math.Clamp(level, 0, 12);
     }
 
+    public void SetPeripheralDevice(int device)
+    {
+        lock (_coreLock)
+        {
+            if (_ctx != nint.Zero) NativeCoreBindings.storm_snes_set_peripheral_device(_ctx, device);
+        }
+    }
+
+    public void SetPointerInput(float normX, float normY, int buttonsMask, bool offscreen)
+    {
+        if (_ctx != nint.Zero) NativeCoreBindings.storm_snes_set_pointer_input(_ctx, normX, normY, buttonsMask, offscreen ? 1 : 0);
+    }
+
+    public void SetNssDipMask(int dipMask)
+    {
+        lock (_coreLock)
+        {
+            if (_ctx != nint.Zero) NativeCoreBindings.storm_snes_nss_set_dip(_ctx, dipMask);
+        }
+    }
+
+    public bool TryGetNssState(out int credits, out int timerSeconds, out int dipMask, out int flags)
+    {
+        credits = 0;
+        timerSeconds = 0;
+        dipMask = 0;
+        flags = 0;
+        if (_ctx == nint.Zero) return false;
+        int c = 0, t = 0, d = 0, f = 0;
+        int rc = NativeCoreBindings.storm_snes_nss_get_state(_ctx, &c, &t, &d, &f);
+        if (rc != 0) return false;
+        credits = c;
+        timerSeconds = t;
+        dipMask = d;
+        flags = f;
+        return true;
+    }
+
+    public bool IsMsu1Active()
+    {
+        return _ctx != nint.Zero && NativeCoreBindings.storm_snes_is_msu1_active(_ctx) != 0;
+    }
+
     public void ApplySettings(SnesAppSettings settings, bool hardcoreActive = false)
     {
         if (_ctx == nint.Zero || !NativeCoreBindings.IsAvailable) return;
@@ -226,6 +269,7 @@ public sealed unsafe class SnesEmulatorSession : IDisposable
         lock (_coreLock)
         {
             NativeCoreBindings.storm_snes_set_config(_ctx, &cfg);
+            NativeCoreBindings.storm_snes_set_msu1_volume(_ctx, Math.Clamp(settings.Msu1Volume, 0f, 2.0f));
             NativeCoreBindings.storm_snes_set_optimization_profile(_ctx, (int)settings.OptimizationProfile);
             NativeCoreBindings.storm_snes_set_compiler_config(
                 _ctx,

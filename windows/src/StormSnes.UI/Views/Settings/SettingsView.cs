@@ -151,6 +151,7 @@ public class SettingsView : Grid
             AuroraTactileFeedbackService.Instance.PlayAchievementChime();
             CommitSave(showBanner: true);
         };
+        StormTooltipHelper.SetTip(savePill, SnesLoc.T("SaveSettingsBtn"));
         topRight.Children.Add(savePill);
         topHeader.Children.Add(topRight);
         Grid.SetColumn(topRight, 1);
@@ -313,10 +314,12 @@ public class SettingsView : Grid
 
         foreach (var item in _tabButtons)
         {
+            string tabText = SnesLoc.T(item.Title);
             if (item.Button.Child is Grid g && g.Children.Count > 1 && g.Children[1] is TextBlock tb)
             {
-                tb.Text = SnesLoc.T(item.Title);
+                tb.Text = tabText;
             }
+            StormTooltipHelper.SetTip(item.Button, tabText);
         }
         LoadTab(_activeTabIndex, preserveScroll: true);
     }
@@ -358,6 +361,7 @@ public class SettingsView : Grid
             }
             LoadTab(idx);
         };
+        StormTooltipHelper.SetTip(btn, SnesLoc.T(title));
         _tabsRail.Children.Add(btn);
         _tabButtons.Add((idx, icon, title, btn));
     }
@@ -2738,6 +2742,7 @@ public class SettingsView : Grid
     private Control CreateCheck(string label, bool initial, Action<bool> onChange)
     {
         var cb = new AuroraNeonCheckBox { Label = label, IsChecked = initial, Margin = new Thickness(0, 2) };
+        StormTooltipHelper.SetTip(cb, label);
         cb.IsCheckedChanged += (_, chk) =>
         {
             onChange(chk);
@@ -2756,6 +2761,8 @@ public class SettingsView : Grid
         var lbl = new TextBlock { Text = FormatSliderLabel(label, initVal, unit), FontSize = 11, Foreground = StormThemeBrushes.BodyText, TextWrapping = TextWrapping.Wrap };
         g.Children.Add(lbl);
         var slider = new AuroraVolumetricSlider { Minimum = min, Maximum = max, Value = Math.Clamp(initVal, min, max), Height = 24 };
+        StormTooltipHelper.SetTip(g, label);
+        StormTooltipHelper.SetTip(slider, label);
         slider.ValueChanged += (_, val) =>
         {
             double qv = quantize != null ? quantize(val) : val;
@@ -2807,12 +2814,18 @@ public class SettingsView : Grid
             ItemsSource = options,
             SelectedIndex = clamped
         };
+        string initialTip = string.IsNullOrWhiteSpace(descText.Text) ? label : descText.Text;
+        StormTooltipHelper.SetTip(g, initialTip);
+        StormTooltipHelper.SetTip(combo, initialTip);
         combo.SelectionChanged += (_, _) =>
         {
             if (combo.SelectedIndex >= 0)
             {
                 int idx = combo.SelectedIndex;
                 descText.Text = idx < descriptions.Length ? descriptions[idx] : string.Empty;
+                string updatedTip = string.IsNullOrWhiteSpace(descText.Text) ? label : descText.Text;
+                StormTooltipHelper.SetTip(g, updatedTip);
+                StormTooltipHelper.SetTip(combo, updatedTip);
                 onSelect(idx);
                 CommitSave();
                 if (reloadAfter)
@@ -2847,6 +2860,8 @@ public class SettingsView : Grid
             ItemsSource = options,
             SelectedIndex = Math.Clamp(selectedIndex, 0, Math.Max(0, options.Length - 1))
         };
+        StormTooltipHelper.SetTip(g, label);
+        StormTooltipHelper.SetTip(combo, label);
         combo.SelectionChanged += (_, _) =>
         {
             if (combo.SelectedIndex >= 0)
@@ -2877,6 +2892,8 @@ public class SettingsView : Grid
             Margin = new Thickness(0, 0, 12, 0)
         });
         var tb = new TextBox { Text = initial, HorizontalAlignment = HorizontalAlignment.Right, MinWidth = 200, MaxWidth = 260, Width = 240, Height = 30 };
+        StormTooltipHelper.SetTip(g, label);
+        StormTooltipHelper.SetTip(tb, label);
         tb.TextChanged += (_, _) =>
         {
             onChange(tb.Text ?? string.Empty);
@@ -2900,6 +2917,8 @@ public class SettingsView : Grid
             Margin = new Thickness(0, 0, 12, 0)
         });
         var tb = new TextBox { Text = initial, Height = 30, MinWidth = 0 };
+        StormTooltipHelper.SetTip(g, label);
+        StormTooltipHelper.SetTip(tb, label);
         tb.TextChanged += (_, _) => onTextChange(tb.Text ?? string.Empty);
         g.Children.Add(tb);
         Grid.SetColumn(tb, 1);
@@ -2914,6 +2933,7 @@ public class SettingsView : Grid
             HorizontalContentAlignment = HorizontalAlignment.Center,
             VerticalContentAlignment = VerticalAlignment.Center
         };
+        StormTooltipHelper.SetTip(btn, SnesLoc.T("BtnBrowse"));
         btn.Click += async (_, _) =>
         {
             var top = TopLevel.GetTopLevel(this);
