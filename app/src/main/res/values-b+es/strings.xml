@@ -237,7 +237,7 @@
     <string name="update_latest">Tienes la última versión %s</string>
     <string name="update_available_fmt">Actualización disponible: %s</string>
     <string name="update_dialog_title">Actualización disponible</string>
-    <string name="update_dialog_size_mb_fmt">%.1f MB tamaño</string>
+    <string name="update_dialog_size_mb_fmt">%1$.1f MB tamaño</string>
     <string name="update_now">Actualizar</string>
     <string name="update_skip">Omitir</string>
     <string name="update_install">Instalar actualización</string>
@@ -973,7 +973,7 @@
     <string name="vk_instance_api_fmt">API instancia %s</string>
     <string name="vk_storm_driver_desc">Paquete unificado multi-SO Qualcomm Adreno 6xx/7xx/8xx (STORM GAMES WORLD + GitHub).</string>
     <string name="vk_custom_driver_fallback">Controlador Vulkan personalizado</string>
-    <string name="err_generic">Error</string>
+    <string name="err_generic">Error inesperado</string>
     <string name="ra_label_ok">OK</string>
     <string name="bios_ok_fmt">%s correcto</string>
     <string name="err_network_unavailable">Red no disponible</string>
@@ -1065,7 +1065,7 @@
     <string name="pm_palette_1">Clásica (Alto contraste)</string>
     <string name="pm_palette_10">Azul</string>
     <string name="pm_palette_11">Vector azul</string>
-    <string name="pm_palette_12">Sepia</string>
+    <string name="pm_palette_12">Sepia clásico</string>
     <string name="pm_palette_13">Blanco y negro invertido</string>
     <string name="pm_palette_2">Blanco y negro</string>
     <string name="pm_palette_3">Verde</string>
