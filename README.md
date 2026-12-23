@@ -10,7 +10,7 @@
 
 > Бесплатный кроссплатформенный 16-битный эмулятор Super Nintendo (SNES), Super Famicom, Satellaview, Sufami Turbo, Nintendo Super System и MSU-1 для Android и Windows x64 на базе Snes9x.
 
-**Версия:** `1.4.18` | **GitHub:** [ReiKatari/STORM_SNES](https://github.com/ReiKatari/STORM_SNES) | **Релизы:** [GitHub Releases](https://github.com/ReiKatari/STORM_SNES/releases/tag/1.4.18) | **STORM GAMES WORLD:** [Страница каталога](https://stormgamesworld.ru/programs?repo=STORM_SNES) | **Конфиденциальность:** [PRIVACY_POLICY.md](PRIVACY_POLICY.md) | **Лицензии:** [THIRD_PARTY_LICENSES.md](THIRD_PARTY_LICENSES.md)
+**Версия:** `1.4.19` | **GitHub:** [ReiKatari/STORM_SNES](https://github.com/ReiKatari/STORM_SNES) | **Релизы:** [GitHub Releases](https://github.com/ReiKatari/STORM_SNES/releases/tag/1.4.19) | **STORM GAMES WORLD:** [Страница каталога](https://stormgamesworld.ru/programs?repo=STORM_SNES) | **Конфиденциальность:** [PRIVACY_POLICY.md](PRIVACY_POLICY.md) | **Лицензии:** [THIRD_PARTY_LICENSES.md](THIRD_PARTY_LICENSES.md)
 
 ## О проекте
 
@@ -36,18 +36,18 @@
 | **Satellaview / Sufami Turbo** | `.bs`, `.st`, `.sfc`, `.zip` | Спутниковые и двойные картриджи |
 | **SNES MSU-1** | `.sfc` + `.msu` + `.pcm` | Потоковое CD-качество звука |
 
-### Пакеты релиза `1.4.18`
+### Пакеты релиза `1.4.19`
 
 | Платформа | Файл | Описание |
 | --- | --- | --- |
-| Android (arm64-v8a, armeabi-v7a, x86_64) | `STORM_SNES_1.4.18.apk` | Подписанный установочный APK (Android 8.0+, API 26+) |
-| Windows x64 (Установщик) | `STORM_SNES_1.4.18_Setup.exe` | Подписанный установщик Windows 10/11 (x64) |
-| Windows x64 (Portable) | `STORM_SNES_1.4.18_Windows.zip` | Портативный архив с нативным ядром DLL |
+| Android (arm64-v8a, armeabi-v7a, x86_64) | `STORM_SNES_1.4.19.apk` | Подписанный установочный APK (Android 8.0+, API 26+) |
+| Windows x64 (Установщик) | `STORM_SNES_1.4.19_Setup.exe` | Подписанный установщик Windows 10/11 (x64) |
+| Windows x64 (Portable) | `STORM_SNES_1.4.19_Windows.zip` | Портативный архив с нативным ядром DLL |
 
 ## Ключевые возможности
 
 - **Snes9x и STORM COMPILER:** высокая точность сопроцессоров, SIMD-оптимизации с выбором CPUID на x86_64 и NEON на ARM64, оптимизированные флаги компоновщика Release (`/Gy`, `/OPT:REF`, `/OPT:ICF`, `--gc-sections`, выравнивание 16 КБ на Android).
-- **Графика, драйверы и скины:** Vulkan 1.1 / GLES 3.0, шейдеры RetroArch `.slang`/`.slangp`, калибровка ТВ, аутентичные 3D-скины, безелы и пользовательские драйверы Vulkan / Turnip (`libadrenotools`).
+- **Графика, драйверы и скины:** Vulkan 1.1 / GLES 3.0, шейдеры RetroArch `.slang`/`.slangp`, калибровка ТВ, аутентичные 3D-скины, безели и пользовательские драйверы Vulkan / Turnip (`libadrenotools`).
 - **Звук:** поддержка MSU-1, низколатентный Oboe и двухступенчатая стереопанорама DSP с кэшированием коэффициентов по частоте дискретизации.
 - **Игровой процесс:** быстрые сохранения и загрузка (слот 0, `F5`/`F8`), перемотка (Rewind), ускорение, читы, поиск по памяти RAM, RetroAchievements и мультиплеер.
 - **Единое хранилище на Android:** все пользовательские данные автоматически организуются в `/storage/emulated/0/STORM SNES/` с 13 стандартными подпапками (`bios`, `saves`, `states`, `cheats`, `covers`, `screenshots`, `shaders`, `bezels`, `roms`, `logs`, `settings`, `drivers`, `cache`) и безопасным резервным режимом Scoped Storage.
@@ -58,7 +58,7 @@
 
 ### Быстрый старт (Android и Windows)
 
-1. Установите `STORM_SNES_1.4.18.apk` (Android 8.0+) или `STORM_SNES_1.4.18_Setup.exe` / распакуйте `STORM_SNES_1.4.18_Windows.zip` (Windows 10/11 x64).
+1. Установите `STORM_SNES_1.4.19.apk` (Android 8.0+) или `STORM_SNES_1.4.19_Setup.exe` / распакуйте `STORM_SNES_1.4.19_Windows.zip` (Windows 10/11 x64).
 2. При первом запуске на Android разрешите доступ к хранилищу, чтобы приложение создало каталог `/storage/emulated/0/STORM SNES/` (при отказе автоматически используется защищенное хранилище приложения).
 3. Укажите папку с играми `.sfc`, `.smc`, `.bs`, `.st`, `.zip` или `.7z` (либо поместите файлы в `/storage/emulated/0/STORM SNES/roms/`).
 4. Запустите игру из библиотеки, настройте шейдеры, 3D-скин или безел и используйте слоты быстрого сохранения.
