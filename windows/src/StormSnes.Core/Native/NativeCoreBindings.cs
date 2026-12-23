@@ -499,6 +499,11 @@ public static unsafe class NativeCoreBindings
     [DllImport(DllName, CallingConvention = CallingConvention.Cdecl)] public static extern void storm_snes_set_keys(nint ctx, uint mask);
     [DllImport(DllName, CallingConvention = CallingConvention.Cdecl)] public static extern void storm_snes_set_port_keys(nint ctx, int port, uint mask);
     [DllImport(DllName, CallingConvention = CallingConvention.Cdecl)] public static extern void storm_snes_set_player_keys(nint ctx, int player_0_to_4, uint mask);
+    [DllImport(DllName, CallingConvention = CallingConvention.Cdecl)] public static extern void storm_snes_set_peripheral_device(nint ctx, int device);
+    [DllImport(DllName, CallingConvention = CallingConvention.Cdecl)] public static extern void storm_snes_set_pointer_input(nint ctx, float norm_x, float norm_y, int buttons_mask, int offscreen);
+    [DllImport(DllName, CallingConvention = CallingConvention.Cdecl)] public static extern int storm_snes_set_sufami_slot_b(nint ctx, [MarshalAs(UnmanagedType.LPUTF8Str)] string? slot_b_path);
+    [DllImport(DllName, CallingConvention = CallingConvention.Cdecl)] public static extern int storm_snes_nss_get_state(nint ctx, int* out_credits, int* out_timer_seconds, int* out_dip_mask, int* out_flags);
+    [DllImport(DllName, CallingConvention = CallingConvention.Cdecl)] public static extern void storm_snes_nss_set_dip(nint ctx, int dip_mask);
     [DllImport(DllName, CallingConvention = CallingConvention.Cdecl)] public static extern int storm_snes_run_frame(nint ctx);
     [DllImport(DllName, CallingConvention = CallingConvention.Cdecl)] public static extern void storm_snes_set_fast_forward(nint ctx, float mult);
 
@@ -507,6 +512,8 @@ public static unsafe class NativeCoreBindings
     [DllImport(DllName, CallingConvention = CallingConvention.Cdecl)] public static extern int storm_snes_get_raw_frame_rgba(nint ctx, uint** out_ptr, int* out_w, int* out_h);
 
     [DllImport(DllName, CallingConvention = CallingConvention.Cdecl)] public static extern int storm_snes_read_audio(nint ctx, short* dst_interleaved, int max_frames);
+    [DllImport(DllName, CallingConvention = CallingConvention.Cdecl)] public static extern void storm_snes_set_msu1_volume(nint ctx, float volume);
+    [DllImport(DllName, CallingConvention = CallingConvention.Cdecl)] public static extern int storm_snes_is_msu1_active(nint ctx);
     [DllImport(DllName, CallingConvention = CallingConvention.Cdecl)] public static extern void storm_snes_set_audio_buffer_level(nint ctx, float fill_ratio);
     [DllImport(DllName, CallingConvention = CallingConvention.Cdecl)] public static extern void storm_snes_set_rewind_active(nint ctx, int active);
     [DllImport(DllName, CallingConvention = CallingConvention.Cdecl)] public static extern void storm_snes_flush_rewind_audio(nint ctx);

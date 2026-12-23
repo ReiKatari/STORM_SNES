@@ -28,8 +28,11 @@ import androidx.compose.ui.unit.sp
 import com.stormsnes.emulator.R
 import com.stormsnes.emulator.ui.theme.WatermelonMono
 import com.stormsnes.emulator.model.ConsoleSystem
+import com.stormsnes.emulator.model.OverlayLayoutPreset
 import com.stormsnes.emulator.model.RightStickMapping
 import com.stormsnes.emulator.model.SystemOverlayProfile
+import com.stormsnes.emulator.ui.emulator.skin.Skin3DRepository
+import com.stormsnes.emulator.ui.emulator.skin.Skin3DTouchAlignmentMapper
 import com.stormsnes.emulator.ui.emulator.skin.SnesSkinId
 import ru.stormgames.snes.NativeCore
 
@@ -65,6 +68,7 @@ fun VirtualGamepadOverlay(
     rewindSpeedMultiplier: Float = 1.0f,
     onRewindSpeedMultiplierChanged: (Float) -> Unit = {},
     onFastForwardActiveChanged: (Boolean) -> Unit = { _ -> onToggleFastForward() },
+    skinId: SnesSkinId = SnesSkinId.NONE,
 ) {
     val context = LocalContext.current
     val density = LocalDensity.current
@@ -110,8 +114,29 @@ fun VirtualGamepadOverlay(
                 safeLeftPx = safeL, safeTopPx = safeT, safeRightPx = safeR, safeBottomPx = safeB, densityPx = density.density,
             )
         }
-        val rects = remember(wPx, hPx, system, profile, safeL, safeT, safeR, safeB, density.density, effectiveLayout) {
+        val rawRects = remember(wPx, hPx, system, profile, safeL, safeT, safeR, safeB, density.density, effectiveLayout) {
             computeOverlayControlRects(wPx, hPx, system, profile, safeL, safeT, safeR, safeB, density.density, effectiveLayout)
+        }
+        val rects = remember(
+            rawRects, context, skinId, system, effectiveLayout, wPx, hPx,
+            profile.layoutPreset, profile.swapDpadAndStick, safeL, safeT, safeR, safeB,
+        ) {
+            alignSnesRectsWithSkin3D(
+                context = context,
+                rects = rawRects,
+                system = system,
+                skinId = skinId,
+                preset = OverlayLayoutPreset.fromKey(profile.layoutPreset),
+                isLandscape = effectiveLayout.isLandscape,
+                containerW = wPx,
+                containerH = hPx,
+                swapDpadAndStick = profile.swapDpadAndStick,
+                safeLeftPx = safeL,
+                safeTopPx = safeT,
+                safeRightPx = safeR,
+                safeBottomPx = safeB,
+                dockRect = effectiveLayout.dockBarRect,
+            )
         }
 
         val dispatcherMod = Modifier.fillMaxSize().gamepadTouchDispatcher(
@@ -246,4 +271,56 @@ fun VirtualGamepadOverlay(
             )
         }
     }
+}
+
+private fun alignSnesRectsWithSkin3D(
+    context: android.content.Context,
+    rects: ResolvedControlRects,
+    system: ConsoleSystem,
+    skinId: SnesSkinId,
+    preset: OverlayLayoutPreset,
+    isLandscape: Boolean,
+    containerW: Float,
+    containerH: Float,
+    swapDpadAndStick: Boolean,
+    safeLeftPx: Float,
+    safeTopPx: Float,
+    safeRightPx: Float,
+    safeBottomPx: Float,
+    dockRect: androidx.compose.ui.geometry.Rect,
+): ResolvedControlRects {
+    if (skinId == SnesSkinId.NONE || preset == OverlayLayoutPreset.CUSTOM) return rects
+    val styleKey = Skin3DRepository.resolveStyleForSkin(skinId) ?: return rects
+    val platKey = (skinId.system ?: system).name.lowercase()
+    val regions = Skin3DTouchAlignmentMapper.resolveComposeRegions(
+        context = context,
+        skinAssetPathOrId = "${platKey}__${styleKey}",
+        isLandscape = isLandscape,
+        containerWidth = containerW,
+        containerHeight = containerH,
+    )
+    if (regions.isEmpty()) return rects
+
+    val minYFloor = if (!isLandscape && !dockRect.isEmpty) maxOf(safeTopPx, dockRect.bottom + 4f) else safeTopPx
+    fun alignedCenter(key: String, halfW: Float, halfH: Float, fallback: Offset): Offset {
+        val reg = regions[key] ?: return fallback
+        val cxRaw = if (swapDpadAndStick) (containerW - reg.center.x) else reg.center.x
+        val minX = safeLeftPx + halfW + 2f
+        val maxX = (containerW - safeRightPx - halfW - 2f).coerceAtLeast(minX)
+        val minY = minYFloor + halfH + 2f
+        val maxY = (containerH - safeBottomPx - halfH - 2f).coerceAtLeast(minY)
+        return Offset(cxRaw.coerceIn(minX, maxX), reg.center.y.coerceIn(minY, maxY))
+    }
+
+    return rects.copy(
+        dpadCenter = alignedCenter("dpad", rects.dpadRadius, rects.dpadRadius, rects.dpadCenter),
+        btnACenter = alignedCenter("a", rects.btnARadius, rects.btnARadius, rects.btnACenter),
+        btnBCenter = alignedCenter("b", rects.btnBRadius, rects.btnBRadius, rects.btnBCenter),
+        btnXCenter = alignedCenter("x", rects.btnXRadius, rects.btnXRadius, rects.btnXCenter),
+        btnYCenter = alignedCenter("y", rects.btnYRadius, rects.btnYRadius, rects.btnYCenter),
+        selectCenter = alignedCenter("select", rects.selectW * 0.5f, rects.selectH * 0.5f, rects.selectCenter),
+        startCenter = alignedCenter("start", rects.startW * 0.5f, rects.startH * 0.5f, rects.startCenter),
+        shoulderLCenter = alignedCenter("l", rects.shoulderLW * 0.5f, rects.shoulderLH * 0.5f, rects.shoulderLCenter),
+        shoulderRCenter = alignedCenter("r", rects.shoulderRW * 0.5f, rects.shoulderRH * 0.5f, rects.shoulderRCenter),
+    )
 }

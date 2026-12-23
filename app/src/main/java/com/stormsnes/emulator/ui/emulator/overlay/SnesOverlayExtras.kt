@@ -12,6 +12,7 @@ import com.stormsnes.emulator.R
 import com.stormsnes.emulator.data.SnesPrefs
 import com.stormsnes.emulator.model.ConsoleSystem
 import com.stormsnes.emulator.model.SystemOverlayProfile
+import ru.stormgames.snes.NativeCore
 
 internal val DEFAULT_HOTKEY_ORDER: List<String> = com.stormsnes.emulator.model.DEFAULT_HOTKEY_ORDER
 
@@ -161,6 +162,7 @@ internal object SnesOverlayExtras {
     const val PERIPH_JUSTIFIER = 5
 
     @Volatile private var prefs: SharedPreferences? = null
+    @Volatile var activeNativeHandle: Long = 0L
 
     private val dpadStyleMap = HashMap<ConsoleSystem, MutableState<String>>()
     private val hotkeyPlacementMap = HashMap<ConsoleSystem, MutableState<String>>()
@@ -277,11 +279,23 @@ internal object SnesOverlayExtras {
         prefs?.edit()?.putBoolean("${sys.name.lowercase()}_hk_swap_sides", show)?.apply()
     }
 
-    fun setPeripheralMode(context: Context, mode: Int) {
+    fun toNativeExpansionDevice(mode: Int): Int = when (mode) {
+        PERIPH_MULTITAP_5P -> NativeCore.EXP_DEVICE_MULTITAP
+        PERIPH_SUPER_SCOPE -> NativeCore.EXP_DEVICE_SUPERSCOPE
+        PERIPH_SNES_MOUSE -> NativeCore.EXP_DEVICE_MOUSE
+        PERIPH_JUSTIFIER -> NativeCore.EXP_DEVICE_JUSTIFIER
+        else -> NativeCore.EXP_DEVICE_PAD
+    }
+
+    fun setPeripheralMode(context: Context, mode: Int, nativeHandle: Long = 0L) {
         ensureInit(context)
         val m = mode.coerceIn(0, 5)
         peripheralModeState.intValue = m
         prefs?.edit()?.putInt("peripheral_mode", m)?.apply()
+        val h = if (nativeHandle != 0L) nativeHandle else activeNativeHandle
+        if (h != 0L) {
+            runCatching { NativeCore.nativeSetPeripheralDevice(h, toNativeExpansionDevice(m)) }
+        }
     }
 
     fun setPointerAimMode(context: Context, aim: Boolean) {
@@ -290,11 +304,15 @@ internal object SnesOverlayExtras {
         prefs?.edit()?.putBoolean("pointer_aim_mode", aim)?.apply()
     }
 
-    fun toggleNssDip(context: Context, bit: Int) {
+    fun toggleNssDip(context: Context, bit: Int, nativeHandle: Long = 0L) {
         ensureInit(context)
         val next = nssDipMaskState.intValue xor (1 shl bit.coerceIn(0, 7))
         nssDipMaskState.intValue = next
         prefs?.edit()?.putInt("nss_dip_mask", next)?.apply()
+        val h = if (nativeHandle != 0L) nativeHandle else activeNativeHandle
+        if (h != 0L) {
+            runCatching { NativeCore.nativeNssSetDip(h, next) }
+        }
     }
 
     fun setMotionTiltEnabled(context: Context, enabled: Boolean) {

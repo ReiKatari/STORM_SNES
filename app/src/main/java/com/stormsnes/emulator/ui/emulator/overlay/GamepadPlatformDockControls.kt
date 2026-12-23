@@ -11,6 +11,8 @@ import androidx.compose.animation.core.tween
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.focusable
+import androidx.compose.foundation.hoverable
 import androidx.compose.foundation.gestures.awaitEachGesture
 import androidx.compose.foundation.gestures.awaitFirstDown
 import androidx.compose.foundation.layout.Arrangement
@@ -66,6 +68,7 @@ import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.stormsnes.emulator.model.ConsoleSystem
+import com.stormsnes.emulator.ui.common.stormTvFocusRing
 import com.stormsnes.emulator.ui.theme.SpaceGrotesk
 import com.stormsnes.emulator.ui.theme.WatermelonMono
 import ru.stormgames.snes.NativeCore
@@ -74,10 +77,7 @@ internal fun hasSystemExtraControls(
     system: ConsoleSystem,
     pointerActive: Boolean,
     isMsu1Active: Boolean,
-): Boolean = pointerActive ||
-    system == ConsoleSystem.NSS ||
-    system == ConsoleSystem.SATELLAVIEW ||
-    system == ConsoleSystem.SUFAMI_TURBO
+): Boolean = pointerActive
 
 private data class SystemToggleSpec(
     val icon: ImageVector,
@@ -204,7 +204,9 @@ internal fun StormDrawerIconButton(
     val curBridge by rememberUpdatedState(speedGestureBridge)
 
     val gestureMod = if (speedGestureBridge != null) {
-        Modifier.pointerInput(speedGestureBridge) {
+        Modifier
+            .focusable(interactionSource = interactionSource)
+            .pointerInput(speedGestureBridge) {
             awaitEachGesture {
                 val down = awaitFirstDown(requireUnconsumed = false)
                 down.consume()
@@ -258,6 +260,8 @@ internal fun StormDrawerIconButton(
             .clip(shape)
             .background(bgColor)
             .border(if (active) 1.5.dp else 1.0.dp, borderColor, shape)
+            .hoverable(interactionSource)
+            .stormTvFocusRing(interactionSource, shape = shape)
             .then(gestureMod),
         contentAlignment = Alignment.Center,
     ) {
@@ -295,6 +299,7 @@ internal fun SystemControlsToggleButton(
     val pillBg by animateColorAsState(if (expanded) borderGlow.copy(alpha = 0.28f) else Color(0xCC111827), tween(220), label = "sysPillBg")
     val pillBorder by animateColorAsState(if (expanded) borderGlow else spec.accent.copy(alpha = 0.58f), tween(220), label = "sysPillBorder")
     val pillTint by animateColorAsState(if (expanded) borderGlow else spec.accent, tween(220), label = "sysPillTint")
+    val interactionSource = remember { MutableInteractionSource() }
     if (pillMode) {
         val pillShape = RoundedCornerShape(9.dp)
         Row(
@@ -303,7 +308,9 @@ internal fun SystemControlsToggleButton(
                 .clip(pillShape)
                 .background(pillBg)
                 .border(if (expanded) 1.4.dp else 1.0.dp, pillBorder, pillShape)
-                .clickable(onClick = onClick)
+                .hoverable(interactionSource)
+                .stormTvFocusRing(interactionSource, shape = pillShape)
+                .clickable(interactionSource = interactionSource, indication = null, onClick = onClick)
                 .padding(horizontal = 8.dp),
             verticalAlignment = Alignment.CenterVertically,
             horizontalArrangement = Arrangement.spacedBy(4.dp),
@@ -323,7 +330,9 @@ internal fun SystemControlsToggleButton(
             .clip(shape)
             .background(boxBg)
             .border(if (expanded) 1.5.dp else 1.0.dp, pillBorder, shape)
-            .clickable(onClick = onClick),
+            .hoverable(interactionSource)
+            .stormTvFocusRing(interactionSource, shape = shape)
+            .clickable(interactionSource = interactionSource, indication = null, onClick = onClick),
     ) {
         Icon(spec.icon, contentDescription = spec.tag, tint = pillTint, modifier = Modifier.align(Alignment.Center).size(iconSizeDp))
         Icon(if (expanded) Icons.Filled.KeyboardArrowUp else Icons.Filled.KeyboardArrowDown, contentDescription = null, tint = pillTint, modifier = Modifier.align(Alignment.BottomEnd).padding(2.dp).size(9.dp))

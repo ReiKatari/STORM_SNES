@@ -1,5 +1,4 @@
 package com.stormsnes.emulator.ui.emulator
-
 import android.content.Context
 import android.graphics.Bitmap
 import android.os.BatteryManager
@@ -71,6 +70,7 @@ import com.stormsnes.emulator.model.ConsoleSystem
 import com.stormsnes.emulator.model.RomEntry
 import com.stormsnes.emulator.ui.common.LocalIsTvMode
 import com.stormsnes.emulator.ui.common.StormBackButtonBottomPadding
+import com.stormsnes.emulator.ui.common.StormHintTrigger
 import com.stormsnes.emulator.ui.common.StormRequestInitialFocus
 import com.stormsnes.emulator.ui.common.UnifiedBackButton
 import com.stormsnes.emulator.ui.common.bouncingClickable
@@ -349,6 +349,10 @@ fun PauseMenuOverlay(
                             Text(stringResource(R.string.pause_customize), color = colors.text, fontFamily = SpaceGrotesk, fontSize = 11.5.sp, fontWeight = FontWeight.SemiBold)
                         }
                     }
+                    StormHintTrigger(
+                        title = stringResource(R.string.pause_paused_label),
+                        message = stringResource(R.string.pause_confirm_exit),
+                    )
                 }
                     }
                     Column(
@@ -511,6 +515,10 @@ fun PauseMenuOverlay(
                             Text(stringResource(R.string.pause_customize), color = colors.text, fontFamily = SpaceGrotesk, fontSize = 11.5.sp, fontWeight = FontWeight.SemiBold)
                         }
                     }
+                    StormHintTrigger(
+                        title = stringResource(R.string.pause_paused_label),
+                        message = stringResource(R.string.pause_confirm_exit),
+                    )
                 }
             }
             }

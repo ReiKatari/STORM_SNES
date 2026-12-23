@@ -96,6 +96,7 @@ public class EmulationPauseOverlay : Border
         var resumeBtn = new AuroraVolumetricButton { IsHero = true, Height = 36, MinWidth = 136, Padding = new Thickness(14, 0) };
         _resumeBtnLabel = new TextBlock { Text = SnesLoc.T("PauseBtnResume"), FontSize = 12.5, FontWeight = FontWeight.Bold, Foreground = Brushes.White, HorizontalAlignment = HorizontalAlignment.Center, VerticalAlignment = VerticalAlignment.Center };
         resumeBtn.Content = _resumeBtnLabel;
+        StormTooltipHelper.SetTip(resumeBtn, SnesLoc.T("PauseEscResume"));
         resumeBtn.Click += (_, _) => ResumeRequested?.Invoke();
         header.Children.Add(resumeBtn);
         Grid.SetColumn(resumeBtn, 1);
@@ -189,9 +190,18 @@ public class EmulationPauseOverlay : Border
             _tabLabels[5].Text = SnesLoc.T("PauseTabSensors");
             _tabLabels[6].Text = SnesLoc.T("PauseTabRam");
         }
+        for (int i = 0; i < _tabBar.Children.Count && i < _tabLabels.Count; i++)
+        {
+            if (_tabBar.Children[i] is Border tabBorder)
+            {
+                StormTooltipHelper.SetTip(tabBorder, _tabLabels[i].Text);
+            }
+        }
         _bottomRewindLabel.Text = SnesLoc.T("PauseBtnRewind");
         _bottomResetLabel.Text = SnesLoc.T("PauseBtnReset");
         _bottomExitLabel.Text = SnesLoc.T("PauseBtnExitLib");
+        StormTooltipHelper.SetTip(_bottomPills[1], SnesLoc.T("PauseBtnReset"));
+        StormTooltipHelper.SetTip(_bottomPills[2], SnesLoc.T("PauseBtnExitLib"));
         UpdateBannerTelemetry();
         RefreshTab();
     }
@@ -234,6 +244,7 @@ public class EmulationPauseOverlay : Border
             _activeTab = idx;
             RefreshTab();
         };
+        StormTooltipHelper.SetTip(b, title);
         _tabBar.Children.Add(b);
     }
 
@@ -254,7 +265,7 @@ public class EmulationPauseOverlay : Border
         bool hc = StormSnesUiState.Instance.Emulator.IsHardcoreMode;
         _bottomRewindBtn.IsEnabled = !hc;
         _bottomRewindBtn.Opacity = hc ? 0.42 : 1.0;
-        ToolTip.SetTip(_bottomRewindBtn, hc ? SnesLoc.T("CoreRewindHardcoreBlocked") : null);
+        StormTooltipHelper.SetTip(_bottomRewindBtn, hc ? SnesLoc.T("CoreRewindHardcoreBlocked") : SnesLoc.T("PauseBtnRewind"));
 
         _bodyPanel.Children.Clear();
         switch (_activeTab)
@@ -359,7 +370,7 @@ public class EmulationPauseOverlay : Border
             {
                 loadBtn.IsEnabled = false;
                 loadBtn.Opacity = 0.42;
-                ToolTip.SetTip(loadBtn, SnesLoc.T("CoreLoadHardcoreBlocked"));
+                StormTooltipHelper.SetTip(loadBtn, SnesLoc.T("CoreLoadHardcoreBlocked"));
             }
             btns.Children.Add(loadBtn);
             row.Children.Add(btns);
@@ -511,7 +522,7 @@ public class EmulationPauseOverlay : Border
         {
             ocSlider.IsEnabled = false;
             ocSlider.Opacity = 0.45;
-            ToolTip.SetTip(ocSlider, SnesLoc.T("CoreHardcoreActivated"));
+            StormTooltipHelper.SetTip(ocSlider, SnesLoc.T("CoreHardcoreActivated"));
         }
         _bodyPanel.Children.Add(ocSlider);
         _bodyPanel.Children.Add(CreateCombo(SnesLoc.T("SetFrameSkipLabel"),
@@ -978,7 +989,7 @@ public class EmulationPauseOverlay : Border
         {
             patchPill.IsEnabled = false;
             patchPill.Opacity = 0.42;
-            ToolTip.SetTip(patchPill, SnesLoc.T("CorePatchHardcoreBlocked"));
+            StormTooltipHelper.SetTip(patchPill, SnesLoc.T("CorePatchHardcoreBlocked"));
         }
         row.Children.Add(patchPill);
 
@@ -993,7 +1004,7 @@ public class EmulationPauseOverlay : Border
         {
             cheatPill.IsEnabled = false;
             cheatPill.Opacity = 0.42;
-            ToolTip.SetTip(cheatPill, SnesLoc.T("CheatsHardcoreLocked"));
+            StormTooltipHelper.SetTip(cheatPill, SnesLoc.T("CheatsHardcoreLocked"));
         }
         row.Children.Add(cheatPill);
         _bodyPanel.Children.Add(row);
@@ -1335,6 +1346,7 @@ public class EmulationPauseOverlay : Border
             AuroraTactileFeedbackService.Instance.PlayClick();
             onClick();
         };
+        StormTooltipHelper.SetTip(b, text);
         return b;
     }
 
@@ -1356,6 +1368,7 @@ public class EmulationPauseOverlay : Border
             AuroraTactileFeedbackService.Instance.PlayClick();
             onClick();
         };
+        StormTooltipHelper.SetTip(b, text);
         return b;
     }
 
@@ -1364,6 +1377,8 @@ public class EmulationPauseOverlay : Border
         var g = new Grid { ColumnDefinitions = new ColumnDefinitions("*,230"), Margin = new Thickness(0, 2) };
         g.Children.Add(new TextBlock { Text = label, FontSize = 11.5, Foreground = StormThemeBrushes.BodyText, VerticalAlignment = VerticalAlignment.Center });
         var combo = new ComboBox { ItemsSource = options, SelectedIndex = Math.Clamp(selectedIdx, 0, Math.Max(0, options.Length - 1)), HorizontalAlignment = HorizontalAlignment.Stretch };
+        StormTooltipHelper.SetTip(g, label);
+        StormTooltipHelper.SetTip(combo, label);
         combo.SelectionChanged += (_, _) =>
         {
             if (combo.SelectedIndex >= 0) onChanged(combo.SelectedIndex);
@@ -1380,6 +1395,8 @@ public class EmulationPauseOverlay : Border
         var lbl = new TextBlock { Text = $"{label} {init:0.##} {unit}", FontSize = 11, Foreground = StormThemeBrushes.BodyText };
         g.Children.Add(lbl);
         var sld = new AuroraVolumetricSlider { Minimum = min, Maximum = max, Value = Math.Clamp(init, min, max), Height = 22 };
+        StormTooltipHelper.SetTip(g, label);
+        StormTooltipHelper.SetTip(sld, label);
         sld.ValueChanged += (_, v) =>
         {
             double qv = quantize != null ? quantize(v) : v;

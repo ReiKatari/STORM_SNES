@@ -364,7 +364,8 @@ internal class EmulatorInputBridge(
     }
 
     fun handlePointerTouch(ev: MotionEvent, screenRect: Rect): Boolean {
-        if (controller.nativeHandle == 0L || screenRect.width <= 1f || screenRect.height <= 1f) return false
+        val h = controller.nativeHandle
+        if (h == 0L || screenRect.width <= 1f || screenRect.height <= 1f) return false
         val action = ev.actionMasked
         val pressed = action == MotionEvent.ACTION_DOWN || action == MotionEvent.ACTION_MOVE
         val nx = ((ev.x - screenRect.left) / screenRect.width).coerceIn(0f, 1f)
@@ -377,19 +378,24 @@ internal class EmulatorInputBridge(
         } else if (action == MotionEvent.ACTION_MOVE) {
             pointerReticleNormalizedState.value = Offset(nx, ny)
         }
-        val bit = if (SnesOverlayExtras.peripheralModeState.intValue == SnesOverlayExtras.PERIPH_SNES_MOUSE) {
-            NativeCore.KEY_B
-        } else {
-            NativeCore.KEY_A
-        }
-        updateAtomicSlotMask(playerKeyMasks, 1) { if (pressed) it or bit else it and bit.inv() }
-        pushCombinedKeys()
+        val buttonsMask = if (pressed) 1 else 0
+        NativeCore.nativeSetPointerInput(h, nx, ny, buttonsMask, false)
         return action != MotionEvent.ACTION_UP && action != MotionEvent.ACTION_CANCEL
     }
 
     fun triggerPointerOffscreenReload() {
         pointerFlashPulseState.longValue = System.currentTimeMillis()
-        pulseCoreKey(1, NativeCore.KEY_B)
+        val h = controller.nativeHandle
+        if (h != 0L) {
+            val pos = pointerReticleNormalizedState.value ?: Offset(0.5f, 0.5f)
+            NativeCore.nativeSetPointerInput(h, pos.x, pos.y, 0, true)
+            activityScope.launch(Dispatchers.Main) {
+                delay(100L)
+                if (controller.nativeHandle == h) {
+                    NativeCore.nativeSetPointerInput(h, pos.x, pos.y, 0, false)
+                }
+            }
+        }
         controller.showToast("Reload")
     }
 
