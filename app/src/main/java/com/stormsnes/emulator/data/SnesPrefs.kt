@@ -183,7 +183,7 @@ object SnesPrefs {
 
     fun defaultOverlayFor(system: ConsoleSystem): SystemOverlayProfile = when (system) {
         ConsoleSystem.SNES -> SystemOverlayProfile(
-            layoutVersion = 11,
+            layoutVersion = 12,
             buttonStyle = "snes_na_purple",
             shaderOverlay = NativeCore.FILTER_NEAREST,
             hotkeyPlacement = "pinned_bar",
@@ -195,12 +195,12 @@ object SnesPrefs {
             showTranslateBtn = false,
             showStickToggleBtn = true,
             showSwapSidesBtn = true,
-            showTurboButtons = true,
+            showTurboButtons = false,
             portraitControls = OrientationControlsLayout.defaultPortrait(system),
             landscapeControls = OrientationControlsLayout.defaultLandscape(system),
         )
         ConsoleSystem.SFC -> SystemOverlayProfile(
-            layoutVersion = 11,
+            layoutVersion = 12,
             buttonStyle = "sfc_rainbow",
             shaderOverlay = NativeCore.FILTER_NEAREST,
             hotkeyPlacement = "pinned_bar",
@@ -212,12 +212,12 @@ object SnesPrefs {
             showTranslateBtn = false,
             showStickToggleBtn = true,
             showSwapSidesBtn = true,
-            showTurboButtons = true,
+            showTurboButtons = false,
             portraitControls = OrientationControlsLayout.defaultPortrait(system),
             landscapeControls = OrientationControlsLayout.defaultLandscape(system),
         )
         ConsoleSystem.SATELLAVIEW -> SystemOverlayProfile(
-            layoutVersion = 11,
+            layoutVersion = 12,
             buttonStyle = "bsx_broadcast",
             shaderOverlay = NativeCore.FILTER_NEAREST,
             hotkeyPlacement = "pinned_bar",
@@ -229,12 +229,12 @@ object SnesPrefs {
             showTranslateBtn = false,
             showStickToggleBtn = true,
             showSwapSidesBtn = true,
-            showTurboButtons = true,
+            showTurboButtons = false,
             portraitControls = OrientationControlsLayout.defaultPortrait(system),
             landscapeControls = OrientationControlsLayout.defaultLandscape(system),
         )
         ConsoleSystem.SUFAMI_TURBO -> SystemOverlayProfile(
-            layoutVersion = 11,
+            layoutVersion = 12,
             buttonStyle = "sufami_cyan",
             shaderOverlay = NativeCore.FILTER_NEAREST,
             hotkeyPlacement = "pinned_bar",
@@ -246,12 +246,12 @@ object SnesPrefs {
             showTranslateBtn = false,
             showStickToggleBtn = true,
             showSwapSidesBtn = true,
-            showTurboButtons = true,
+            showTurboButtons = false,
             portraitControls = OrientationControlsLayout.defaultPortrait(system),
             landscapeControls = OrientationControlsLayout.defaultLandscape(system),
         )
         ConsoleSystem.NSS -> SystemOverlayProfile(
-            layoutVersion = 11,
+            layoutVersion = 12,
             buttonStyle = "nss_arcade",
             shaderOverlay = NativeCore.FILTER_NEAREST,
             hotkeyPlacement = "pinned_bar",
@@ -264,12 +264,12 @@ object SnesPrefs {
             showTranslateBtn = false,
             showStickToggleBtn = true,
             showSwapSidesBtn = true,
-            showTurboButtons = true,
+            showTurboButtons = false,
             portraitControls = OrientationControlsLayout.defaultPortrait(system),
             landscapeControls = OrientationControlsLayout.defaultLandscape(system),
         )
         ConsoleSystem.MSU1 -> SystemOverlayProfile(
-            layoutVersion = 11,
+            layoutVersion = 12,
             buttonStyle = "msu1_symphony",
             shaderOverlay = NativeCore.FILTER_NEAREST,
             hotkeyPlacement = "pinned_bar",
@@ -281,7 +281,7 @@ object SnesPrefs {
             showTranslateBtn = false,
             showStickToggleBtn = true,
             showSwapSidesBtn = true,
-            showTurboButtons = true,
+            showTurboButtons = false,
             portraitControls = OrientationControlsLayout.defaultPortrait(system),
             landscapeControls = OrientationControlsLayout.defaultLandscape(system),
         )
@@ -977,8 +977,8 @@ object SnesPrefs {
                     )
                     dirty = true
                 }
-                if (current.layoutVersion < 11) {
-                    current = current.copy(layoutVersion = 11, showTurboButtons = true)
+                if (current.layoutVersion < 12) {
+                    current = current.copy(layoutVersion = 12, showTurboButtons = false)
                     dirty = true
                 }
                 val normMode = current.effectiveLeftControlMode()

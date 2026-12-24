@@ -36,9 +36,9 @@ public enum SnesSortMode
 }
 
 /// <summary>
-/// Scans user ROM folders for .gb, .gbc, .gba, .sgb, .zip, .7z using storm_snes_inspect_rom_file,
-/// tracks Favorites and Recently Played, and fetches/caches official boxart via bundled 9,132-title
-/// Libretro index (raw.githubusercontent.com + cdn.jsdelivr.net mirror) or RetroAchievements.
+/// Scans user ROM folders for .sfc, .smc, .swc, .fig, .mgd, .bs, .st, .msu, .zip, .7z using storm_snes_inspect_rom_file,
+/// tracks Favorites and Recently Played, and fetches/caches official boxart via Libretro
+/// index (raw.githubusercontent.com + cdn.jsdelivr.net mirror) or RetroAchievements.
 /// </summary>
 public sealed partial class SnesRomLibrary
 {
@@ -178,6 +178,7 @@ public sealed partial class SnesRomLibrary
             }
         }
 
+        var seenCanonPaths = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
         var discovered = new List<SnesRomRecord>();
         var unreachableDirs = new List<string>();
         var enumOpts = new EnumerationOptions
@@ -205,6 +206,9 @@ public sealed partial class SnesRomLibrary
                     foreach (string file in files)
                     {
                         if (ct.IsCancellationRequested) break;
+                        string canonPath = file;
+                        try { canonPath = Path.GetFullPath(file); } catch { }
+                        if (!seenCanonPaths.Add(canonPath)) continue;
                         var rec = InspectRomFile(file);
                         if (rec != null)
                         {

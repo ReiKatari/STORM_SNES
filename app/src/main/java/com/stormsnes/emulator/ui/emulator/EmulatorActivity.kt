@@ -371,7 +371,7 @@ class EmulatorActivity : AppCompatActivity(), SensorEventListener {
                 }
 
                 if (coreCfg.showFpsCounter) {
-                    MinimalFpsOverlayBadge(controller.fpsValueState.intValue, screenRect, wPx, safeT, safeR)
+                    MinimalFpsOverlayBadge(controller.fpsValueState, screenRect, wPx, safeT, safeR)
                 }
 
                 EmulatorToastsAndBannersHost(isLandscape, raBridge, controller.statusToastState.value)

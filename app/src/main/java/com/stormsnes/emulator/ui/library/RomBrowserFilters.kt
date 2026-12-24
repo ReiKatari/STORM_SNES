@@ -190,14 +190,14 @@ internal fun FilterChipsRow(
 
     @Composable
     fun platformLabel(filter: RomFilter): String = when (filter) {
-        RomFilter.ALL -> "${stringResource(R.string.info_platform)}: ${stringResource(R.string.filter_all)}"
+        RomFilter.ALL -> stringResource(R.string.filter_all_platforms)
         RomFilter.SNES -> stringResource(R.string.sgw_tab_snes)
         RomFilter.SFC -> stringResource(R.string.sgw_tab_sfc)
         RomFilter.SATELLAVIEW -> stringResource(R.string.sgw_tab_bsx)
         RomFilter.SUFAMI_TURBO -> stringResource(R.string.sgw_tab_sufami)
         RomFilter.NSS -> stringResource(R.string.sgw_tab_nss)
         RomFilter.MSU1 -> stringResource(R.string.sgw_tab_msu1)
-        else -> "${stringResource(R.string.info_platform)}: ${stringResource(R.string.filter_all)}"
+        else -> stringResource(R.string.filter_all_platforms)
     }
 
     @DrawableRes
