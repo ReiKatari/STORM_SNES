@@ -394,8 +394,8 @@ internal fun BoxScope.GamepadHotkeysAndDockLayer(
         // E250: Landscape wing hotkeys >= 46dp base (>= 1.5x larger than crushed hotkeys)
         val desiredBtnDp = (46.dp * hotkeyScale).coerceIn(38.dp, 54.dp)
         val fitW = ((sharedWingW - spacingDp * (maxCols - 1)) / maxCols.toFloat()).coerceAtLeast(36.dp)
-        val fitH = ((sharedGridMaxH - spacingDp * (maxRows - 1)) / maxRows.toFloat()).coerceAtLeast(28.dp)
-        val symmetricBtnDp = minOf(desiredBtnDp, fitW, fitH).coerceIn(28.dp, 54.dp)
+        val fitH = ((sharedGridMaxH - spacingDp * (maxRows - 1)) / maxRows.toFloat()).coerceAtLeast(34.dp)
+        val symmetricBtnDp = minOf(desiredBtnDp, fitW, fitH).coerceIn(34.dp, 54.dp)
 
         @Composable
         fun LandscapeWingColumn(wingRect: Rect, wingWidthDp: Dp, maxHeightDp: Dp, items: List<OrderedHotkeySpec>, isDpadSide: Boolean, isLeftWing: Boolean) {
