@@ -2,10 +2,10 @@
   "schema": "storm.emu.qa/1",
   "emulator": "STORM SNES",
   "package": "com.stormsnes.emulator",
-  "version": "1.4.20",
-  "version_code": 160,
+  "version": "1.4.21",
+  "version_code": 161,
   "artifact_path": "F:\\STORM SNES\\app\\build\\outputs\\apk\\release\\app-release.apk",
-  "artifact_sha256": "857b4caddf2260956672f6a940e014e36ecc21f57f5ea077dec565d49ade4ede",
+  "artifact_sha256": "1dc4b2ce15cde386d6456413f877bf09ff12751f3b130ac7f499a4c556789410",
   "device": {
     "serial": "R5CY52F0SKW",
     "model": "SM-S938B",

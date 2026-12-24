@@ -8,9 +8,9 @@
     <ImplicitUsings>enable</ImplicitUsings>
     <AssemblyName>STORM SNES</AssemblyName>
     <RootNamespace>StormSnes.Desktop</RootNamespace>
-    <Version>1.4.20</Version>
-    <AssemblyVersion>1.4.20.0</AssemblyVersion>
-    <FileVersion>1.4.20.0</FileVersion>
+    <Version>1.4.21</Version>
+    <AssemblyVersion>1.4.21.0</AssemblyVersion>
+    <FileVersion>1.4.21.0</FileVersion>
     <Company>STORM TEAM</Company>
     <Product>STORM SNES</Product>
     <Description>STORM SNES - Super Nintendo Entertainment System, Super Famicom, Satellaview, Sufami Turbo, NSS and MSU-1 Emulator</Description>

@@ -20,7 +20,7 @@ extern "C" {
   #define STORM_SNES_API __attribute__((visibility("default")))
 #endif
 
-#define STORM_SNES_VERSION_STRING "1.4.20"
+#define STORM_SNES_VERSION_STRING "1.4.21"
 
 /* Key bitmask (SNES Joypad + Nintendo Super System Arcade buttons) */
 enum {
