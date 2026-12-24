@@ -345,7 +345,11 @@ private fun computeLandscapeControlRects(env: LayoutMeasureEnv): ResolvedControl
         return bL + pad + span * frac
     }
 
-    val topReserve = maxOf(qR * 2f + dpPx(10f), dpPx(98f), (wingBot - wingTop) * 0.25f)
+    val wingH = (wingBot - wingTop).coerceAtLeast(dpPx(180f))
+    val hasPlatformToggleRow = system == ConsoleSystem.SATELLAVIEW || system == ConsoleSystem.SUFAMI_TURBO || system == ConsoleSystem.NSS || system == ConsoleSystem.MSU1
+    val estHkBtnPx = dpPx((46f * profile.hotkeyScale.coerceIn(0.85f, 1.35f)).coerceIn(38f, 54f))
+    val estHkBlockPx = estHkBtnPx * 2f + dpPx(6f) + (if (hasPlatformToggleRow) dpPx(32f) else 0f) + dpPx(16f)
+    val topReserve = maxOf(qR * 2f + dpPx(12f), maxOf(dpPx(104f), estHkBlockPx).coerceAtMost(wingH * 0.36f))
     val contentTop = (wingTop + topReserve).coerceAtMost(wingBot - dpPx(80f))
     val availWingH = (wingBot - contentTop).coerceAtLeast(dpPx(80f))
 

@@ -319,6 +319,8 @@ class StormSnesLayoutAndSkinsTest {
 
         for (plat in allPlatforms) {
             val base = SnesPrefs.defaultOverlayFor(plat.system)
+            assertEquals("SNES layoutVersion must bump to 12 for ${plat.name}", 12, base.layoutVersion)
+            assertFalse("Non-native turbo buttons must default off for ${plat.name}", base.showTurboButtons)
             for (swapped in listOf(false, true)) {
                 for (scalePct in listOf(100, 140)) {
                     for (spacingPct in listOf(100, 180)) {

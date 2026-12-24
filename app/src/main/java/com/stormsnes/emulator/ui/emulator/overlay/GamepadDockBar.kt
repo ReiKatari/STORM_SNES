@@ -369,7 +369,7 @@ internal fun BoxScope.GamepadHotkeysAndDockLayer(
         val lwDp = with(density) { lw.width.toDp() }
         val rwDp = with(density) { rw.width.toDp() }
         val topOffsetPx = with(density) { 4.dp.toPx() }
-        val gap8Px = with(density) { 8.dp.toPx() }
+        val gap8Px = with(density) { 12.dp.toPx() }
         val leftControlsTopPx = computeLeftWingControlsTopPx(profile, meta, rects) ?: lw.bottom
         val rightControlsTopPx = computeRightWingControlsTopPx(profile, meta, rects) ?: rw.bottom
         val minWingClearancePx = with(density) { 48.dp.toPx() }
@@ -394,8 +394,8 @@ internal fun BoxScope.GamepadHotkeysAndDockLayer(
         // E250: Landscape wing hotkeys >= 46dp base (>= 1.5x larger than crushed hotkeys)
         val desiredBtnDp = (46.dp * hotkeyScale).coerceIn(38.dp, 54.dp)
         val fitW = ((sharedWingW - spacingDp * (maxCols - 1)) / maxCols.toFloat()).coerceAtLeast(36.dp)
-        val fitH = ((sharedGridMaxH - spacingDp * (maxRows - 1)) / maxRows.toFloat()).coerceAtLeast(36.dp)
-        val symmetricBtnDp = minOf(desiredBtnDp, fitW, fitH).coerceIn(36.dp, 54.dp)
+        val fitH = ((sharedGridMaxH - spacingDp * (maxRows - 1)) / maxRows.toFloat()).coerceAtLeast(28.dp)
+        val symmetricBtnDp = minOf(desiredBtnDp, fitW, fitH).coerceIn(28.dp, 54.dp)
 
         @Composable
         fun LandscapeWingColumn(wingRect: Rect, wingWidthDp: Dp, maxHeightDp: Dp, items: List<OrderedHotkeySpec>, isDpadSide: Boolean, isLeftWing: Boolean) {

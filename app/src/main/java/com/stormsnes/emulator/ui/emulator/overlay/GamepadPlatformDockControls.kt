@@ -39,6 +39,7 @@ import androidx.compose.material.icons.filled.MusicNote
 import androidx.compose.material.icons.filled.SatelliteAlt
 import androidx.compose.material.icons.filled.VideogameAsset
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.IntState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -395,7 +396,7 @@ internal fun PlatformControlsPopupCard(
 
 @Composable
 internal fun BoxScope.MinimalFpsOverlayBadge(
-    fpsValue: Int,
+    fpsState: IntState,
     screenRect: Rect,
     containerWPx: Int,
     safeTopPx: Float,
@@ -412,6 +413,6 @@ internal fun BoxScope.MinimalFpsOverlayBadge(
             .background(Color(0x990B0F1A))
             .padding(horizontal = 6.dp, vertical = 2.dp),
     ) {
-        Text("$fpsValue FPS", color = Color(0xFF00E5FF), fontFamily = WatermelonMono, fontSize = 10.sp, fontWeight = FontWeight.Bold)
+        Text("${fpsState.intValue} FPS", color = Color(0xFF00E5FF), fontFamily = WatermelonMono, fontSize = 10.sp, fontWeight = FontWeight.Bold)
     }
 }

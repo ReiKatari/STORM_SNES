@@ -101,8 +101,8 @@ class StormSnesOverhaulRegressionTest {
         assertTrue(gradle.contains("checkReleaseBuilds = true"))
         assertTrue(gradle.contains("abortOnError = true"))
         assertTrue(gradle.contains("useLegacyPackaging = false"))
-        assertTrue(gradle.contains("versionName = \"1.4.19\""))
-        assertTrue(gradle.contains("versionCode = 159"))
+        assertTrue(gradle.contains("versionName = \"1.4.20\""))
+        assertTrue(gradle.contains("versionCode = 160"))
 
         val baselineProf = File(repoRoot, "app/src/main/baseline-prof.txt")
         assertTrue("baseline-prof.txt must exist", baselineProf.isFile && baselineProf.length() > 0L)
