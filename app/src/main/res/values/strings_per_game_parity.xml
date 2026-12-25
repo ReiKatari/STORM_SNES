@@ -1,0 +1,40 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="pg_core_section">Core engine</string>
+    <string name="pg_core_engine_title">Core engine</string>
+    <string name="pg_core_engine_hint">Select which emulation core runs this game. Global uses the system default.</string>
+    <string name="pg_core_auto">Auto (Default)</string>
+    <string name="pg_core_single_note">Unified single-core architecture</string>
+    <string name="pg_video_res_scale_title">Internal resolution</string>
+    <string name="pg_video_res_scale_hint">Override the internal rendering scale for this game.</string>
+    <string name="pg_bezel_skin_section">Bezel &amp; 3D skin</string>
+    <string name="pg_bezel_override_title">Bezel override</string>
+    <string name="pg_bezel_override_hint">Choose a bezel frame specifically for this game or follow global settings.</string>
+    <string name="pg_skin_override_title">3D shell override</string>
+    <string name="pg_skin_override_hint">Force the 3D console shell on or off for this game only.</string>
+    <string name="pg_skin_force_on">Force On</string>
+    <string name="pg_skin_force_off">Force Off</string>
+    <string name="pg_audio_section">Audio overrides</string>
+    <string name="pg_audio_latency_hint">Lower values reduce audio delay; higher values prevent crackling on slower devices.</string>
+    <string name="pg_audio_panorama_hint">Adjust stereo width separation specifically for this game.</string>
+    <string name="pg_controls_section">Controls &amp; overlay</string>
+    <string name="pg_layout_preset_title">Overlay layout preset</string>
+    <string name="pg_layout_preset_hint">Override the on-screen touch layout preset for this game.</string>
+    <string name="pg_dpad_style_title">D-Pad / Stick mode</string>
+    <string name="pg_dpad_style_hint">Choose between cross D-Pad, visible thumbstick, or floating stick for this game.</string>
+    <string name="pg_dpad_cross">CROSS (D-Pad)</string>
+    <string name="pg_dpad_stick">STICK (Thumbstick)</string>
+    <string name="pg_dpad_floating">FLOATING (Invisible Stick)</string>
+    <string name="pg_compiler_section">STORM COMPILER</string>
+    <string name="pg_compiler_mode_hint">Override the compiler execution mode for this game to balance speed and accuracy.</string>
+    <string name="pg_cheats_section">Cheats</string>
+    <string name="pg_cheats_enabled_title">Enable cheats for this game</string>
+    <string name="pg_cheats_enabled_sub">Allow saved cheat codes to run during gameplay</string>
+    <string name="pg_cheats_open_title">Manage cheat codes</string>
+    <string name="pg_cheats_count_value">%1$d / %2$d active</string>
+    <string name="pg_cheats_open_hint">Open the Cheats tab to add, edit, or toggle individual codes for this game.</string>
+    <string name="pg_reset_hint">Clear every per-game override and restore global defaults.</string>
+    <string name="pg_shader_override_title">Shader override</string>
+    <string name="pg_shader_override_hint">Choose a RetroArch shader preset for this game, force it off, or follow global settings.</string>
+    <string name="pg_shader_off">Off</string>
+</resources>

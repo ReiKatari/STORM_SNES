@@ -101,8 +101,10 @@ class StormSnesOverhaulRegressionTest {
         assertTrue(gradle.contains("checkReleaseBuilds = true"))
         assertTrue(gradle.contains("abortOnError = true"))
         assertTrue(gradle.contains("useLegacyPackaging = false"))
-        assertTrue(gradle.contains("versionName = \"1.4.21\""))
-        assertTrue(gradle.contains("versionCode = 161"))
+        assertTrue(gradle.contains("versionName = \"1.4.22\""))
+        assertTrue(gradle.contains("versionCode = 162"))
+        val cargoToml = File(repoRoot, "windows/Cargo.toml").readText(Charsets.UTF_8)
+        assertTrue(cargoToml.contains("version = \"1.4.22\""))
 
         val baselineProf = File(repoRoot, "app/src/main/baseline-prof.txt")
         assertTrue("baseline-prof.txt must exist", baselineProf.isFile && baselineProf.length() > 0L)

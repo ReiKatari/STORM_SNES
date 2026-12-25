@@ -57,8 +57,8 @@ class Rules25To27ContractTest {
         )
         expectedIcons.forEach { icon ->
             assertTrue("Android icon missing: $icon", File(root, "app/src/main/res/drawable-nodpi/$icon").isFile)
-            assertTrue("Windows icon missing: $icon", File(root, "windows/src/StormSnes.UI/Assets/Icons/Dropdowns/$icon").isFile)
         }
+        assertTrue("Windows icon.png missing", File(root, "windows/assets/icon.png").isFile)
 
         assertEquals(R.drawable.ic_reg_all, sgwRegionIconRes(SgwRegionFilter.ALL))
         assertEquals(R.drawable.ic_reg_usa, sgwRegionIconRes(SgwRegionFilter.US))
@@ -90,11 +90,12 @@ class Rules25To27ContractTest {
         assertTrue(sgwFiltersKt.contains("selectedIconRes = sgwSourceChoiceIconRes("))
         assertTrue(sgwFiltersKt.contains("selectedIconRes = sgwRegionIconRes("))
 
-        val winCatalog = File(root, "windows/src/StormSnes.UI/Views/Sections/CatalogView.cs").readText(Charsets.UTF_8)
-        assertTrue(winCatalog.contains("_sourceCombo"))
-        assertTrue(winCatalog.contains("_regionCombo"))
-        assertTrue(winCatalog.contains("GetSourceIconFile"))
-        assertTrue(winCatalog.contains("GetRegionIconFile"))
+        val winAppJs = File(root, "windows/ui/app.js").readText(Charsets.UTF_8)
+        assertTrue(winAppJs.contains("const ICON = {"))
+        assertTrue(winAppJs.contains("sgwPlatform"))
+        assertTrue(winAppJs.contains("sgwLang"))
+        val winSgw = File(root, "windows/src/sgw.rs").readText(Charsets.UTF_8)
+        assertTrue(winSgw.contains("https://stormgamesworld.ru"))
     }
 
     @Test
@@ -134,10 +135,12 @@ class Rules25To27ContractTest {
         val matchedCount = entries.count { it.entryId == selId }
         assertEquals("Exactly one row may be selected", 1, matchedCount)
 
-        val winEngine = File(root, "windows/src/StormSnes.UI/Views/Emulation/RetroArchSkslShaderEngine.cs").readText(Charsets.UTF_8)
-        assertTrue(winEngine.contains("GetCanonicalShaderKey"))
-        val winSettings = File(root, "windows/src/StormSnes.UI/Views/Settings/SettingsView.cs").readText(Charsets.UTF_8)
-        assertTrue(winSettings.contains("ResolveSelectedShaderId"))
+        val winShadersJs = File(root, "windows/ui/shaders.js").readText(Charsets.UTF_8)
+        assertTrue(winShadersJs.contains("sharp_bilinear"))
+        assertTrue(winShadersJs.contains("crt_royale"))
+        assertTrue(winShadersJs.contains("lcd_grid"))
+        val winModels = File(root, "windows/src/models.rs").readText(Charsets.UTF_8)
+        assertTrue(winModels.contains("video_shader"))
     }
 
     @Test
@@ -197,8 +200,10 @@ class Rules25To27ContractTest {
     fun version145_noForbiddenDashes_andUiFilesRespectLocCap() {
         val root = resolveRepoRoot()
         val gradle = File(root, "app/build.gradle.kts").readText(Charsets.UTF_8)
-        assertTrue(gradle.contains("versionName = \"1.4.21\""))
-        assertTrue(gradle.contains("versionCode = 161"))
+        assertTrue(gradle.contains("versionName = \"1.4.22\""))
+        assertTrue(gradle.contains("versionCode = 162"))
+        val cargoToml = File(root, "windows/Cargo.toml").readText(Charsets.UTF_8)
+        assertTrue(cargoToml.contains("version = \"1.4.22\""))
         assertTrue(SnesCoreConfig().hideTouchOnGamepad)
 
         val forbiddenDashes = listOf('\u2012', '\u2013', '\u2014', '\u2015')

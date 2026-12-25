@@ -1,0 +1,40 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="pg_core_section">Ядро эмуляции</string>
+    <string name="pg_core_engine_title">Движок ядра</string>
+    <string name="pg_core_engine_hint">Выберите ядро эмуляции для этой игры. Глобально использует настройку по умолчанию.</string>
+    <string name="pg_core_auto">Авто (по умолчанию)</string>
+    <string name="pg_core_single_note">Единая одноядерная архитектура</string>
+    <string name="pg_video_res_scale_title">Внутреннее разрешение</string>
+    <string name="pg_video_res_scale_hint">Задать масштаб внутреннего рендеринга отдельно для этой игры.</string>
+    <string name="pg_bezel_skin_section">Безели и 3D-скин</string>
+    <string name="pg_bezel_override_title">Переопределение безеля</string>
+    <string name="pg_bezel_override_hint">Выберите безель для этой игры или используйте глобальные настройки.</string>
+    <string name="pg_skin_override_title">Переопределение 3D-корпуса</string>
+    <string name="pg_skin_override_hint">Принудительно включить или выключить 3D-корпус консоли для этой игры.</string>
+    <string name="pg_skin_force_on">Всегда вкл.</string>
+    <string name="pg_skin_force_off">Всегда выкл.</string>
+    <string name="pg_audio_section">Параметры звука</string>
+    <string name="pg_audio_latency_hint">Меньше - ниже задержка звука; больше - меньше хрипов на слабых устройствах.</string>
+    <string name="pg_audio_panorama_hint">Настройте ширину стереопанорамы отдельно для этой игры.</string>
+    <string name="pg_controls_section">Управление и оверлей</string>
+    <string name="pg_layout_preset_title">Пресет раскладки оверлея</string>
+    <string name="pg_layout_preset_hint">Переопределить раскладку сенсорных кнопок для этой игры.</string>
+    <string name="pg_dpad_style_title">Режим крестовины / стика</string>
+    <string name="pg_dpad_style_hint">Выберите крестовину, видимый стик или невидимый плавающий стик для этой игры.</string>
+    <string name="pg_dpad_cross">Крестовина (CROSS)</string>
+    <string name="pg_dpad_stick">Стик (STICK)</string>
+    <string name="pg_dpad_floating">Плавающий стик (FLOATING)</string>
+    <string name="pg_compiler_section">STORM COMPILER</string>
+    <string name="pg_compiler_mode_hint">Выберите режим STORM COMPILER для этой игры ради скорости или точности.</string>
+    <string name="pg_cheats_section">Чит-коды</string>
+    <string name="pg_cheats_enabled_title">Включить чит-коды для игры</string>
+    <string name="pg_cheats_enabled_sub">Разрешить применение сохранённых чит-кодов во время игры</string>
+    <string name="pg_cheats_open_title">Управление чит-кодами</string>
+    <string name="pg_cheats_count_value">%1$d / %2$d акт.</string>
+    <string name="pg_cheats_open_hint">Открыть вкладку чит-кодов для добавления, правки и переключения кодов.</string>
+    <string name="pg_reset_hint">Сбросить все индивидуальные настройки игры и вернуть глобальные.</string>
+    <string name="pg_shader_override_title">Переопределение шейдера</string>
+    <string name="pg_shader_override_hint">Выберите пресет шейдера RetroArch для этой игры, отключите его или используйте глобальные настройки.</string>
+    <string name="pg_shader_off">Выключено</string>
+</resources>

@@ -1,0 +1,40 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="pg_core_section">कोर इंजन</string>
+    <string name="pg_core_engine_title">कोर इंजन</string>
+    <string name="pg_core_engine_hint">चुनें कि यह गेम किस एमुलेशन कोर पर चलेगा। ग्लोबल डिफ़ॉल्ट उपयोग करता है।</string>
+    <string name="pg_core_auto">स्वचालित (डिफ़ॉल्ट)</string>
+    <string name="pg_core_single_note">एकीकृत सिंगल-कोर संरचना</string>
+    <string name="pg_video_res_scale_title">आंतरिक रिज़ॉल्यूशन</string>
+    <string name="pg_video_res_scale_hint">इस गेम के लिए आंतरिक रेंडरिंग स्केल बदलें।</string>
+    <string name="pg_bezel_skin_section">बेज़ेल और 3D स्किन</string>
+    <string name="pg_bezel_override_title">बेज़ेल ओवरराइड</string>
+    <string name="pg_bezel_override_hint">इस गेम के लिए अलग बेज़ेल चुनें या ग्लोबल सेटिंग रखें।</string>
+    <string name="pg_skin_override_title">3D शेल ओवरराइड</string>
+    <string name="pg_skin_override_hint">केवल इस गेम के लिए 3D कंसोल शेल चालू या बंद करें।</string>
+    <string name="pg_skin_force_on">हमेशा चालू</string>
+    <string name="pg_skin_force_off">हमेशा बंद</string>
+    <string name="pg_audio_section">ऑडियो ओवरराइड</string>
+    <string name="pg_audio_latency_hint">कम मान से देरी घटती है; अधिक मान से क्रैकलिंग रुकती है।</string>
+    <string name="pg_audio_panorama_hint">इस गेम के लिए स्टीरियो चौड़ाई अलग से समायोजित करें।</string>
+    <string name="pg_controls_section">नियंत्रण और ओवरले</string>
+    <string name="pg_layout_preset_title">ओवरले लेआउट प्रीसेट</string>
+    <string name="pg_layout_preset_hint">इस गेम के लिए ऑन-स्क्रीन टच लेआउट बदलें।</string>
+    <string name="pg_dpad_style_title">डी-पैड / स्टिक मोड</string>
+    <string name="pg_dpad_style_hint">क्रॉस डी-पैड, दृश्यमान स्टिक या फ़्लोटिंग स्टिक चुनें।</string>
+    <string name="pg_dpad_cross">क्रॉस (CROSS)</string>
+    <string name="pg_dpad_stick">स्टिक (STICK)</string>
+    <string name="pg_dpad_floating">फ़्लोटिंग (FLOATING)</string>
+    <string name="pg_compiler_section">STORM COMPILER</string>
+    <string name="pg_compiler_mode_hint">गति या सटीकता के लिए STORM COMPILER मोड ओवरराइड करें।</string>
+    <string name="pg_cheats_section">चीट्स</string>
+    <string name="pg_cheats_enabled_title">इस गेम के लिए चीट्स चालू करें</string>
+    <string name="pg_cheats_enabled_sub">गेमप्ले के दौरान सहेजे गए चीट कोड चलाने दें</string>
+    <string name="pg_cheats_open_title">चीट कोड प्रबंधित करें</string>
+    <string name="pg_cheats_count_value">%1$d / %2$d सक्रिय</string>
+    <string name="pg_cheats_open_hint">कोड जोड़ने, बदलने या चालू करने के लिए चीट्स टैब खोलें।</string>
+    <string name="pg_reset_hint">सभी गेम ओवरराइड हटाकर ग्लोबल डिफ़ॉल्ट पुनर्स्थापित करें।</string>
+    <string name="pg_shader_override_title">शेडर ओवरराइड</string>
+    <string name="pg_shader_override_hint">इस गेम के लिए RetroArch शेडर प्रीसेट चुनें, इसे बंद करें, या वैश्विक सेटिंग का पालन करें।</string>
+    <string name="pg_shader_off">बंद</string>
+</resources>

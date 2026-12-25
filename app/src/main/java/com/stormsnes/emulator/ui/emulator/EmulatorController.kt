@@ -45,9 +45,8 @@ internal class EmulatorController(
     val pauseLock = ReentrantLock()
     val pauseCondition = pauseLock.newCondition()
 
-    @Volatile var nativeHandle: Long = 0L
-    var romEntry: RomEntry? = null
-    var activeSystem: ConsoleSystem = ConsoleSystem.SNES
+    @Volatile var nativeHandle: Long = 0L; var romEntry: RomEntry? = null; var activeSystem: ConsoleSystem = ConsoleSystem.SNES
+    @Volatile var perGameOverrides: PerGameRuntimeOverrides = PerGameRuntimeOverrides.EMPTY
 
     val isRunning = AtomicBoolean(false)
     val isPaused = AtomicBoolean(false)
@@ -117,6 +116,7 @@ internal class EmulatorController(
 
     fun bootNativeCore(rom: RomEntry) {
         romEntry = rom; activeSystem = rom.consoleSystem; isBootCompleted.set(false)
+        perGameOverrides = PerGameRuntimeOverrides.load(activity, rom)
         raBridge.seedBootHardcoreState()
         activityScope.launch(Dispatchers.IO) {
             val patchFile = saveManager.materializePatchToCache(rom)
@@ -148,7 +148,7 @@ internal class EmulatorController(
                     isThermalThrottled = isThermalThrottled.get(), saveManager = saveManager,
                     surfaceHost = surfaceHost, compilerModeResolver = compilerModeResolver,
                     onTurboRateChanged = { turboRateHz = it },
-                    onCoreNameUpdated = { activeCoreLabelState.value = it },
+                    onCoreNameUpdated = { activeCoreLabelState.value = it }, perGameOverrides = perGameOverrides,
                     onHandleReset = {
                         nativeHandle = 0L
                         SnesOverlayExtras.activeNativeHandle = 0L
@@ -364,16 +364,16 @@ internal class EmulatorController(
         surfaceHost.requestVideoRender()
     }
 
-    fun applyCoreConfigLocked(h: Long, @Suppress("UNUSED_PARAMETER") rom: RomEntry) =
-        EmulatorCoreConfigSync.applyCoreConfigLocked(
-            h, activeSystem, raBridge.raHardcoreActive.get(), isThermalThrottled.get(),
-            saveManager, surfaceHost, compilerModeResolver, { turboRateHz = it }, { lbl -> mainHandler.post { activeCoreLabelState.value = lbl } },
-        )
+    fun applyCoreConfigLocked(h: Long, rom: RomEntry) = EmulatorCoreConfigSync.applyCoreConfigLocked(
+        h, activeSystem, raBridge.raHardcoreActive.get(), isThermalThrottled.get(),
+        saveManager, surfaceHost, compilerModeResolver, { turboRateHz = it }, { lbl -> mainHandler.post { activeCoreLabelState.value = lbl } },
+        PerGameRuntimeOverrides.load(activity, rom).also { perGameOverrides = it },
+    )
 
     fun applyCheats(cheats: List<CheatItem>) {
-        if (raBridge.raHardcoreActive.get()) {
+        if (raBridge.raHardcoreActive.get() || !perGameOverrides.areCheatsEnabled()) {
             coreLock.withLock { if (nativeHandle != 0L) NativeCore.nativeCheatsClear(nativeHandle) }
-            showToast(activity.getString(R.string.ra_hardcore_blocked_cheats))
+            if (raBridge.raHardcoreActive.get()) showToast(activity.getString(R.string.ra_hardcore_blocked_cheats))
             return
         }
         coreLock.withLock { if (nativeHandle != 0L) applyCheatsLocked(nativeHandle, cheats) }

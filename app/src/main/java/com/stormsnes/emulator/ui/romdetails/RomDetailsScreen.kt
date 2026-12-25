@@ -221,6 +221,7 @@ fun RomDetailsScreen(
                         onSendSaveFile = onSendSaveFile,
                         onImportSaveFile = onImportSaveFile,
                         onResetPlayStats = onResetPlayStats,
+                        onOpenCheats = { navigateToTab(RomDetailsTab.CHEATS) },
                         modifier = Modifier
                             .fillMaxSize()
                             .focusRequester(pageFocusRequester),

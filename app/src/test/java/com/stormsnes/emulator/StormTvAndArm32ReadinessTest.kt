@@ -33,11 +33,10 @@ class StormTvAndArm32ReadinessTest {
     @Test
     fun fpsCounterIsDisabledByDefaultOnAndroidAndWindows() {
         assertFalse("showFpsCounter must default to false", SnesCoreConfig().showFpsCounter)
-        val winCfg = File(projectRoot(), "windows/src/StormSnes.Core/Configuration/SnesSettingsStore.cs")
-        if (winCfg.isFile) {
-            val txt = winCfg.readText()
-            assertTrue("Windows ShowFpsOverlay must default to false", txt.contains("bool ShowFpsOverlay { get; set; } = false"))
-        }
+        val winModels = File(projectRoot(), "windows/src/models.rs")
+        assertTrue("Rust models.rs must exist", winModels.isFile)
+        val txt = winModels.readText(Charsets.UTF_8)
+        assertTrue("Windows skin3d_enabled must default to false", txt.contains("skin3d_enabled: false"))
     }
 
     @Test

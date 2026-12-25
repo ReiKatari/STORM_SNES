@@ -91,6 +91,10 @@ void unload_active_core(StormSnesContext* ctx) {
         ctx->snes9x_initialized = false;
     }
     ctx->rom_loaded = false;
+    for (int p = 0; p < 5; ++p) {
+        ctx->rumble_strong[p].store(0, std::memory_order_release);
+        ctx->rumble_weak[p].store(0, std::memory_order_release);
+    }
     ctx->video_pp.reset();
     ctx->audio_dsp.reset();
     ctx->rewind.reset();
@@ -388,6 +392,10 @@ STORM_SNES_API void storm_snes_reset(StormSnesContext* ctx) {
     ctx->rewind.reset();
     ctx->audio_dsp.reset();
     ctx->video_pp.reset();
+    for (int p = 0; p < 5; ++p) {
+        storm_snes_set_rumble_state(ctx, p, STORM_RUMBLE_STRONG, 0);
+        storm_snes_set_rumble_state(ctx, p, STORM_RUMBLE_WEAK, 0);
+    }
     storm_snes_ra_reset(ctx);
 }
 
@@ -730,6 +738,42 @@ STORM_SNES_API int storm_snes_get_hardcore_mode(const StormSnesContext* ctx) {
     if (!ctx) return 0;
     std::lock_guard<std::recursive_mutex> lock(ctx->core_mu);
     return ctx->hardcore_mode ? 1 : 0;
+}
+
+STORM_SNES_API void storm_snes_set_rumble_callback(StormSnesContext* ctx, StormSnesRumbleCallback cb, void* user_data) {
+    if (!ctx) return;
+    std::lock_guard<std::mutex> lock(ctx->rumble_mu);
+    ctx->rumble_cb = cb;
+    ctx->rumble_ud = user_data;
+}
+
+STORM_SNES_API uint32_t storm_snes_get_rumble_state(const StormSnesContext* ctx, int port) {
+    if (!ctx || port < 0 || port >= 5) return 0u;
+    const uint32_t strong = ctx->rumble_strong[port].load(std::memory_order_acquire);
+    const uint32_t weak = ctx->rumble_weak[port].load(std::memory_order_acquire);
+    return (strong << 16) | weak;
+}
+
+STORM_SNES_API int storm_snes_set_rumble_state(StormSnesContext* ctx, int port, int effect, uint16_t strength) {
+    if (!ctx || port < 0 || port >= 5) return 0;
+    if (effect == STORM_RUMBLE_STRONG) {
+        ctx->rumble_strong[port].store(strength, std::memory_order_release);
+    } else if (effect == STORM_RUMBLE_WEAK) {
+        ctx->rumble_weak[port].store(strength, std::memory_order_release);
+    } else {
+        return 0;
+    }
+    StormSnesRumbleCallback cb = nullptr;
+    void* ud = nullptr;
+    {
+        std::lock_guard<std::mutex> lock(ctx->rumble_mu);
+        cb = ctx->rumble_cb;
+        ud = ctx->rumble_ud;
+    }
+    if (cb) {
+        return cb(port, effect, strength, ud);
+    }
+    return 1;
 }
 
 } // extern "C"

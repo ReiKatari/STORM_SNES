@@ -139,6 +139,7 @@ internal object EmulatorCoreConfigSync {
         onTurboRateChanged: (Int) -> Unit,
         onCoreNameUpdated: (String) -> Unit,
         onHandleReset: () -> Unit,
+        perGameOverrides: PerGameRuntimeOverrides = PerGameRuntimeOverrides.EMPTY,
     ): BootLoadOutcome {
         applyCoreConfigLocked(
             h = h,
@@ -150,6 +151,7 @@ internal object EmulatorCoreConfigSync {
             compilerModeResolver = compilerModeResolver,
             onTurboRateChanged = onTurboRateChanged,
             onCoreNameUpdated = onCoreNameUpdated,
+            perGameOverrides = perGameOverrides,
         )
         val rc = NativeCore.nativeLoadRomFile(h, cachedRom.absolutePath)
         if (rc != 0) {
@@ -171,10 +173,10 @@ internal object EmulatorCoreConfigSync {
             msu1Active = msu1Active || info.hasMsu1
         }
         NativeCore.setHardcoreMode(h, raActiveHardcore)
-        if (raActiveHardcore) NativeCore.nativeCheatsClear(h)
+        if (raActiveHardcore || !perGameOverrides.areCheatsEnabled()) NativeCore.nativeCheatsClear(h)
         else applyCheatsLocked(h, SnesPrefs.getCheatsForRom(RomRepository.getRomStorageKey(rom)))
         NativeCore.nativeAudioStart(h)
-        val initCfg = SnesPrefs.coreConfigState.value
+        val initCfg = perGameOverrides.applyCoreConfig(SnesPrefs.coreConfigState.value)
         runCatching { NativeCore.nativeSetAudioLatencyMs(h, initCfg.audioLatencyMs.coerceIn(6, 250)) }
         runCatching { NativeCore.nativeSetAudioStereoPanorama(h, initCfg.audioStereoPanorama.coerceIn(0, 12)) }
         if (initCfg.audioMuted) NativeCore.nativeAudioPause(true)
@@ -191,8 +193,9 @@ internal object EmulatorCoreConfigSync {
         compilerModeResolver: (SnesCoreConfig) -> Int,
         onTurboRateChanged: (Int) -> Unit,
         onCoreNameUpdated: (String) -> Unit,
+        perGameOverrides: PerGameRuntimeOverrides = PerGameRuntimeOverrides.EMPTY,
     ) {
-        val cfg = SnesPrefs.coreConfigState.value
+        val cfg = perGameOverrides.applyCoreConfig(SnesPrefs.coreConfigState.value)
         onTurboRateChanged(cfg.turboRateHz.coerceIn(5, 30))
 
         val effHiresBlend = if (isThermalThrottled) NativeCore.HIRES_BLEND_OFF else cfg.hiresBlend
@@ -203,7 +206,7 @@ internal object EmulatorCoreConfigSync {
         val effRewindMb = if (is32BitRuntime) cfg.rewindBufferMb.coerceIn(1, 16) else cfg.rewindBufferMb
         val effScale = if (isThermalThrottled) 1 else cfg.resolutionScale
         val effUpscale = if (isThermalThrottled) NativeCore.UPSCALE_NONE else cfg.upscaleMode
-        val effFilter = SnesPrefs.overlayStateFor(activeSystem).value.shaderOverlay
+        val effFilter = perGameOverrides.applyFilter(SnesPrefs.overlayStateFor(activeSystem).value.shaderOverlay)
         val resolvedSlotB = saveManager.resolvePathOrMaterializeSync(cfg.sufamiSlotBPath)
 
         NativeCore.nativeSetConfig(
@@ -225,7 +228,7 @@ internal object EmulatorCoreConfigSync {
         NativeCore.nativeSetPerformance(h, effOverclock, cfg.frameSkip)
         val opt = SnesPrefs.getEffectiveOptimizationProfile()
         NativeCore.nativeSetOptimizationProfile(h, opt)
-        NativeCore.nativeSetCompilerConfig(h, cfg.enableStormCompiler, compilerModeResolver(cfg))
+        NativeCore.nativeSetCompilerConfig(h, cfg.enableStormCompiler, perGameOverrides.applyCompiler(compilerModeResolver(cfg)))
         runCatching { NativeCore.nativeSetEmulationThreadTuning(opt != NativeCore.OPT_LITE, true) }
         runCatching { NativeCore.nativeSetAudioLatencyMs(h, cfg.audioLatencyMs.coerceIn(6, 250)) }
         runCatching { NativeCore.nativeSetAudioStereoPanorama(h, cfg.audioStereoPanorama.coerceIn(0, 12)) }

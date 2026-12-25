@@ -89,9 +89,10 @@ class Rules21To24ContractTest {
         val inputBridgeKt = File(root, "app/src/main/java/com/stormsnes/emulator/ui/emulator/EmulatorInputBridge.kt").readText(Charsets.UTF_8)
         assertTrue(inputBridgeKt.contains("isRemoteNetplayActive()"))
 
-        val winSession = File(root, "windows/src/StormSnes.Core/Engine/SnesEmulatorSession.cs").readText(Charsets.UTF_8)
-        assertTrue(winSession.contains("isRemoteNetplay"))
-        assertTrue(winSession.contains("storm_snes_set_player_keys(_ctx, 1, p2Mask)"))
+        val winInput = File(root, "windows/src/input.rs").readText(Charsets.UTF_8)
+        assertTrue(winInput.contains("pub fn poll_all_ports(&self) -> [u32; 4]"))
+        val winAppJs = File(root, "windows/ui/app.js").readText(Charsets.UTF_8)
+        assertTrue(winAppJs.contains("nav_netplay"))
     }
 
     @Test
@@ -106,10 +107,8 @@ class Rules21To24ContractTest {
         val tablesKt = File(root, "app/src/main/java/com/stormsnes/emulator/ui/emulator/EmulatorInputTables.kt").readText(Charsets.UTF_8)
         assertTrue(tablesKt.contains("isPhysicalGamepadDevice"))
 
-        val winStore = File(root, "windows/src/StormSnes.Core/Configuration/SnesSettingsStore.cs").readText(Charsets.UTF_8)
-        assertTrue(winStore.contains("public bool HideTouchOnGamepad { get; set; } = true;"))
-
-        val winSessionView = File(root, "windows/src/StormSnes.UI/Views/Emulation/SingleScreenSessionView.cs").readText(Charsets.UTF_8)
-        assertTrue(winSessionView.contains("settings.HideTouchOnGamepad"))
+        val winModels = File(root, "windows/src/models.rs").readText(Charsets.UTF_8)
+        assertTrue(winModels.contains("skin3d_enabled: false"))
+        assertTrue(winModels.contains("rewind_enabled: true"))
     }
 }

@@ -1,0 +1,40 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="pg_core_section">Motor do núcleo</string>
+    <string name="pg_core_engine_title">Motor do núcleo</string>
+    <string name="pg_core_engine_hint">Escolha qual núcleo executa este jogo. Global usa o padrão do sistema.</string>
+    <string name="pg_core_auto">Auto (Padrão)</string>
+    <string name="pg_core_single_note">Arquitetura unificada de núcleo único</string>
+    <string name="pg_video_res_scale_title">Resolução interna</string>
+    <string name="pg_video_res_scale_hint">Substitui a escala de renderização interna deste jogo.</string>
+    <string name="pg_bezel_skin_section">Moldura e skin 3D</string>
+    <string name="pg_bezel_override_title">Moldura do jogo</string>
+    <string name="pg_bezel_override_hint">Escolha uma moldura para este jogo ou siga as opções globais.</string>
+    <string name="pg_skin_override_title">Carcaça 3D do jogo</string>
+    <string name="pg_skin_override_hint">Força a carcaça 3D ligada ou desligada apenas neste jogo.</string>
+    <string name="pg_skin_force_on">Forçar ligada</string>
+    <string name="pg_skin_force_off">Forçar desligada</string>
+    <string name="pg_audio_section">Ajustes de áudio</string>
+    <string name="pg_audio_latency_hint">Valores baixos reduzem o atraso; altos evitam chiados.</string>
+    <string name="pg_audio_panorama_hint">Ajuste a separação estéreo apenas para este jogo.</string>
+    <string name="pg_controls_section">Controles e sobreposição</string>
+    <string name="pg_layout_preset_title">Modelo de sobreposição</string>
+    <string name="pg_layout_preset_hint">Substitui o layout de toque na tela para este jogo.</string>
+    <string name="pg_dpad_style_title">Modo direcional / analógico</string>
+    <string name="pg_dpad_style_hint">Escolha direcional, analógico visível ou flutuante.</string>
+    <string name="pg_dpad_cross">Direcional (CROSS)</string>
+    <string name="pg_dpad_stick">Analógico (STICK)</string>
+    <string name="pg_dpad_floating">Flutuante (FLOATING)</string>
+    <string name="pg_compiler_section">STORM COMPILER</string>
+    <string name="pg_compiler_mode_hint">Substitui o modo STORM COMPILER para equilibrar velocidade e precisão.</string>
+    <string name="pg_cheats_section">Trapaças</string>
+    <string name="pg_cheats_enabled_title">Ativar trapaças neste jogo</string>
+    <string name="pg_cheats_enabled_sub">Permitir códigos salvos durante a partida</string>
+    <string name="pg_cheats_open_title">Gerenciar códigos</string>
+    <string name="pg_cheats_count_value">%1$d / %2$d ativos</string>
+    <string name="pg_cheats_open_hint">Abre a aba Trapaças para adicionar, editar ou alternar códigos.</string>
+    <string name="pg_reset_hint">Limpa todos os ajustes deste jogo e restaura os padrões globais.</string>
+    <string name="pg_shader_override_title">Substituição de shader</string>
+    <string name="pg_shader_override_hint">Escolha um preset de shader RetroArch para este jogo, desative-o ou siga as configurações globais.</string>
+    <string name="pg_shader_off">Desativado</string>
+</resources>

@@ -1,0 +1,40 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="pg_core_section">Mesin inti</string>
+    <string name="pg_core_engine_title">Mesin inti</string>
+    <string name="pg_core_engine_hint">Pilih inti emulasi untuk game ini. Global memakai bawaan sistem.</string>
+    <string name="pg_core_auto">Otomatis (Bawaan)</string>
+    <string name="pg_core_single_note">Arsitektur inti tunggal terpadu</string>
+    <string name="pg_video_res_scale_title">Resolusi internal</string>
+    <string name="pg_video_res_scale_hint">Ubah skala render internal khusus untuk game ini.</string>
+    <string name="pg_bezel_skin_section">Bingkai &amp; skin 3D</string>
+    <string name="pg_bezel_override_title">Pengganti bingkai</string>
+    <string name="pg_bezel_override_hint">Pilih bingkai khusus game ini atau ikuti pengaturan global.</string>
+    <string name="pg_skin_override_title">Pengganti bodi 3D</string>
+    <string name="pg_skin_override_hint">Paksa bodi 3D aktif atau nonaktif khusus game ini.</string>
+    <string name="pg_skin_force_on">Paksa aktif</string>
+    <string name="pg_skin_force_off">Paksa nonaktif</string>
+    <string name="pg_audio_section">Pengaturan audio</string>
+    <string name="pg_audio_latency_hint">Nilai rendah kurangi jeda; nilai tinggi cegah suara pecah.</string>
+    <string name="pg_audio_panorama_hint">Atur pemisahan stereo khusus untuk game ini.</string>
+    <string name="pg_controls_section">Kontrol &amp; hamparan</string>
+    <string name="pg_layout_preset_title">Preset tata letak</string>
+    <string name="pg_layout_preset_hint">Ubah preset tombol sentuh di layar untuk game ini.</string>
+    <string name="pg_dpad_style_title">Mode D-Pad / Stik</string>
+    <string name="pg_dpad_style_hint">Pilih D-Pad silang, stik terlihat, atau stik mengambang.</string>
+    <string name="pg_dpad_cross">Silang (CROSS)</string>
+    <string name="pg_dpad_stick">Stik (STICK)</string>
+    <string name="pg_dpad_floating">Mengambang (FLOATING)</string>
+    <string name="pg_compiler_section">STORM COMPILER</string>
+    <string name="pg_compiler_mode_hint">Ubah mode STORM COMPILER untuk kecepatan atau akurasi.</string>
+    <string name="pg_cheats_section">Cheat</string>
+    <string name="pg_cheats_enabled_title">Aktifkan cheat untuk game ini</string>
+    <string name="pg_cheats_enabled_sub">Izinkan kode cheat tersimpan berjalan saat bermain</string>
+    <string name="pg_cheats_open_title">Kelola kode cheat</string>
+    <string name="pg_cheats_count_value">%1$d / %2$d aktif</string>
+    <string name="pg_cheats_open_hint">Buka tab Cheat untuk menambah atau mengubah kode.</string>
+    <string name="pg_reset_hint">Hapus semua setelan game dan pulihkan bawaan global.</string>
+    <string name="pg_shader_override_title">Penggantian shader</string>
+    <string name="pg_shader_override_hint">Pilih preset shader RetroArch untuk game ini, matikan, atau ikuti pengaturan global.</string>
+    <string name="pg_shader_off">Nonaktif</string>
+</resources>

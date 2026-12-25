@@ -1,0 +1,40 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="pg_core_section">Kern-Engine</string>
+    <string name="pg_core_engine_title">Kern-Engine</string>
+    <string name="pg_core_engine_hint">Wähle den Emulationskern für dieses Spiel. Global nutzt den Standard.</string>
+    <string name="pg_core_auto">Auto (Standard)</string>
+    <string name="pg_core_single_note">Vereinheitlichte Einkern-Architektur</string>
+    <string name="pg_video_res_scale_title">Interne Auflösung</string>
+    <string name="pg_video_res_scale_hint">Überschreibt den internen Rendermaßstab für dieses Spiel.</string>
+    <string name="pg_bezel_skin_section">Bezel &amp; 3D-Skin</string>
+    <string name="pg_bezel_override_title">Bezel-Überschreibung</string>
+    <string name="pg_bezel_override_hint">Wähle ein Bezel speziell für dieses Spiel oder nutze globale Werte.</string>
+    <string name="pg_skin_override_title">3D-Gehäuse-Überschreibung</string>
+    <string name="pg_skin_override_hint">Schaltet das 3D-Gehäuse nur für dieses Spiel ein oder aus.</string>
+    <string name="pg_skin_force_on">Immer an</string>
+    <string name="pg_skin_force_off">Immer aus</string>
+    <string name="pg_audio_section">Audio-Überschreibungen</string>
+    <string name="pg_audio_latency_hint">Niedriger verringert Verzögerung; höher verhindert Knistern.</string>
+    <string name="pg_audio_panorama_hint">Passe die Stereobreite speziell für dieses Spiel an.</string>
+    <string name="pg_controls_section">Steuerung &amp; Overlay</string>
+    <string name="pg_layout_preset_title">Overlay-Layout-Vorlage</string>
+    <string name="pg_layout_preset_hint">Überschreibt die Touch-Steuerungsvorlage für dieses Spiel.</string>
+    <string name="pg_dpad_style_title">Steuerkreuz- / Stick-Modus</string>
+    <string name="pg_dpad_style_hint">Wähle Steuerkreuz, sichtbaren Stick oder schwebenden Stick.</string>
+    <string name="pg_dpad_cross">Steuerkreuz (CROSS)</string>
+    <string name="pg_dpad_stick">Stick (STICK)</string>
+    <string name="pg_dpad_floating">Schwebend (FLOATING)</string>
+    <string name="pg_compiler_section">STORM COMPILER</string>
+    <string name="pg_compiler_mode_hint">Überschreibt den STORM COMPILER Modus für Tempo oder Genauigkeit.</string>
+    <string name="pg_cheats_section">Cheats</string>
+    <string name="pg_cheats_enabled_title">Cheats für dieses Spiel aktivieren</string>
+    <string name="pg_cheats_enabled_sub">Gespeicherte Cheat-Codes im Spiel erlauben</string>
+    <string name="pg_cheats_open_title">Cheat-Codes verwalten</string>
+    <string name="pg_cheats_count_value">%1$d / %2$d aktiv</string>
+    <string name="pg_cheats_open_hint">Öffne den Cheats-Tab zum Hinzufügen oder Umschalten von Codes.</string>
+    <string name="pg_reset_hint">Löscht alle Spiel-Überschreibungen und stellt globale Werte wieder her.</string>
+    <string name="pg_shader_override_title">Shader-Überschreibung</string>
+    <string name="pg_shader_override_hint">Wähle ein RetroArch-Shader-Preset für dieses Spiel, schalte es aus oder folge den globalen Einstellungen.</string>
+    <string name="pg_shader_off">Aus</string>
+</resources>

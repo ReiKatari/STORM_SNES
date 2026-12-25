@@ -1,0 +1,40 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="pg_core_section">코어 엔진</string>
+    <string name="pg_core_engine_title">코어 엔진</string>
+    <string name="pg_core_engine_hint">이 게임에 사용할 에뮬레이션 코어를 선택합니다.</string>
+    <string name="pg_core_auto">자동 (기본값)</string>
+    <string name="pg_core_single_note">통합 단일 코어 아키텍처</string>
+    <string name="pg_video_res_scale_title">내부 해상도</string>
+    <string name="pg_video_res_scale_hint">이 게임의 내부 렌더링 배율을 재정의합니다.</string>
+    <string name="pg_bezel_skin_section">베젤 및 3D 스킨</string>
+    <string name="pg_bezel_override_title">베젤 재정의</string>
+    <string name="pg_bezel_override_hint">이 게임 전용 베젤을 선택하거나 전역 설정을 따릅니다.</string>
+    <string name="pg_skin_override_title">3D 셸 재정의</string>
+    <string name="pg_skin_override_hint">이 게임에서만 3D 콘솔 셸을 강제로 켜거나 끕니다.</string>
+    <string name="pg_skin_force_on">강제 켜기</string>
+    <string name="pg_skin_force_off">강제 끄기</string>
+    <string name="pg_audio_section">오디오 재정의</string>
+    <string name="pg_audio_latency_hint">낮으면 지연이 줄고 높으면 소리 끊김을 방지합니다.</string>
+    <string name="pg_audio_panorama_hint">이 게임의 스테레오 폭을 개별 조정합니다.</string>
+    <string name="pg_controls_section">컨트롤 및 오버레이</string>
+    <string name="pg_layout_preset_title">오버레이 레이아웃 프리셋</string>
+    <string name="pg_layout_preset_hint">이 게임의 화면 터치 버튼 배치를 재정의합니다.</string>
+    <string name="pg_dpad_style_title">십자키 / 스틱 모드</string>
+    <string name="pg_dpad_style_hint">십자키, 표시 스틱, 플로팅 스틱 중 하나를 선택합니다.</string>
+    <string name="pg_dpad_cross">십자키 (CROSS)</string>
+    <string name="pg_dpad_stick">스틱 (STICK)</string>
+    <string name="pg_dpad_floating">플로팅 (FLOATING)</string>
+    <string name="pg_compiler_section">STORM COMPILER</string>
+    <string name="pg_compiler_mode_hint">속도와 정확도를 위해 STORM COMPILER 모드를 재정의합니다.</string>
+    <string name="pg_cheats_section">치트</string>
+    <string name="pg_cheats_enabled_title">이 게임에서 치트 사용</string>
+    <string name="pg_cheats_enabled_sub">저장된 치트 코드를 플레이 중 적용</string>
+    <string name="pg_cheats_open_title">치트 코드 관리</string>
+    <string name="pg_cheats_count_value">%1$d / %2$d 활성</string>
+    <string name="pg_cheats_open_hint">치트 탭을 열어 코드를 추가, 편집 또는 전환합니다.</string>
+    <string name="pg_reset_hint">모든 개별 게임 설정을 지우고 전역 기본값으로 복원합니다.</string>
+    <string name="pg_shader_override_title">셰이더 재정의</string>
+    <string name="pg_shader_override_hint">이 게임에 사용할 RetroArch 셰이더 프리셋을 선택하거나 끄거나 전역 설정을 따릅니다.</string>
+    <string name="pg_shader_off">끔</string>
+</resources>

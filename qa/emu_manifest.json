@@ -2,10 +2,10 @@
   "schema": "storm.emu.qa/1",
   "emulator": "STORM SNES",
   "package": "com.stormsnes.emulator",
-  "version": "1.4.21",
-  "version_code": 161,
-  "artifact_path": "F:\\STORM SNES\\app\\build\\outputs\\apk\\release\\app-release.apk",
-  "artifact_sha256": "1dc4b2ce15cde386d6456413f877bf09ff12751f3b130ac7f499a4c556789410",
+  "version": "1.4.22",
+  "version_code": 162,
+  "artifact_path": "F:\\STORM SNES\\Files\\STORM_SNES_1.4.22.apk",
+  "artifact_sha256": "0b2ff6a4e35793ddd18e43b9158b9d25c2d6687f64a7a444dc4db7877a4b273f",
   "device": {
     "serial": "R5CY52F0SKW",
     "model": "SM-S938B",
@@ -71,25 +71,25 @@
     "live_game_boot_verified": true
   },
   "notes": "EQ8 Ultra 300-rule release (Block 22: GBCA audio sync & menu hotkey fix, Mali optimization, 6/12ms audio latency & Stereo Panorama 1-12, uniform red hotkey border, 2-block landscape Pause Menu + WINDOS full UI parity, unified Skin+Bezel dialog with cascade-off, bezel-invariant outer landscape controls, gamepad D-Pad Down + L1/R1/Tab block switching + IME safety + Settings cursor restore, TV Calibration Snow & 7 Test Cards)",
-  "verified_at_utc": "2026-12-22T20:36:30Z",
+  "verified_at_utc": "2026-12-25T09:33:37Z",
   "release_artifacts": {
     "android_apk": {
-      "path": "releases/STORM_SNES_1.4.18.apk",
-      "sha256": "31fb82781ca1e79d7e7dbdc35124599be41598f87c472f0672ed1745bb18cdd9",
-      "size_bytes": 33723101
+      "path": "Files/STORM_SNES_1.4.22.apk",
+      "sha256": "0b2ff6a4e35793ddd18e43b9158b9d25c2d6687f64a7a444dc4db7877a4b273f",
+      "size_bytes": 34472266
     },
     "windows_setup": {
-      "path": "releases/STORM_SNES_1.4.18_Setup.exe",
-      "sha256": "43805f691382eaf7e446792bbfd273955c4f62d29f94fd4f7b77e4888c8d287a",
-      "size_bytes": 129037736
+      "path": "Files/STORM_SNES_1.4.22_Setup.exe",
+      "sha256": "b5b60d6d4da3bd6f54bd13f0b2a84df78df384036e1979e80e2e329562aa239c",
+      "size_bytes": 64707552
     },
     "windows_zip": {
-      "path": "releases/STORM_SNES_1.4.18_Windows.zip",
-      "sha256": "9ac358cb4c0c80bb565b192151647e290c7526bf928b294f6c22129dce13c64f",
-      "size_bytes": 76977086
+      "path": "Files/STORM_SNES_1.4.22_Portable.zip",
+      "sha256": "64d78cce34844c2119349bf2055086b4e3a9264a7a8a3fda75076141a4d9fbcb",
+      "size_bytes": 11711834
     }
   },
-  "previous_version": "1.4.17",
+  "previous_version": "1.4.21",
   "platforms_verified": [
     {
       "platform": "Super Nintendo Entertainment System",

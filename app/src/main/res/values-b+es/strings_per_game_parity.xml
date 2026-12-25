@@ -1,0 +1,40 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="pg_core_section">Motor del núcleo</string>
+    <string name="pg_core_engine_title">Motor del núcleo</string>
+    <string name="pg_core_engine_hint">Elige qué núcleo ejecuta este juego. Global usa el valor predeterminado del sistema.</string>
+    <string name="pg_core_auto">Automático (Predeterminado)</string>
+    <string name="pg_core_single_note">Arquitectura unificada de núcleo único</string>
+    <string name="pg_video_res_scale_title">Resolución interna</string>
+    <string name="pg_video_res_scale_hint">Anula la escala de renderizado interno para este juego.</string>
+    <string name="pg_bezel_skin_section">Marco y carátula 3D</string>
+    <string name="pg_bezel_override_title">Ajuste de marco</string>
+    <string name="pg_bezel_override_hint">Elige un marco específico para este juego o sigue los ajustes globales.</string>
+    <string name="pg_skin_override_title">Ajuste de carcasa 3D</string>
+    <string name="pg_skin_override_hint">Fuerza la carcasa 3D activada o desactivada solo para este juego.</string>
+    <string name="pg_skin_force_on">Forzar activado</string>
+    <string name="pg_skin_force_off">Forzar desactivado</string>
+    <string name="pg_audio_section">Ajustes de audio</string>
+    <string name="pg_audio_latency_hint">Valores bajos reducen el retraso; valores altos evitan cortes en equipos lentos.</string>
+    <string name="pg_audio_panorama_hint">Ajusta la separación estéreo específicamente para este juego.</string>
+    <string name="pg_controls_section">Controles y superposición</string>
+    <string name="pg_layout_preset_title">Diseño de superposición</string>
+    <string name="pg_layout_preset_hint">Anula el diseño táctil en pantalla para este juego.</string>
+    <string name="pg_dpad_style_title">Modo de cruceta / joystick</string>
+    <string name="pg_dpad_style_hint">Elige cruceta, joystick visible o joystick flotante para este juego.</string>
+    <string name="pg_dpad_cross">Cruceta (CROSS)</string>
+    <string name="pg_dpad_stick">Joystick (STICK)</string>
+    <string name="pg_dpad_floating">Flotante (FLOATING)</string>
+    <string name="pg_compiler_section">STORM COMPILER</string>
+    <string name="pg_compiler_mode_hint">Anula el modo de STORM COMPILER para equilibrar velocidad y precisión.</string>
+    <string name="pg_cheats_section">Trucos</string>
+    <string name="pg_cheats_enabled_title">Activar trucos para este juego</string>
+    <string name="pg_cheats_enabled_sub">Permitir códigos de trucos guardados durante la partida</string>
+    <string name="pg_cheats_open_title">Gestionar códigos de trucos</string>
+    <string name="pg_cheats_count_value">%1$d / %2$d activos</string>
+    <string name="pg_cheats_open_hint">Abre la pestaña Trucos para añadir, editar o activar códigos.</string>
+    <string name="pg_reset_hint">Elimina todos los ajustes de este juego y restaura los globales.</string>
+    <string name="pg_shader_override_title">Shader personalizado</string>
+    <string name="pg_shader_override_hint">Elige un shader RetroArch para este juego, desactívalo o sigue los ajustes globales.</string>
+    <string name="pg_shader_off">Desactivado</string>
+</resources>

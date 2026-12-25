@@ -259,7 +259,8 @@ internal class EmulatorRaBridge(
                 NativeCore.setHardcoreMode(h, false)
                 controller.romEntry?.let { rom ->
                     controller.applyCoreConfigLocked(h, rom)
-                    controller.applyCheatsLocked(h, SnesPrefs.getCheatsForRom(RomRepository.getRomStorageKey(rom)))
+                    if (controller.perGameOverrides.areCheatsEnabled()) controller.applyCheatsLocked(h, SnesPrefs.getCheatsForRom(RomRepository.getRomStorageKey(rom)))
+                    else NativeCore.nativeCheatsClear(h)
                 }
                 raSessionState.value?.let { activateRaRuntimeLocked(h, it, false) }
             }

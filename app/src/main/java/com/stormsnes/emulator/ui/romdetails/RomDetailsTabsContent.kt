@@ -98,6 +98,7 @@ fun RomConfigTab(
     onSendSaveFile: () -> Unit,
     onImportSaveFile: () -> Unit,
     onResetPlayStats: () -> Unit,
+    onOpenCheats: () -> Unit = {},
     modifier: Modifier = Modifier,
 ) {
     val colors = watermelon
@@ -109,6 +110,8 @@ fun RomConfigTab(
 
     var romFilterOverride by remember(romKey) { mutableIntStateOf(romUiPrefs.getInt("rom_override_filter_$romKey", -1)) }
     var romAspectOverride by remember(romKey) { mutableIntStateOf(romUiPrefs.getInt("rom_override_aspect_$romKey", -1)) }
+    val unified = rememberPerGameUnifiedState(romUiPrefs, romKey, rom.coreOverride)
+    var pgDialog by remember { mutableStateOf("") }
     var selectedCategory by remember { mutableStateOf(RomConfigCategory.ALL) }
 
     var showRenameDialog by remember { mutableStateOf(false) }
@@ -174,7 +177,7 @@ fun RomConfigTab(
         rom.softPatchUri.isNotBlank(),
         romFilterOverride != -1,
         romAspectOverride != -1,
-    ).count { it }
+    ).count { it } + unified.activeCount
 
     val showSystem = selectedCategory == RomConfigCategory.ALL || selectedCategory == RomConfigCategory.SYSTEM
     val showVideo = selectedCategory == RomConfigCategory.ALL || selectedCategory == RomConfigCategory.VIDEO
@@ -340,6 +343,11 @@ fun RomConfigTab(
                     }
                 }
             }
+            PerGameCoreAndCompilerRows(
+                state = unified,
+                onOpenCoreDialog = { pgDialog = "core" },
+                onOpenCompilerDialog = { pgDialog = "compiler" },
+            )
         }
 
         if (showVideo) {
@@ -348,14 +356,18 @@ fun RomConfigTab(
                     title = stringResource(R.string.vid_builtin_filter),
                     value = filterSummary,
                     showDivider = false,
+                    hintMessage = stringResource(R.string.video_interlock_banner_builtin),
                     onClick = { showVideoFilterDialog = true },
                 )
                 ConfigRow(
                     title = stringResource(R.string.vid_aspect),
                     value = aspectSummary,
                     showDivider = true,
+                    hintMessage = stringResource(R.string.vid_aspect_orig_desc),
                     onClick = { showAspectDialog = true },
                 )
+                PerGameResScaleRow(state = unified, onOpenDialog = { pgDialog = "res" })
+                PerGameShaderOverrideRow(rom = rom, state = unified, onOpenDialog = { pgDialog = "shader" })
             }
         }
 
@@ -367,6 +379,7 @@ fun RomConfigTab(
                     subtitle = stringResource(R.string.ctrl_skin_enabled_sub),
                     isOn = skinEnabled,
                     showDivider = false,
+                    hintMessage = stringResource(R.string.ctrl_skin_enabled_sub),
                     onToggle = { c -> SnesPrefs.setConsoleSkinEnabled(c) },
                 )
                 ConfigRow(
@@ -387,10 +400,26 @@ fun RomConfigTab(
                     showDivider = true,
                     onClick = { showOverlayPicker = true },
                 )
+                PerGameBezelSkinOverrideRows(
+                    rom = rom,
+                    state = unified,
+                    onOpenBezelDialog = { pgDialog = "bezel" },
+                    onOpenSkinDialog = { pgDialog = "skin" },
+                )
             }
         }
 
         if (showAudio) {
+            PerGameAudioControlsCheatsSections(
+                rom = rom,
+                romKey = romKey,
+                state = unified,
+                onOpenLatency = { pgDialog = "latency" },
+                onOpenPanorama = { pgDialog = "panorama" },
+                onOpenLayoutPreset = { pgDialog = "preset" },
+                onOpenDpadStyle = { pgDialog = "dpad" },
+                onOpenCheats = onOpenCheats,
+            )
             ConfigSection(title = stringResource(R.string.rom_config_section_saves)) {
                 ConfigRow(
                     title = stringResource(R.string.rom_action_send_save_file),
@@ -420,6 +449,7 @@ fun RomConfigTab(
                     value = stringResource(R.string.reset),
                     enabled = activeOverridesCount > 0,
                     showDivider = false,
+                    hintMessage = stringResource(R.string.pg_reset_hint),
                     onClick = { showResetConfigDialog = true },
                 )
             }
@@ -467,11 +497,27 @@ fun RomConfigTab(
         onResetAllOverrides = {
             romFilterOverride = -1
             romAspectOverride = -1
+            unified.resetAll()
         },
         onSetCustomName = onSetCustomName,
         onSetCoreOverride = onSetCoreOverride,
         onClearSoftPatch = onClearSoftPatch,
         onResetPlayStats = onResetPlayStats,
+    )
+    PerGameUnifiedDialogs(
+        state = unified,
+        showCore = pgDialog == "core",
+        showCompiler = pgDialog == "compiler",
+        showResScale = pgDialog == "res",
+        showShader = pgDialog == "shader",
+        showBezel = pgDialog == "bezel",
+        showSkin = pgDialog == "skin",
+        showLatency = pgDialog == "latency",
+        showPanorama = pgDialog == "panorama",
+        showLayoutPreset = pgDialog == "preset",
+        showDpadStyle = pgDialog == "dpad",
+        onSetCoreOverride = onSetCoreOverride,
+        onDismissAll = { pgDialog = "" },
     )
     if (showTvBezelPicker) {
         StormFolderPickerDialog(
@@ -505,6 +551,7 @@ internal fun ConfigRow(
     value: String,
     enabled: Boolean = true,
     showDivider: Boolean = false,
+    hintMessage: String? = null,
     onClick: () -> Unit,
 ) {
     val colors = watermelon
@@ -532,6 +579,10 @@ internal fun ConfigRow(
             overflow = TextOverflow.Ellipsis,
             modifier = Modifier.weight(1f),
         )
+        if (!hintMessage.isNullOrBlank()) {
+            Spacer(Modifier.width(6.dp))
+            StormHintTrigger(title = title, message = hintMessage)
+        }
         Spacer(Modifier.width(12.dp))
         Row(
             verticalAlignment = Alignment.CenterVertically,
@@ -563,6 +614,7 @@ internal fun ConfigToggleRow(
     isOn: Boolean,
     enabled: Boolean = true,
     showDivider: Boolean = false,
+    hintMessage: String? = null,
     onToggle: (Boolean) -> Unit,
 ) {
     val colors = watermelon
@@ -601,6 +653,10 @@ internal fun ConfigToggleRow(
                     modifier = Modifier.padding(top = 2.dp),
                 )
             }
+        }
+        if (!hintMessage.isNullOrBlank()) {
+            Spacer(Modifier.width(6.dp))
+            StormHintTrigger(title = title, message = hintMessage)
         }
         Spacer(Modifier.width(16.dp))
         WatermelonSwitch(

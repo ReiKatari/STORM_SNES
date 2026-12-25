@@ -137,29 +137,11 @@ class StormSnesLayoutAndSkinsTest {
         assertEquals(totalNonNone, seenKeys.size)
 
         val repoRoot = resolveRepoRoot()
-        val storeCs = File(repoRoot, "windows/src/StormSnes.Core/Configuration/SnesSettingsStore.cs").readText(Charsets.UTF_8)
-
-        fun countEnumMembers(enumName: String): Int {
-            val start = storeCs.indexOf("public enum $enumName")
-            assertTrue("Missing enum $enumName", start >= 0)
-            val openBrace = storeCs.indexOf('{', start)
-            val closeBrace = storeCs.indexOf('}', openBrace)
-            val body = storeCs.substring(openBrace + 1, closeBrace)
-            return body.lines()
-                .map { it.trim() }
-                .count { line -> line.isNotEmpty() && !line.startsWith("//") && !line.startsWith("None") && line.contains('=') }
-        }
-
-        listOf(
-            "SnesConsoleSkin",
-            "SfcConsoleSkin",
-            "BsxConsoleSkin",
-            "SufamiConsoleSkin",
-            "NssConsoleSkin",
-            "Msu1ConsoleSkin",
-        ).forEach { enumName ->
-            val count = countEnumMembers(enumName)
-            assertTrue("Windows $enumName must have >= 10 skins (found $count)", count >= 10)
+        listOf("snes", "sfc", "satellaview", "sufami_turbo", "nss", "msu1").forEach { platDir ->
+            val dir = File(repoRoot, "windows/assets/skins3d/$platDir")
+            assertTrue("Missing Windows 3D skin dir: $platDir", dir.isDirectory)
+            val count = dir.listFiles { f -> f.isFile && f.extension == "webp" }?.size ?: 0
+            assertTrue("Windows skins3d/$platDir must have >= 10 skins (found $count)", count >= 10)
         }
     }
 
@@ -173,8 +155,8 @@ class StormSnesLayoutAndSkinsTest {
         assertFalse("VirtualGamepadOverlay must not render literal \"TR\"", overlayKt.contains("\"TR\""))
         val physKt = File(repoRoot, "app/src/main/java/com/stormsnes/emulator/ui/settings/PhysicalInputSetupContent.kt").readText(Charsets.UTF_8)
         assertFalse("PhysicalInputSetupContent must not use \"TR\" badge", physKt.contains("\"TR\""))
-        val storeCs = File(repoRoot, "windows/src/StormSnes.Core/Configuration/SnesSettingsStore.cs").readText(Charsets.UTF_8)
-        assertTrue("Windows SystemOverlayProfile must default ShowTranslateButton = false", storeCs.contains("ShowTranslateButton { get; set; } = false;"))
+        val modelsRs = File(repoRoot, "windows/src/models.rs").readText(Charsets.UTF_8)
+        assertTrue("Windows AppSettings must default skin3d_enabled = false", modelsRs.contains("skin3d_enabled: false"))
     }
 
     @Test
@@ -270,11 +252,11 @@ class StormSnesLayoutAndSkinsTest {
             }
         }
 
-        val locLines = File(repoRoot, "windows/src/StormSnes.Core/Localization/SnesLoc.cs").readLines(Charsets.UTF_8)
-        val nonCreditLoc = locLines.filterNot { it.contains("\"AboutCreditsBody\"") }.joinToString("\n")
-        assertFalse("Upstream core mention in non-credits SnesLoc.cs", forbiddenCores.containsMatchIn(nonCreditLoc))
-        val locCs = locLines.joinToString("\n")
-        forbiddenDashes.forEach { d -> assertFalse("Forbidden dash in SnesLoc.cs", locCs.contains(d)) }
+        val locLines = File(repoRoot, "windows/ui/i18n.js").readLines(Charsets.UTF_8)
+        val nonCreditLoc = locLines.filterNot { it.contains("about_credits") }.joinToString("\n")
+        assertFalse("Upstream core mention in non-credits i18n.js", forbiddenCores.containsMatchIn(nonCreditLoc))
+        val locJs = locLines.joinToString("\n")
+        forbiddenDashes.forEach { d -> assertFalse("Forbidden dash in i18n.js", locJs.contains(d)) }
 
         listOf("README.md", "RELEASE_NOTES.md", "THIRD_PARTY_LICENSES.md").forEach { docName ->
             val txt = File(repoRoot, docName).readText(Charsets.UTF_8)

@@ -1,0 +1,40 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="pg_core_section">Moteur de cœur</string>
+    <string name="pg_core_engine_title">Moteur de cœur</string>
+    <string name="pg_core_engine_hint">Choisissez le cœur exécutant ce jeu. Global utilise le défaut système.</string>
+    <string name="pg_core_auto">Auto (Par défaut)</string>
+    <string name="pg_core_single_note">Architecture unifiée monocœur</string>
+    <string name="pg_video_res_scale_title">Résolution interne</string>
+    <string name="pg_video_res_scale_hint">Remplace l\'échelle de rendu interne pour ce jeu.</string>
+    <string name="pg_bezel_skin_section">Bordure et coque 3D</string>
+    <string name="pg_bezel_override_title">Bordure personnalisée</string>
+    <string name="pg_bezel_override_hint">Choisissez une bordure dédiée à ce jeu ou suivez les réglages globaux.</string>
+    <string name="pg_skin_override_title">Coque 3D personnalisée</string>
+    <string name="pg_skin_override_hint">Forcer la coque 3D activée ou désactivée uniquement pour ce jeu.</string>
+    <string name="pg_skin_force_on">Forcer activé</string>
+    <string name="pg_skin_force_off">Forcer désactivé</string>
+    <string name="pg_audio_section">Paramètres audio</string>
+    <string name="pg_audio_latency_hint">Bas réduit le délai ; élevé évite les grésillements sur appareils lents.</string>
+    <string name="pg_audio_panorama_hint">Ajustez la largeur stéréo spécifiquement pour ce jeu.</string>
+    <string name="pg_controls_section">Contrôles et overlay</string>
+    <string name="pg_layout_preset_title">Disposition de l\'overlay</string>
+    <string name="pg_layout_preset_hint">Remplace la disposition tactile à l\'écran pour ce jeu.</string>
+    <string name="pg_dpad_style_title">Mode croix / stick</string>
+    <string name="pg_dpad_style_hint">Choisissez la croix, un stick visible ou flottant pour ce jeu.</string>
+    <string name="pg_dpad_cross">Croix (CROSS)</string>
+    <string name="pg_dpad_stick">Stick (STICK)</string>
+    <string name="pg_dpad_floating">Flottant (FLOATING)</string>
+    <string name="pg_compiler_section">STORM COMPILER</string>
+    <string name="pg_compiler_mode_hint">Remplace le mode STORM COMPILER pour équilibrer vitesse et précision.</string>
+    <string name="pg_cheats_section">Codes de triche</string>
+    <string name="pg_cheats_enabled_title">Activer les codes pour ce jeu</string>
+    <string name="pg_cheats_enabled_sub">Autoriser les codes enregistrés pendant la partie</string>
+    <string name="pg_cheats_open_title">Gérer les codes de triche</string>
+    <string name="pg_cheats_count_value">%1$d / %2$d actifs</string>
+    <string name="pg_cheats_open_hint">Ouvrez l\'onglet Triche pour ajouter, modifier ou activer des codes.</string>
+    <string name="pg_reset_hint">Efface tous les réglages de ce jeu et restaure les défauts globaux.</string>
+    <string name="pg_shader_override_title">Surcharge du shader</string>
+    <string name="pg_shader_override_hint">Choisissez un préréglage de shader RetroArch pour ce jeu, désactivez-le ou suivez les réglages globaux.</string>
+    <string name="pg_shader_off">Désactivé</string>
+</resources>

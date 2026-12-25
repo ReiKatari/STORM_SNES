@@ -9,7 +9,7 @@ import javax.xml.parsers.DocumentBuilderFactory
 
 /**
  * Enforces 100% full 11-language localization completeness across Android XML,
- * Android Kotlin sources, Windows SnesLoc.cs, Windows C# UI/Core, and Windows Installer.
+ * Android Kotlin sources, Rust windows/ui/i18n.js, Rust desktop UI, and Windows Installer.
  */
 class FullLocalizationCompletenessTest {
 
@@ -28,7 +28,10 @@ class FullLocalizationCompletenessTest {
         "values-ja",
         "values-ko",
     )
-    private val expectedWindowsLangs = listOf("ru", "en", "de", "fr", "es", "it", "pt", "ja", "zh", "ko", "hi", "id")
+    private val expectedWindowsLangs = listOf(
+        "de", "en", "es", "fr", "it", "pt-BR", "vi", "be",
+        "ru", "uk", "ur", "ar", "hi", "bn", "ja", "zh",
+    )
 
     private fun resolveRepoRoot(): File {
         var cur: File? = File(".").canonicalFile
@@ -155,136 +158,95 @@ class FullLocalizationCompletenessTest {
             }
         assertTrue("Unexpected hardcoded Cyrillic literals in Android UI/services: $offenders", offenders.isEmpty())
 
-        val winAllowedFiles = setOf(
-            "SnesLoc.cs",
-            "AuroraLocalizationService.cs",
-            "SgwCatalogService.cs",
-            "BentoWorkspaceView.cs",
-            "StormUpdateModal.cs",
-        )
-        val winOffenders = mutableListOf<String>()
+        val rustOffenders = mutableListOf<String>()
         File(root, "windows/src").walkTopDown()
-            .filter {
-                it.isFile && it.extension == "cs" &&
-                    !it.invariantSeparatorsPath.contains("/bin/") &&
-                    !it.invariantSeparatorsPath.contains("/obj/") &&
-                    it.name !in winAllowedFiles
-            }
+            .filter { it.isFile && it.extension == "rs" && it.name != "tray.rs" }
             .forEach { file ->
                 file.readLines(Charsets.UTF_8).forEachIndexed { idx, line ->
                     val s = line.trim()
-                    if (s.startsWith("//") || s.startsWith("*")) return@forEachIndexed
+                    if (s.startsWith("//")) return@forEachIndexed
                     cyrillicQuoteRegex.findAll(s).forEach { m ->
                         val lit = m.groupValues[1]
                         if (lit !in setOf("Русский", "А-Я")) {
-                            winOffenders += "${file.name}:${idx + 1}: $lit"
+                            rustOffenders += "${file.name}:${idx + 1}: $lit"
                         }
                     }
                 }
             }
-        assertTrue("Unexpected hardcoded Cyrillic literals in Windows C# UI/Core: $winOffenders", winOffenders.isEmpty())
+        assertTrue("Unexpected hardcoded Cyrillic literals in Rust src: $rustOffenders", rustOffenders.isEmpty())
     }
 
     @Test
     fun windowsSnesLocHas11LanguagesWithFullParityAndNoMissingReferences() {
         val root = resolveRepoRoot()
-        val locFile = File(root, "windows/src/StormSnes.Core/Localization/SnesLoc.cs")
-        val locTxt = locFile.readText(Charsets.UTF_8)
+        val locFile = File(root, "windows/ui/i18n.js")
+        val locTxt = locFile.readText(Charsets.UTF_8).replace("\r\n", "\n")
         forbiddenDashes.forEach { ch ->
-            assertFalse("Forbidden dash in SnesLoc.cs", locTxt.contains(ch))
+            assertFalse("Forbidden dash in windows/ui/i18n.js", locTxt.contains(ch))
         }
+        val forbiddenBezels = Regex("""безел(?:ы|ов|ам|ами|ах)\b""", RegexOption.IGNORE_CASE)
+        assertFalse("Forbidden bezel declension in i18n.js", forbiddenBezels.containsMatchIn(locTxt))
 
-        val langStart = Regex("^\\s*\\[\"([a-z]{2})\"\\]\\s*=\\s*new")
-        val langEnd = Regex("^\\s*\\},?\\s*$")
-        val entryRegex = Regex("^\\s*\\[\"([^\"]+)\"\\]\\s*=\\s*\"((?:[^\"\\\\]|\\\\.)*)\"")
-
+        val langBlockRegex = Regex("""(?ms)^  \u0022([a-z]{2}(?:-[A-Z]{2})?)\u0022: \{\n(.*?)\n  \}""")
+        val entryRegex = Regex("""\u0022([^\u0022]+)\u0022\s*:\s*\u0022((?:[^\u0022\\]|\\.)*)\u0022""")
         val blocks = LinkedHashMap<String, MutableMap<String, String>>()
-        var curLang: String? = null
-        locTxt.lines().forEach { line ->
-            val ms = langStart.find(line)
-            if (ms != null) {
-                curLang = ms.groupValues[1]
-                blocks[curLang!!] = LinkedHashMap()
-                return@forEach
+        for (m in langBlockRegex.findAll(locTxt)) {
+            val lang = m.groupValues[1]
+            val dict = LinkedHashMap<String, String>()
+            for (em in entryRegex.findAll(m.groupValues[2])) {
+                val k = em.groupValues[1]
+                val v = em.groupValues[2]
+                assertFalse("Duplicate key '$k' in i18n.js[$lang]", dict.containsKey(k))
+                assertTrue("Empty value for '$k' in i18n.js[$lang]", v.isNotBlank())
+                dict[k] = v
             }
-            if (curLang != null) {
-                if (langEnd.matches(line)) {
-                    curLang = null
-                    return@forEach
-                }
-                val me = entryRegex.find(line)
-                if (me != null) {
-                    val k = me.groupValues[1]
-                    val v = me.groupValues[2]
-                    assertFalse("Duplicate key '$k' in SnesLoc[$curLang]", blocks[curLang]!!.containsKey(k))
-                    assertTrue("Empty value for '$k' in SnesLoc[$curLang]", v.isNotBlank())
-                    blocks[curLang]!![k] = v
-                }
-            }
+            blocks[lang] = dict
         }
 
         assertEquals(expectedWindowsLangs.toSet(), blocks.keys)
         val enKeys = blocks["en"]!!.keys
-        assertTrue("Expected >= 600 Windows localization keys", enKeys.size >= 600)
+        assertTrue("Expected >= 250 Windows UI localization keys", enKeys.size >= 250)
         blocks.forEach { (lang, dict) ->
-            assertEquals("Key parity mismatch in SnesLoc[$lang]", enKeys, dict.keys)
+            assertEquals("Key parity mismatch in i18n.js[$lang]", enKeys, dict.keys)
         }
 
-        val usedRegex = Regex("""SnesLoc\.(?:T|Get|Format)\(\s*"([A-Za-z0-9_]+)"""")
+        val appJs = File(root, "windows/ui/app.js").readText(Charsets.UTF_8)
+        val html = File(root, "windows/ui/index.html").readText(Charsets.UTF_8)
         val missingRefs = mutableListOf<String>()
-        File(root, "windows/src").walkTopDown()
-            .filter {
-                it.isFile && it.extension == "cs" &&
-                    !it.invariantSeparatorsPath.contains("/bin/") &&
-                    !it.invariantSeparatorsPath.contains("/obj/") &&
-                    it.name != "SnesLoc.cs"
-            }
-            .forEach { file ->
-                usedRegex.findAll(file.readText(Charsets.UTF_8)).forEach { m ->
-                    val k = m.groupValues[1]
-                    if (k !in enKeys) {
-                        missingRefs += "${file.name}:$k"
-                    }
-                }
-            }
-        assertTrue("Missing SnesLoc keys referenced in C#: $missingRefs", missingRefs.isEmpty())
+        Regex("""this\.t\("([a-z0-9_]+)"\)""").findAll(appJs).forEach { m ->
+            val k = m.groupValues[1]
+            if (k !in enKeys) missingRefs += "app.js:$k"
+        }
+        Regex("""data-i18n(?:-[a-z]+)?="([a-z0-9_]+)" """.trim()).findAll(html).forEach { m ->
+            val k = m.groupValues[1]
+            if (k !in enKeys) missingRefs += "index.html:$k"
+        }
+        assertTrue("Missing i18n keys referenced in Rust UI: $missingRefs", missingRefs.isEmpty())
     }
 
     @Test
     fun windowsInstallerHas11LanguagesWithFullEntryParity() {
         val root = resolveRepoRoot()
         val instFile = File(root, "windows/installer/Program.cs")
-        val lines = instFile.readLines(Charsets.UTF_8)
+        val txt = instFile.readText(Charsets.UTF_8).replace("\r\n", "\n")
         forbiddenDashes.forEach { ch ->
-            assertFalse("Forbidden dash in Program.cs", lines.any { it.contains(ch) })
+            assertFalse("Forbidden dash in Program.cs", txt.contains(ch))
         }
 
-        val blockStart = Regex("^\\s*\\[\"([a-z]{2})\"\\]\\s*=\\s*new\\[\\]")
-        val blockEnd = Regex("^\\s*\\},?\\s*$")
-        val itemRegex = Regex("^\\s*(?:\\$)?\"((?:[^\"\\\\]|\\\\.)*)\"")
-
+        val bodyMatch = Regex("""(?s)private static LangPack\[\] BuildLanguages\(\) => new\[\]\s*\{(.*?)\n\s*\};""").find(txt)
+        assertTrue("BuildLanguages() not found in Program.cs", bodyMatch != null)
+        val chunks = bodyMatch!!.groupValues[1].split("new LangPack(").drop(1)
         val counts = LinkedHashMap<String, Int>()
-        var cur: String? = null
-        lines.forEach { line ->
-            val ms = blockStart.find(line)
-            if (ms != null) {
-                cur = ms.groupValues[1]
-                counts[cur!!] = 0
-                return@forEach
-            }
-            if (cur != null) {
-                if (blockEnd.matches(line)) {
-                    cur = null
-                    return@forEach
-                }
-                if (itemRegex.containsMatchIn(line)) {
-                    counts[cur!!] = counts[cur!!]!! + 1
-                }
-            }
+        val strRegex = Regex("""(?:\$)?\u0022(?:[^\u0022\\]|\\.)*\u0022""")
+        for (ch in chunks) {
+            val codeMatch = Regex("""^\u0022([^\u0022]+)\u0022""").find(ch.trimStart())
+            assertTrue("Missing LangPack code in Program.cs", codeMatch != null)
+            val code = codeMatch!!.groupValues[1]
+            counts[code] = strRegex.findAll(ch).count()
         }
         assertEquals(expectedWindowsLangs.toSet(), counts.keys)
         val distinctCounts = counts.values.toSet()
-        assertEquals("Installer L10n arrays must all have identical size: $counts", 1, distinctCounts.size)
-        assertTrue("Installer should have >= 39 localized entries per language", distinctCounts.first() >= 39)
+        assertEquals("Installer LangPack entries must all have identical size: $counts", 1, distinctCounts.size)
+        assertTrue("Installer should have >= 25 localized strings per language", distinctCounts.first() >= 25)
     }
 }

@@ -1,0 +1,40 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="pg_core_section">核心引擎</string>
+    <string name="pg_core_engine_title">核心引擎</string>
+    <string name="pg_core_engine_hint">选择运行此游戏的模拟核心。全局表示使用系统默认。</string>
+    <string name="pg_core_auto">自动 (默认)</string>
+    <string name="pg_core_single_note">统一单核心架构</string>
+    <string name="pg_video_res_scale_title">内部分辨率</string>
+    <string name="pg_video_res_scale_hint">覆盖此游戏的内部渲染缩放倍率。</string>
+    <string name="pg_bezel_skin_section">边框与3D外壳</string>
+    <string name="pg_bezel_override_title">边框覆盖</string>
+    <string name="pg_bezel_override_hint">为此游戏单独选择边框或跟随全局设置。</string>
+    <string name="pg_skin_override_title">3D外壳覆盖</string>
+    <string name="pg_skin_override_hint">仅为此游戏强制开启或关闭3D主机外壳。</string>
+    <string name="pg_skin_force_on">强制开启</string>
+    <string name="pg_skin_force_off">强制关闭</string>
+    <string name="pg_audio_section">音频覆盖</string>
+    <string name="pg_audio_latency_hint">数值越低延迟越小，数值越高可减少低端设备爆音。</string>
+    <string name="pg_audio_panorama_hint">单独调整此游戏的立体声宽度。</string>
+    <string name="pg_controls_section">控制与按键层</string>
+    <string name="pg_layout_preset_title">按键布局预设</string>
+    <string name="pg_layout_preset_hint">覆盖此游戏的屏幕触控布局预设。</string>
+    <string name="pg_dpad_style_title">十字键 / 摇杆模式</string>
+    <string name="pg_dpad_style_hint">选择十字键、可见摇杆或悬浮隐藏摇杆。</string>
+    <string name="pg_dpad_cross">十字键 (CROSS)</string>
+    <string name="pg_dpad_stick">摇杆 (STICK)</string>
+    <string name="pg_dpad_floating">悬浮 (FLOATING)</string>
+    <string name="pg_compiler_section">STORM COMPILER</string>
+    <string name="pg_compiler_mode_hint">覆盖STORM COMPILER模式以平衡速度与精度。</string>
+    <string name="pg_cheats_section">金手指</string>
+    <string name="pg_cheats_enabled_title">为此游戏启用金手指</string>
+    <string name="pg_cheats_enabled_sub">允许在游玩时运行已保存的金手指代码</string>
+    <string name="pg_cheats_open_title">管理金手指代码</string>
+    <string name="pg_cheats_count_value">%1$d / %2$d 已启用</string>
+    <string name="pg_cheats_open_hint">打开金手指选项卡以添加、编辑或切换代码。</string>
+    <string name="pg_reset_hint">清除此游戏的所有覆盖项并恢复全局默认设置。</string>
+    <string name="pg_shader_override_title">着色器覆盖</string>
+    <string name="pg_shader_override_hint">为此游戏选择 RetroArch 着色器预设、强制关闭或跟随全局设置。</string>
+    <string name="pg_shader_off">关闭</string>
+</resources>

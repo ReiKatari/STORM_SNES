@@ -20,7 +20,7 @@ extern "C" {
   #define STORM_SNES_API __attribute__((visibility("default")))
 #endif
 
-#define STORM_SNES_VERSION_STRING "1.4.21"
+#define STORM_SNES_VERSION_STRING "1.4.22"
 
 /* Key bitmask (SNES Joypad + Nintendo Super System Arcade buttons) */
 enum {
@@ -51,6 +51,14 @@ enum {
     STORM_EXP_DEVICE_JUSTIFIER  = 3,
     STORM_EXP_DEVICE_MULTITAP   = 4,
 };
+
+/* Rumble motor effect indices (matches libretro retro_rumble_effect) */
+enum {
+    STORM_RUMBLE_STRONG = 0,
+    STORM_RUMBLE_WEAK   = 1,
+};
+
+typedef int (*StormSnesRumbleCallback)(int port, int effect, uint16_t strength, void* user_data);
 
 /* Platform identifiers (6 SNES-family platforms) */
 enum {
@@ -313,6 +321,9 @@ STORM_SNES_API void storm_snes_set_port_keys(StormSnesContext* ctx, int port, ui
 STORM_SNES_API void storm_snes_set_player_keys(StormSnesContext* ctx, int player_0_to_4, uint32_t mask);
 STORM_SNES_API void storm_snes_set_peripheral_device(StormSnesContext* ctx, int device);
 STORM_SNES_API void storm_snes_set_pointer_input(StormSnesContext* ctx, float norm_x, float norm_y, int buttons_mask, int offscreen);
+STORM_SNES_API void storm_snes_set_rumble_callback(StormSnesContext* ctx, StormSnesRumbleCallback cb, void* user_data);
+STORM_SNES_API uint32_t storm_snes_get_rumble_state(const StormSnesContext* ctx, int port);
+STORM_SNES_API int  storm_snes_set_rumble_state(StormSnesContext* ctx, int port, int effect, uint16_t strength);
 STORM_SNES_API int  storm_snes_set_sufami_slot_b(StormSnesContext* ctx, const char* slot_b_path);
 STORM_SNES_API int  storm_snes_nss_get_state(const StormSnesContext* ctx, int32_t* out_credits, int32_t* out_timer_seconds, int32_t* out_dip_mask, int32_t* out_flags);
 STORM_SNES_API void storm_snes_nss_set_dip(StormSnesContext* ctx, int32_t dip_mask);

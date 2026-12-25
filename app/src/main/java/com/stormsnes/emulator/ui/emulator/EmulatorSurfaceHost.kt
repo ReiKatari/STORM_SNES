@@ -112,7 +112,7 @@ internal class EmulatorSurfaceHost(
             shaderSource = runCatching {
                 activity.assets.open("storm_snes_crt.glsl").bufferedReader().use { it.readText() }
             }.getOrDefault("")
-            val playable = ShaderRepository.resolvePlayableSlangpPath(activity, initOverlay.retroArchShaderPath)
+            val playable = ShaderRepository.resolvePlayableSlangpPath(activity, controller.perGameOverrides.applyShaderPath(initOverlay.retroArchShaderPath))
             NativeCore.nativeSetRetroArchShader(playable)
             requestVideoRender()
         }
@@ -156,34 +156,20 @@ internal class EmulatorSurfaceHost(
         val cw = width.coerceAtLeast(1)
         val ch = height.coerceAtLeast(1)
         val sys = controller.activeSystem
-        val cfg = SnesPrefs.coreConfigState.value
-        val ov = SnesPrefs.getOverlayProfile(sys)
+        val cfg = SnesPrefs.coreConfigState.value; val ov = SnesPrefs.getOverlayProfile(sys); val pg = controller.perGameOverrides
         val isLandscape = cw > ch
         val activeScreen = if (isLandscape) ov.landscapeScreen else ov.portraitScreen
-        val effectiveSkinEnabled = if (cfg.autoSkinBezelOrientation) !isLandscape else cfg.consoleSkinEnabled
-        val effectiveBezelStyle = if (cfg.autoSkinBezelOrientation) {
-            if (isLandscape) ov.bezelStyle.takeIf { it.isNotBlank() && !it.equals("none", ignoreCase = true) } ?: "hardware_art" else "none"
-        } else {
-            ov.bezelStyle
-        }
+        val effectiveSkinEnabled = pg.resolveEffectiveSkinEnabled(cfg.consoleSkinEnabled, cfg.autoSkinBezelOrientation, isLandscape)
+        val effectiveBezelStyle = pg.resolveEffectiveBezelStyle(ov.bezelStyle, cfg.autoSkinBezelOrientation, isLandscape)
         val skinId = if (effectiveSkinEnabled) SnesSkinId.fromKey(SnesPrefs.getSkinKey(sys), sys) else SnesSkinId.NONE
         val cutout = if (skinId == SnesSkinId.NONE && SystemBezelStyle.fromKey(effectiveBezelStyle) != SystemBezelStyle.NONE) {
             BezelRepository.getCutoutSpec(activity, effectiveBezelStyle)
         } else null
         val rect = PlayfieldLayoutSolver.solve(
-            containerW = cw,
-            containerH = ch,
-            nativeW = videoWidthState.intValue,
-            nativeH = videoHeightState.intValue,
-            skinId = skinId,
-            aspectMode = cfg.aspectMode,
-            customScreen = activeScreen,
-            safeLeftPx = safeLeftPx,
-            safeTopPx = safeTopPx,
-            safeRightPx = safeRightPx,
-            safeBottomPx = safeBottomPx,
-            densityPx = activity.resources.displayMetrics.density,
-            bezelCutout = cutout,
+            containerW = cw, containerH = ch, nativeW = videoWidthState.intValue, nativeH = videoHeightState.intValue,
+            skinId = skinId, aspectMode = pg.applyAspect(cfg.aspectMode), customScreen = activeScreen,
+            safeLeftPx = safeLeftPx, safeTopPx = safeTopPx, safeRightPx = safeRightPx, safeBottomPx = safeBottomPx,
+            densityPx = activity.resources.displayMetrics.density, bezelCutout = cutout,
         ).gameRect
         glVpX = kotlin.math.round(rect.left).toInt()
         glVpY = kotlin.math.round(ch - rect.bottom).toInt().coerceAtLeast(0)
@@ -249,10 +235,10 @@ internal class EmulatorSurfaceHost(
     fun renderVulkanFrame() {
         val h = controller.nativeHandle
         if (!vulkanReady.get() || h == 0L) return
-        val cfg = SnesPrefs.coreConfigState.value
-        val displayMode = SnesPrefs.getOverlayProfile(controller.activeSystem).shaderOverlay
+        val cfg = SnesPrefs.coreConfigState.value; val pg = controller.perGameOverrides
+        val displayMode = pg.applyFilter(SnesPrefs.getOverlayProfile(controller.activeSystem).shaderOverlay)
         val ccStrength = if (cfg.colorCorrectionMode == NativeCore.CC_DISABLED) 0f else 1f
-        val intScale = cfg.aspectMode == 1
+        val intScale = pg.applyAspect(cfg.aspectMode) == 1
         var rendered = true
         vkLock.withLock {
             if (vulkanReady.get()) {
@@ -305,7 +291,7 @@ internal class EmulatorSurfaceHost(
     fun syncPostProcessConfig() {
         val cfg = SnesPrefs.coreConfigState.value
         val overlayProf = SnesPrefs.getOverlayProfile(controller.activeSystem)
-        val fsrMode = when (overlayProf.shaderOverlay) {
+        val fsrMode = when (controller.perGameOverrides.applyFilter(overlayProf.shaderOverlay)) {
             NativeCore.FILTER_FSR1 -> 1
             NativeCore.FILTER_FSR3 -> 2
             else -> 0
@@ -359,8 +345,7 @@ internal class EmulatorSurfaceHost(
             glView?.requestRender()
         }
         val playableResumeShader = ShaderRepository.resolvePlayableSlangpPath(
-            activity,
-            SnesPrefs.getOverlayProfile(controller.activeSystem).retroArchShaderPath,
+            activity, controller.perGameOverrides.applyShaderPath(SnesPrefs.getOverlayProfile(controller.activeSystem).retroArchShaderPath),
         )
         NativeCore.nativeSetRetroArchShader(playableResumeShader)
     }
@@ -460,8 +445,7 @@ internal class EmulatorSurfaceHost(
                 }
                 glesInitialized = NativeCore.nativeGlesInit(src)
                 val playable = ShaderRepository.resolvePlayableSlangpPath(
-                    activity,
-                    SnesPrefs.getOverlayProfile(controller.activeSystem).retroArchShaderPath,
+                    activity, controller.perGameOverrides.applyShaderPath(SnesPrefs.getOverlayProfile(controller.activeSystem).retroArchShaderPath),
                 )
                 NativeCore.nativeSetRetroArchShader(playable)
                 syncPostProcessConfig()
@@ -479,13 +463,13 @@ internal class EmulatorSurfaceHost(
             override fun onDrawFrame(gl: GL10?) {
                 val h = controller.nativeHandle
                 if (h == 0L) return
-                val cfg = SnesPrefs.coreConfigState.value
+                val cfg = SnesPrefs.coreConfigState.value; val pg = controller.perGameOverrides
                 val overlayProf = SnesPrefs.getOverlayProfile(controller.activeSystem)
                 val ccStrength = if (cfg.colorCorrectionMode == NativeCore.CC_DISABLED) 0f else 1f
                 controller.coreLock.withLock {
                     NativeCore.nativeGlesRender(
                         h, glVpX, glVpY, glVpW, glVpH,
-                        overlayProf.shaderOverlay, 0f, ccStrength, false, cfg.aspectMode == 1,
+                        pg.applyFilter(overlayProf.shaderOverlay), 0f, ccStrength, false, pg.applyAspect(cfg.aspectMode) == 1,
                     )
                 }
             }
@@ -517,8 +501,7 @@ internal class EmulatorSurfaceHost(
                     vulkanReady.set(true)
                     activeBackendLabelState.value = "Vulkan"
                     val playable = ShaderRepository.resolvePlayableSlangpPath(
-                        activity,
-                        SnesPrefs.getOverlayProfile(controller.activeSystem).retroArchShaderPath,
+                        activity, controller.perGameOverrides.applyShaderPath(SnesPrefs.getOverlayProfile(controller.activeSystem).retroArchShaderPath),
                     )
                     NativeCore.nativeSetRetroArchShader(playable)
                     syncPostProcessConfig()

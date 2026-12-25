@@ -83,6 +83,11 @@ struct StormSnesContext {
     std::atomic<float> pointer_y{0.5f};
     std::atomic<int> pointer_buttons{0};
     std::atomic<bool> pointer_offscreen{false};
+    std::atomic<uint16_t> rumble_strong[5]{{0}, {0}, {0}, {0}, {0}};
+    std::atomic<uint16_t> rumble_weak[5]{{0}, {0}, {0}, {0}, {0}};
+    mutable std::mutex rumble_mu;
+    StormSnesRumbleCallback rumble_cb = nullptr;
+    void* rumble_ud = nullptr;
 
     // Nintendo Super System (NSS) cabinet microcontroller state (SNES-061)
     int32_t nss_credits = 0;
