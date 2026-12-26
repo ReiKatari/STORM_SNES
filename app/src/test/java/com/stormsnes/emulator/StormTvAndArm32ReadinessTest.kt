@@ -97,14 +97,14 @@ class StormTvAndArm32ReadinessTest {
         val gradle = File(root, "app/build.gradle.kts").readText()
         assertTrue(gradle.contains("arm64-v8a"))
         assertTrue(gradle.contains("armeabi-v7a"))
-        assertFalse(gradle.contains("x86_64"))
+        assertFalse("x86_64 must be dropped from abiFilters", gradle.contains("\"x86_64\""))
         assertTrue(gradle.contains("ANDROID_ARM_NEON=TRUE"))
         assertTrue(gradle.contains("-fno-semantic-interposition"))
         assertTrue(gradle.contains("-Wl,-Bsymbolic-functions"))
 
         val cmake = File(root, "core/CMakeLists.txt").readText()
         assertTrue(cmake.contains("-march=armv8-a"))
-        assertTrue(cmake.contains("-mtune=cortex-a55"))
+        assertTrue(cmake.contains("-mtune=cortex-a76"))
         assertTrue(cmake.contains("_FILE_OFFSET_BITS=64"))
         assertTrue(cmake.contains("""CMAKE_ANDROID_ARCH_ABI STREQUAL "arm64-v8a""""))
 

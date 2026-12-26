@@ -39,3 +39,4 @@
 
 # Suppress optional SLF4J static binder lookup from junrar
 -dontwarn org.slf4j.impl.StaticLoggerBinder
+-keep class com.stormsnes.emulator.vulkandriver.** { *; }

@@ -145,8 +145,9 @@ fun VulkanDriverManagerSheet(
         }
     }
 
-    LaunchedEffect(Unit) {
+    LaunchedEffect(activeDriverPath) {
         val (profile, cached) = withContext(Dispatchers.IO) {
+            VulkanDriverManager.syncInstalledDriversFromDisk(context)
             VulkanDriverRepository.detectGpuProfile(context) to
                 VulkanDriverRepository.getCachedAllRepositories(context)
         }
@@ -419,6 +420,8 @@ fun VulkanDriverManagerSheet(
                                         text = stringResource(R.string.vk_mgr_tab_installed, installedDrivers.size + 1),
                                         color = if (selectedTab == 0) colors.green else colors.text2,
                                         fontWeight = if (selectedTab == 0) FontWeight.Bold else FontWeight.Medium,
+                                        fontSize = 11.5.sp,
+                                        softWrap = false,
                                         maxLines = 1,
                                         overflow = TextOverflow.Ellipsis,
                                     )
@@ -432,6 +435,8 @@ fun VulkanDriverManagerSheet(
                                         text = stringResource(R.string.vk_mgr_tab_catalog, supportedCatalogGroups.size),
                                         color = if (selectedTab == 1) colors.green else colors.text2,
                                         fontWeight = if (selectedTab == 1) FontWeight.Bold else FontWeight.Medium,
+                                        fontSize = 11.5.sp,
+                                        softWrap = false,
                                         maxLines = 1,
                                         overflow = TextOverflow.Ellipsis,
                                     )
@@ -445,6 +450,8 @@ fun VulkanDriverManagerSheet(
                                         text = stringResource(R.string.vk_mgr_tab_recommended),
                                         color = if (selectedTab == 2) colors.green else colors.text2,
                                         fontWeight = if (selectedTab == 2) FontWeight.Bold else FontWeight.Medium,
+                                        fontSize = 11.5.sp,
+                                        softWrap = false,
                                         maxLines = 1,
                                         overflow = TextOverflow.Ellipsis,
                                     )
@@ -459,8 +466,8 @@ fun VulkanDriverManagerSheet(
                                     installedDrivers = installedDrivers,
                                     activeDriverPath = activeDriverPath,
                                     isBusy = dl != null || isImportingLocal,
-                                    onSelectSystem = { VulkanDriverManager.setSystemDriver() },
-                                    onSelectDriver = { VulkanDriverManager.selectDriver(it) },
+                                    onSelectSystem = { VulkanDriverSafeProbe.clearDriverState(context); VulkanDriverManager.setSystemDriver() },
+                                    onSelectDriver = { VulkanDriverSafeProbe.clearDriverState(context, it.soPath); VulkanDriverManager.selectDriver(it) },
                                     onDeleteDriver = { pendingDelete = it },
                                     onInstallStorm = { installStormQuick() },
                                     onImportZip = { launchZipPicker() },
@@ -478,7 +485,7 @@ fun VulkanDriverManagerSheet(
                                     isBusy = dl != null || isImportingLocal,
                                     onSearchQueryChange = { searchQuery = it },
                                     onCategorySelect = { selectedCategory = it },
-                                    onSelectDriver = { VulkanDriverManager.selectDriver(it) },
+                                    onSelectDriver = { VulkanDriverSafeProbe.clearDriverState(context, it.soPath); VulkanDriverManager.selectDriver(it) },
                                     onInstallAsset = { repo, rel, asset -> requestInstallAsset(repo, rel, asset) },
                                     onImportZip = { launchZipPicker() },
                                 )
@@ -489,9 +496,9 @@ fun VulkanDriverManagerSheet(
                                     activeDriverPath = activeDriverPath,
                                     isBusy = dl != null || isImportingLocal,
                                     isSyncing = isSyncingRepos,
-                                    onSelectSystem = { VulkanDriverManager.setSystemDriver() },
+                                    onSelectSystem = { VulkanDriverSafeProbe.clearDriverState(context); VulkanDriverManager.setSystemDriver() },
                                     onInstallStorm = { installStormQuick() },
-                                    onSelectDriver = { VulkanDriverManager.selectDriver(it) },
+                                    onSelectDriver = { VulkanDriverSafeProbe.clearDriverState(context, it.soPath); VulkanDriverManager.selectDriver(it) },
                                     onInstallAsset = { repo, rel, asset -> requestInstallAsset(repo, rel, asset) },
                                     onImportZip = { launchZipPicker() },
                                 )

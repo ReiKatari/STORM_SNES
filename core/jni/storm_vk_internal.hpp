@@ -190,6 +190,7 @@ struct VkFuncs {
     PFN_vkEnumeratePhysicalDevices enumeratePhysicalDevices = nullptr;
     PFN_vkEnumerateDeviceExtensionProperties enumerateDeviceExtensionProperties = nullptr;
     PFN_vkGetPhysicalDeviceProperties getPhysicalDeviceProperties = nullptr;
+    PFN_vkGetPhysicalDeviceProperties2 getPhysicalDeviceProperties2 = nullptr;
     PFN_vkGetPhysicalDeviceMemoryProperties getPhysicalDeviceMemoryProperties = nullptr;
     PFN_vkGetPhysicalDeviceQueueFamilyProperties getPhysicalDeviceQueueFamilyProperties = nullptr;
     PFN_vkCreateDevice createDevice = nullptr;
@@ -443,6 +444,7 @@ private:
     VkSurfaceTransformFlagBitsKHR swap_pre_transform_ = VK_SURFACE_TRANSFORM_IDENTITY_BIT_KHR;
     VkSurfaceTransformFlagBitsKHR swap_current_transform_ = VK_SURFACE_TRANSFORM_IDENTITY_BIT_KHR;
     std::string device_api_ver_;
+    std::string driver_info_;
     std::string instance_api_ver_;
 };
 

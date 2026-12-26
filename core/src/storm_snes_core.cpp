@@ -336,7 +336,7 @@ STORM_SNES_API void storm_snes_get_default_config(StormSnesConfig* out_cfg) {
     std::memset(out_cfg, 0, sizeof(*out_cfg));
     out_cfg->region_override = STORM_REGION_AUTO;
     out_cfg->overscan_crop = 1;
-    out_cfg->hires_blend = STORM_HIRES_BLEND_OFF;
+    out_cfg->hires_blend = STORM_HIRES_BLEND_MERGE;
     out_cfg->superfx_overclock_pct = 100;
     out_cfg->reduce_slowdown = 0;
     out_cfg->color_correction_mode = STORM_COLOR_CORRECTION_DISABLED;

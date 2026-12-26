@@ -6,6 +6,8 @@ using storm::jni::jstr_to_utf8;
 using storm::jni::safe_new_string_utf;
 using storm::jni::sanitize_field;
 
+namespace storm { std::string vk_last_driver_info(); }
+
 namespace storm {
 
 static std::atomic<bool> g_pin_big_cores{true};
@@ -300,8 +302,8 @@ Java_ru_stormgames_snes_NativeCore_nativeGetVulkanDeviceName(JNIEnv* env, jclass
 JNIEXPORT jstring JNICALL
 Java_ru_stormgames_snes_NativeCore_nativeGetVulkanInfo(JNIEnv* env, jclass) {
     std::string dev, dev_ver, inst_ver;
-    if (!storm::vk_probe_info(dev, dev_ver, inst_ver)) return safe_new_string_utf(env, "||");
-    return safe_new_string_utf(env, (dev + "|" + dev_ver + "|" + inst_ver).c_str());
+    if (!storm::vk_probe_info(dev, dev_ver, inst_ver)) return safe_new_string_utf(env, "|||");
+    return safe_new_string_utf(env, (dev + "|" + dev_ver + "|" + inst_ver + "|" + storm::vk_last_driver_info()).c_str());
 }
 
 JNIEXPORT jstring JNICALL
@@ -313,9 +315,9 @@ Java_ru_stormgames_snes_NativeCore_nativeGetVulkanInfoWithDriver(
                               jstr_to_utf8(env, customDriverPath),
                               jstr_to_utf8(env, nativeLibDir),
                               jstr_to_utf8(env, tmpDir))) {
-        return safe_new_string_utf(env, "||");
+        return safe_new_string_utf(env, "|||");
     }
-    return safe_new_string_utf(env, (dev + "|" + dev_ver + "|" + inst_ver).c_str());
+    return safe_new_string_utf(env, (dev + "|" + dev_ver + "|" + inst_ver + "|" + storm::vk_last_driver_info()).c_str());
 }
 
 JNIEXPORT jstring JNICALL

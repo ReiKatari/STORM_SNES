@@ -19,6 +19,7 @@ bool VkFuncs::load_instance(VkInstance inst) {
     g(enumeratePhysicalDevices, "vkEnumeratePhysicalDevices");
     g(enumerateDeviceExtensionProperties, "vkEnumerateDeviceExtensionProperties");
     g(getPhysicalDeviceProperties, "vkGetPhysicalDeviceProperties");
+    g(getPhysicalDeviceProperties2, "vkGetPhysicalDeviceProperties2");
     g(getPhysicalDeviceMemoryProperties, "vkGetPhysicalDeviceMemoryProperties");
     g(getPhysicalDeviceQueueFamilyProperties, "vkGetPhysicalDeviceQueueFamilyProperties");
     g(createDevice, "vkCreateDevice");

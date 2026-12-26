@@ -2,10 +2,10 @@
   "schema": "storm.emu.qa/1",
   "emulator": "STORM SNES",
   "package": "com.stormsnes.emulator",
-  "version": "1.4.22",
-  "version_code": 162,
-  "artifact_path": "F:\\STORM SNES\\Files\\STORM_SNES_1.4.22.apk",
-  "artifact_sha256": "0b2ff6a4e35793ddd18e43b9158b9d25c2d6687f64a7a444dc4db7877a4b273f",
+  "version": "1.4.23",
+  "version_code": 163,
+  "artifact_path": "Files/STORM_SNES_1.4.23.apk",
+  "artifact_sha256": "935ee4c3c897dcab4ffda2823fe1a8115ebf1989c3e498e2b1af1b137e7227d1",
   "device": {
     "serial": "R5CY52F0SKW",
     "model": "SM-S938B",
@@ -15,7 +15,7 @@
     "resolution": "1440x3120",
     "gpu": "Adreno 830"
   },
-  "rules_version_audited": 332,
+  "rules_version_audited": 333,
   "screen_categories_verified": [
     "about_credits",
     "ingame_hud",
@@ -70,26 +70,26 @@
     "internal_storage_storm_root_verified": true,
     "live_game_boot_verified": true
   },
-  "notes": "EQ8 Ultra 300-rule release (Block 22: GBCA audio sync & menu hotkey fix, Mali optimization, 6/12ms audio latency & Stereo Panorama 1-12, uniform red hotkey border, 2-block landscape Pause Menu + WINDOS full UI parity, unified Skin+Bezel dialog with cascade-off, bezel-invariant outer landscape controls, gamepad D-Pad Down + L1/R1/Tab block switching + IME safety + Settings cursor restore, TV Calibration Snow & 7 Test Cards)",
-  "verified_at_utc": "2026-12-25T09:33:37Z",
+  "notes": "EQ8 Ultra 333-rule release 1.4.23 (STORM SNES): Rust Aurora Fluid desktop (close exits by default, E333), canonical STORM LIMITS installer, malisx2/Vulkan Driver Center persistence fixes, 3D/Neural shader fixes, and C++ core upgrades.",
+  "verified_at_utc": "2026-12-26T01:32:49Z",
   "release_artifacts": {
     "android_apk": {
-      "path": "Files/STORM_SNES_1.4.22.apk",
-      "sha256": "0b2ff6a4e35793ddd18e43b9158b9d25c2d6687f64a7a444dc4db7877a4b273f",
-      "size_bytes": 34472266
+      "path": "Files/STORM_SNES_1.4.23.apk",
+      "sha256": "935ee4c3c897dcab4ffda2823fe1a8115ebf1989c3e498e2b1af1b137e7227d1",
+      "size_bytes": 34091443
     },
     "windows_setup": {
-      "path": "Files/STORM_SNES_1.4.22_Setup.exe",
-      "sha256": "b5b60d6d4da3bd6f54bd13f0b2a84df78df384036e1979e80e2e329562aa239c",
-      "size_bytes": 64707552
+      "path": "Files/STORM_SNES_1.4.23_Setup.exe",
+      "sha256": "bf6917b3edfbdf324a5e04e3e082337fbaa08cf5ad56b411aaf635da2e982a56",
+      "size_bytes": 130991704
     },
     "windows_zip": {
-      "path": "Files/STORM_SNES_1.4.22_Portable.zip",
-      "sha256": "64d78cce34844c2119349bf2055086b4e3a9264a7a8a3fda75076141a4d9fbcb",
-      "size_bytes": 11711834
+      "path": "Files/STORM_SNES_1.4.23_Portable.zip",
+      "sha256": "df84a3e75275a423aa276b256ab75c6bbc5e32bf440cb07f03b36906869e03c4",
+      "size_bytes": 12427990
     }
   },
-  "previous_version": "1.4.21",
+  "previous_version": "1.4.22",
   "platforms_verified": [
     {
       "platform": "Super Nintendo Entertainment System",
@@ -139,5 +139,6 @@
       "fps": 60.0,
       "device": "SM-S938B"
     }
-  ]
+  ],
+  "status": "release"
 }

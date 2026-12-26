@@ -423,10 +423,12 @@ object SnesPrefs {
                     }
 
                     if (configDirty) {
-                        val sanitized = sanitizeCoreConfig(current)
-                        coreConfigState.value = sanitized
-                        _coreConfigFlow.value = sanitized
-                        prefs.edit().putString("core_config_json", json.encodeToString(sanitized)).apply()
+                        val computed = sanitizeCoreConfig(current)
+                        val latest = coreConfigState.value
+                        val merged = computed.copy(customVulkanDriverPath = latest.customVulkanDriverPath)
+                        coreConfigState.value = merged
+                        _coreConfigFlow.value = merged
+                        prefs.edit().putString("core_config_json", json.encodeToString(merged)).commit()
                     }
                 }
 
@@ -861,7 +863,7 @@ object SnesPrefs {
                 .putString("core_config_json", json.encodeToString(next))
                 .putBoolean("sgw_direct_play_enabled", next.sgwDirectPlayEnabled)
                 .putBoolean("auto_skin_bezel_orientation", next.autoSkinBezelOrientation)
-                .apply()
+                .commit()
         }
     }
 

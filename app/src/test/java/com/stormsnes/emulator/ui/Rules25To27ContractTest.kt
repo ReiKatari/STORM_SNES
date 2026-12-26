@@ -200,10 +200,10 @@ class Rules25To27ContractTest {
     fun version145_noForbiddenDashes_andUiFilesRespectLocCap() {
         val root = resolveRepoRoot()
         val gradle = File(root, "app/build.gradle.kts").readText(Charsets.UTF_8)
-        assertTrue(gradle.contains("versionName = \"1.4.22\""))
-        assertTrue(gradle.contains("versionCode = 162"))
+        assertTrue(gradle.contains("versionName = \"1.4.23\""))
+        assertTrue(gradle.contains("versionCode = 163"))
         val cargoToml = File(root, "windows/Cargo.toml").readText(Charsets.UTF_8)
-        assertTrue(cargoToml.contains("version = \"1.4.22\""))
+        assertTrue(cargoToml.contains("version = \"1.4.23\""))
         assertTrue(SnesCoreConfig().hideTouchOnGamepad)
 
         val forbiddenDashes = listOf('\u2012', '\u2013', '\u2014', '\u2015')
