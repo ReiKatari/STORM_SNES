@@ -380,6 +380,8 @@ class EmulatorActivity : AppCompatActivity(), SensorEventListener {
     @Composable
     private fun EmulatorPauseAndDialogs(rom: RomEntry) {
         val activeSystem = controller.activeSystem
+
+        EmulatorWalkthroughHost(rom, raBridge, controller)
         if (controller.showPauseMenuState.value) {
             val coverPath = remember(rom) {
                 BoxArtRepository.getCachedBoxArtPath(this@EmulatorActivity, rom, allowLibretro = true, allowRa = true)

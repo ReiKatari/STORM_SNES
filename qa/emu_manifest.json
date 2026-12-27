@@ -2,10 +2,10 @@
   "schema": "storm.emu.qa/1",
   "emulator": "STORM SNES",
   "package": "com.stormsnes.emulator",
-  "version": "1.4.23",
-  "version_code": 163,
-  "artifact_path": "Files/STORM_SNES_1.4.23.apk",
-  "artifact_sha256": "935ee4c3c897dcab4ffda2823fe1a8115ebf1989c3e498e2b1af1b137e7227d1",
+  "version": "1.4.24",
+  "version_code": 164,
+  "artifact_path": "Files/STORM_SNES_1.4.24.apk",
+  "artifact_sha256": "2bde730f1897b8cf3015eb29cc671f2fa2b411bc6b3a638f194a42d740797303",
   "device": {
     "serial": "R5CY52F0SKW",
     "model": "SM-S938B",
@@ -70,26 +70,26 @@
     "internal_storage_storm_root_verified": true,
     "live_game_boot_verified": true
   },
-  "notes": "EQ8 Ultra 333-rule release 1.4.23 (STORM SNES): Rust Aurora Fluid desktop (close exits by default, E333), canonical STORM LIMITS installer, malisx2/Vulkan Driver Center persistence fixes, 3D/Neural shader fixes, and C++ core upgrades.",
-  "verified_at_utc": "2026-12-26T01:32:49Z",
+  "notes": "EQ8 Ultra 333-rule Wave 2 release 1.4.24 (STORM SNES): In-game SGW Walkthrough overlay (Windows & Android) with levels, bosses, secrets, 1-click cheats, mods & maps; guaranteed complete exit on [X] (E333, 1500ms watchdog, native WM_CLOSE verified); STORM CONNECT installer standard; STORM LIMITS UI (Laws 1-69, Law 66 About tab, 34 WOFF2 fonts).",
+  "verified_at_utc": "2026-12-27T20:27:55Z",
   "release_artifacts": {
     "android_apk": {
-      "path": "Files/STORM_SNES_1.4.23.apk",
-      "sha256": "935ee4c3c897dcab4ffda2823fe1a8115ebf1989c3e498e2b1af1b137e7227d1",
-      "size_bytes": 34091443
+      "path": "Files/STORM_SNES_1.4.24.apk",
+      "sha256": "2bde730f1897b8cf3015eb29cc671f2fa2b411bc6b3a638f194a42d740797303",
+      "size_bytes": 34141644
     },
     "windows_setup": {
-      "path": "Files/STORM_SNES_1.4.23_Setup.exe",
-      "sha256": "bf6917b3edfbdf324a5e04e3e082337fbaa08cf5ad56b411aaf635da2e982a56",
-      "size_bytes": 130991704
+      "path": "Files/STORM_SNES_1.4.24_Setup.exe",
+      "sha256": "df399e5be6cd31f9f7fab01102bca57658722a235d13aa29f54ee876cfd8ddfd",
+      "size_bytes": 132773464
     },
     "windows_zip": {
-      "path": "Files/STORM_SNES_1.4.23_Portable.zip",
-      "sha256": "df84a3e75275a423aa276b256ab75c6bbc5e32bf440cb07f03b36906869e03c4",
-      "size_bytes": 12427990
+      "path": "Files/STORM_SNES_1.4.24_Portable.zip",
+      "sha256": "d9df35c38aebdd81d30070f66b902fcdbdbcdf319402b0cca7e8066d735ee3ac",
+      "size_bytes": 14273188
     }
   },
-  "previous_version": "1.4.22",
+  "previous_version": "1.4.23",
   "platforms_verified": [
     {
       "platform": "Super Nintendo Entertainment System",

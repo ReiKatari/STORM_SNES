@@ -1,6 +1,6 @@
 [package]
 name = "storm_snes"
-version = "1.4.23"
+version = "1.4.24"
 edition = "2021"
 description = "STORM SNES - Unified STORM Desktop Emulator"
 
