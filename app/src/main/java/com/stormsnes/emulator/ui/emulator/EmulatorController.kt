@@ -114,7 +114,7 @@ internal class EmulatorController(
 
     fun stopChoreographer() = framePacer.stopChoreographer()
 
-    fun bootNativeCore(rom: RomEntry) {
+    fun bootNativeCore(rom: RomEntry, freshStart: Boolean = false) {
         romEntry = rom; activeSystem = rom.consoleSystem; isBootCompleted.set(false)
         perGameOverrides = PerGameRuntimeOverrides.load(activity, rom)
         raBridge.seedBootHardcoreState()
@@ -153,7 +153,9 @@ internal class EmulatorController(
                         nativeHandle = 0L
                         SnesOverlayExtras.activeNativeHandle = 0L
                     },
-                )
+                ).also { res ->
+                    if (res.loadedRc == 0) SnesAutoSaveHelper.loadAutoStateOnStartLocked(activity, h, rom, raActiveHardcore, freshStart)
+                }
             }
             if (outcome.loadedRc != 0) {
                 withContext(Dispatchers.Main) {
@@ -206,6 +208,7 @@ internal class EmulatorController(
             var frameCounter = 0
             var fpsCount = 0
             var fpsLastMs = System.currentTimeMillis()
+            var lastAutoSaveMs = fpsLastMs
             var wasRewinding = false
             var lastSpeedMult = 1.0f
             val whBuf = IntArray(2)
@@ -228,19 +231,14 @@ internal class EmulatorController(
                 val slow = slowMotion.get() && !ff
                 val cfg = SnesPrefs.coreConfigState.value
                 val ffUnlimited = ff && isFastForwardUnlimited(cfg.fastForwardMultiplier)
-                val ffTargetMult = cfg.fastForwardMultiplier.coerceIn(1.25f, 8.0f)
+                val ffTargetMult = cfg.fastForwardMultiplier.coerceIn(0.5f, 6.0f)
                 val mult = when {
-                    !ff -> {
-                        ffFrameAccum = 0f
-                        1
-                    }
-                    ffUnlimited -> {
-                        ffFrameAccum = 0f
-                        6
-                    }
+                    !ff -> { ffFrameAccum = 0f; 1 }
+                    ffUnlimited -> { ffFrameAccum = 0f; 16 }
+                    ffTargetMult < 1.0f -> { ffFrameAccum = 0f; 1 }
                     else -> {
                         ffFrameAccum += ffTargetMult
-                        val runNow = ffFrameAccum.toInt().coerceIn(1, 8)
+                        val runNow = ffFrameAccum.toInt().coerceIn(1, 6)
                         ffFrameAccum -= runNow
                         runNow
                     }
@@ -345,7 +343,12 @@ internal class EmulatorController(
                 }
                 if (frameCounter % 30 == 0) netplayBridge.refreshStatusThrottled(nativeHandle)
                 if (frameCounter % 300 == 0) saveManager.flushSramIfDirty()
-                nextTickNs = framePacer.paceNextFrame(nextTickNs, ffUnlimited, slow, thermal, frameGenActive, frameVsyncSeq)
+                val periodicMin = cfg.periodicAutoSaveMin
+                if (periodicMin > 0 && !raBridge.raHardcoreActive.get() && nowMs - lastAutoSaveMs >= periodicMin * 60_000L) {
+                    lastAutoSaveMs = nowMs
+                    coreLock.withLock { romEntry?.let { SnesAutoSaveHelper.saveAutoStateSilentLocked(activity, nativeHandle, it, raBridge.raHardcoreActive.get()) } }
+                }
+                nextTickNs = framePacer.paceNextFrame(nextTickNs, ffUnlimited, slow, thermal, frameGenActive, frameVsyncSeq, ff, ffTargetMult)
             }
         }, "StormSnesEmuThread").apply { start() }
     }
@@ -434,7 +437,7 @@ internal class EmulatorController(
         val nativeMult = when {
             !enabled -> 1.0f
             isFastForwardUnlimited(mult) -> 16.0f
-            else -> mult.coerceIn(1.25f, 8.0f)
+            else -> mult.coerceIn(0.5f, 6.0f)
         }
         coreLock.withLock { if (nativeHandle != 0L) NativeCore.nativeSetFastForward(nativeHandle, nativeMult) }
         NativeCore.nativeAudioPause(shouldMuteAudio())
@@ -511,6 +514,7 @@ internal class EmulatorController(
         inputBridge.clearAllOnPause()
         NativeCore.nativeAudioPause(true)
         saveManager.flushSram()
+        SnesAutoSaveHelper.saveAutoStateOnExit(activity, this)
         motionAndThermal.unregisterMotionSensors()
         motionAndThermal.unregisterThermal()
         surfaceHost.onPause()
@@ -519,29 +523,9 @@ internal class EmulatorController(
     fun onStop() = saveManager.flushSram()
 
     fun onDestroy() {
-        stopChoreographer()
-        isRunning.set(false)
-        isPaused.set(false)
-        surfaceHost.pendingVkRender.set(false)
-        pauseLock.withLock { pauseCondition.signalAll() }
-        framePacer.signalWake()
-        val thread = emuThread
-        emuThread = null
-        thread?.interrupt()
-        runCatching { thread?.join(4000L) }
-        saveManager.flushSram()
-        StormNetplayRelaySession.stop()
-        coreLock.withLock {
-            if (nativeHandle != 0L && (thread == null || !thread.isAlive)) {
-                NativeCore.nativeDestroy(nativeHandle)
-                nativeHandle = 0L
-                SnesOverlayExtras.activeNativeHandle = 0L
-            }
-        }
-        surfaceHost.onDestroy()
-        saveManager.recycle()
-        RetroAchievementsClient.currentCoreName = null
-        raBridge.dispose()
-        inputBridge.dispose()
+        stopChoreographer(); isRunning.set(false); isPaused.set(false); surfaceHost.pendingVkRender.set(false)
+        pauseLock.withLock { pauseCondition.signalAll() }; framePacer.signalWake()
+        val thread = emuThread; emuThread = null; thread?.interrupt()
+        SnesAutoSaveHelper.scheduleOffUiTeardown(activity, this, thread, surfaceHost, saveManager, raBridge, inputBridge)
     }
 }

@@ -89,7 +89,7 @@
     <string name="aspect_crt_4_3">Tubo catodico 4:3</string>
     <string name="msu1_audio_volume">Volume audio CD MSU-1</string>
     <string name="msu1_active_badge">MSU-1 ATTIVO</string>
-    <string name="sufami_slot_b_title">Sufami Turbo Slot B</string>
+    <string name="sufami_slot_b_title">Scocca: Sufami Turbo Slot B</string>
     <string name="sufami_slot_b_pick">Seleziona cartuccia Slot B</string>
     <string name="sufami_slot_b_clear">Espelli cartuccia Slot B</string>
     <string name="peripheral_device_title">Controller / Periferica</string>
@@ -174,7 +174,7 @@
     <string name="pause_hw_peripheral">DISPOSITIVO PERIFERICO</string>
     <string name="pause_nss_dip">INTERRUTTORI DIP NSS</string>
     <string name="pause_sufami_slot_b">SLOT B SUFAMI TURBO</string>
-    <string name="vid_aspect_4_3">4:3 TV</string>
+    <string name="vid_aspect_4_3">TV 4:3</string>
     <string name="vid_aspect_8_7">8:7 Originale</string>
     <string name="ctx_delete_game">Elimina gioco</string>
     <string name="ctx_delete_game_sub">Elimina il file ROM dalla memoria</string>

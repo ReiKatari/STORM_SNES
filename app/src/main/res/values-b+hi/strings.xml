@@ -901,7 +901,6 @@
     <string name="audio_ch_psg2">वॉइस 2 (S-DSP)</string>
     <string name="audio_ch_psg3">वॉइस 3 (S-DSP)</string>
     <string name="audio_ch_psg4">वॉइस 4 (S-DSP)</string>
-    <string name="audio_ch_dma_a">वॉइस 5 (S-DSP)</string>
     <string name="audio_ch_dma_b">वॉइस 6 (S-DSP)</string>
     <string name="pause_ra_hardcore">RA हार्डकोर</string>
     <string name="pause_ra_casual">RA कैज़ुअल</string>
@@ -964,7 +963,7 @@
     <string name="ram_region_sram">SRAM (बैटरी)</string>
     <string name="ram_addr_fmt">मेमोरी %s</string>
     <string name="rom_tech_info_title">ROM तकनीकी जानकारी</string>
-    <string name="layout_center_x">X=50%</string>
+    <string name="layout_center_x">X केंद्र</string>
     <string name="vk_api_fmt">Vulkan API: %s संस्करण</string>
     <string name="vk_req_arm64">Android 9+ (64-बिट arm64-v8a) आवश्यक</string>
     <string name="vk_device_api_fmt">डिवाइस API %s</string>
@@ -1039,7 +1038,7 @@
     <string name="fps_pos_top_right">ऊपर दाएँ</string>
     <string name="fps_position_title">FPS काउंटर की स्थिति</string>
     <string name="general_extended_pause_sub">पॉज़ मेनू में सभी त्वरित क्रियाएं और उन्नत टूल दिखाएं</string>
-    <string name="input_group_pokemini">Sufami Turbo</string>
+    <string name="input_group_pokemini">शेल: Sufami Turbo</string>
     <string name="key_c">बटन C</string>
     <string name="key_power">पावर</string>
     <string name="key_shake">हिलाएं</string>
@@ -1442,4 +1441,25 @@
     <string name="storm_walkthrough_applied">चीट चालू हुआ</string>
     <string name="storm_walkthrough_open">खोलें</string>
     <string name="storm_walkthrough_opacity">पारदर्शिता</string>
+    <!-- Wave 3 L10n & Accessibility -->
+    <string name="speed_0_5x">0.5X</string>
+    <string name="speed_1x">1X</string>
+    <string name="speed_2x">2X</string>
+    <string name="speed_3x">3X</string>
+    <string name="speed_4x">4X</string>
+    <string name="speed_5x">5X</string>
+    <string name="speed_6x">6X</string>
+    <string name="speed_max">अधिकतम</string>
+    <string name="rewind_speed_fmt">%s</string>
+    <string name="a11y_hotkey_menu">मेनू</string>
+    <string name="a11y_hotkey_save">त्वरित सहेजें</string>
+    <string name="a11y_hotkey_load">त्वरित लोड</string>
+    <string name="a11y_hotkey_ff">तेज आगे</string>
+    <string name="a11y_hotkey_rewind">रिवाइंड</string>
+    <string name="a11y_hotkey_screenshot">स्क्रीनशॉट</string>
+    <string name="a11y_hotkey_mode">नियंत्रण मोड</string>
+    <string name="a11y_hotkey_swap">हाथ बदलें</string>
+    <string name="a11y_hotkey_system">सिस्टम नियंत्रण</string>
+    <string name="a11y_hotkey_keyboard">कीबोर्ड</string>
+    <string name="a11y_hotkey_translate">स्क्रीन अनुवाद</string>
 </resources>

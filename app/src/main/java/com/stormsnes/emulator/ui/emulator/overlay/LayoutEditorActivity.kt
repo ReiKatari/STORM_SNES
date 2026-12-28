@@ -1,4 +1,3 @@
-@file:OptIn(androidx.compose.foundation.layout.ExperimentalLayoutApi::class)
 package com.stormsnes.emulator.ui.emulator.overlay
 
 import android.content.res.Configuration
@@ -28,17 +27,10 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.Icon
-import androidx.compose.material.Surface
 import androidx.compose.material.Text
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.CameraAlt
-import androidx.compose.material.icons.filled.FastForward
 import androidx.compose.material.icons.filled.Fullscreen
-import androidx.compose.material.icons.filled.History
-import androidx.compose.material.icons.filled.Menu
 import androidx.compose.material.icons.filled.OpenWith
-import androidx.compose.material.icons.filled.Save
-import androidx.compose.material.icons.filled.Upload
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateListOf
@@ -73,10 +65,6 @@ import com.stormsnes.emulator.model.OverlayLayoutPreset
 import com.stormsnes.emulator.model.ScreenRectConfig
 import com.stormsnes.emulator.model.SystemOverlayProfile
 import com.stormsnes.emulator.ui.common.StormBottomBackBar
-import com.stormsnes.emulator.ui.common.StormDsDialogScaffold
-import com.stormsnes.emulator.ui.common.UnifiedBackButton
-import com.stormsnes.emulator.ui.common.stormHorizontalSafePadding
-import com.stormsnes.emulator.ui.common.stormTopSystemBarPadding
 import com.stormsnes.emulator.ui.emulator.skin.BezelRepository
 import com.stormsnes.emulator.ui.emulator.skin.ConsoleBezelOverlayView
 import com.stormsnes.emulator.ui.emulator.skin.ConsoleSkinOverlayView
@@ -90,8 +78,6 @@ import com.stormsnes.emulator.ui.theme.WatermelonMono
 import com.stormsnes.emulator.ui.theme.watermelon
 import kotlin.math.abs
 import kotlin.math.roundToInt
-import androidx.compose.foundation.layout.ExperimentalLayoutApi
-import androidx.compose.foundation.layout.FlowRow
 
 class LayoutEditorActivity : AppCompatActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
@@ -261,62 +247,30 @@ private fun LayoutEditorScreen(initialSystem: ConsoleSystem, onDone: () -> Unit)
     }
 
     Column(modifier = Modifier.fillMaxSize().background(Color(0xFF05070E))) {
-        Surface(color = colors.surface.copy(alpha = 0.98f), elevation = 0.dp, modifier = Modifier.fillMaxWidth()) {
-            Column(
-                modifier = Modifier.fillMaxWidth().stormTopSystemBarPadding().stormHorizontalSafePadding().padding(horizontal = 8.dp, vertical = 6.dp),
-                verticalArrangement = Arrangement.spacedBy(5.dp),
-            ) {
-                if (isLandscape) {
-                    Row(modifier = Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-                        UnifiedBackButton(onClick = ::requestExit)
-                        FlowRow(horizontalArrangement = Arrangement.spacedBy(5.dp), verticalArrangement = Arrangement.spacedBy(5.dp), modifier = Modifier.weight(1f)) {
-                            ConsoleSystem.entries.forEach { sys ->
-                                val sel = sys == activeSystem
-                                Box(modifier = Modifier.clip(RoundedCornerShape(8.dp)).background(if (sel) colors.green else colors.surface2).clickable { activeSystem = sys; selectedElement = null }.padding(horizontal = 8.dp, vertical = 5.dp)) {
-                                    Text(sys.shortEditorLabel(), color = if (sel) Color(0xFF05060A) else colors.text, fontWeight = FontWeight.Bold, fontSize = 11.sp, maxLines = 1)
-                                }
-                            }
-                            Spacer(Modifier.width(4.dp))
-                            LayoutEditorActionChips(
-                                panelExpanded = panelExpanded, onTogglePanel = { panelExpanded = !panelExpanded },
-                                elementsExpanded = elementsPanelExpanded, onToggleElements = { elementsPanelExpanded = !elementsPanelExpanded },
-                                canUndo = undoStack.isNotEmpty(), onUndo = ::performUndo,
-                                canRedo = redoStack.isNotEmpty(), onRedo = ::performRedo,
-                                showRulers = showRulers, onToggleRulers = { showRulers = !showRulers },
-                                gridSnapMode = gridSnapMode, onCycleGridSnap = { gridSnapMode = gridSnapMode.cycleNext() },
-                                mirrorSymmetry = mirrorSymmetry, onToggleMirrorSymmetry = { mirrorSymmetry = !mirrorSymmetry },
-                                liveTestMode = liveTestMode, onToggleLiveTest = { liveTestMode = !liveTestMode; livePressedLabel = null; activeGuides = emptyList() },
-                                onResetAll = { setDraftProfile(SnesPrefs.defaultOverlayFor(activeSystem), recordUndo = true); selectedElement = null },
-                                onDone = ::saveAllAndExit,
-                            )
-                        }
-                    }
-                } else {
-                    FlowRow(horizontalArrangement = Arrangement.spacedBy(5.dp), verticalArrangement = Arrangement.spacedBy(5.dp), modifier = Modifier.fillMaxWidth()) {
-                        ConsoleSystem.entries.forEach { sys ->
-                            val sel = sys == activeSystem
-                            Box(modifier = Modifier.clip(RoundedCornerShape(8.dp)).background(if (sel) colors.green else colors.surface2).clickable { activeSystem = sys; selectedElement = null }.padding(horizontal = 8.dp, vertical = 5.dp)) {
-                                Text(sys.shortEditorLabel(), color = if (sel) Color(0xFF05060A) else colors.text, fontWeight = FontWeight.Bold, fontSize = 11.sp, maxLines = 1)
-                            }
-                        }
-                    }
-                    FlowRow(horizontalArrangement = Arrangement.spacedBy(5.dp), verticalArrangement = Arrangement.spacedBy(5.dp), modifier = Modifier.fillMaxWidth()) {
-                        LayoutEditorActionChips(
-                            panelExpanded = panelExpanded, onTogglePanel = { panelExpanded = !panelExpanded },
-                            elementsExpanded = elementsPanelExpanded, onToggleElements = { elementsPanelExpanded = !elementsPanelExpanded },
-                            canUndo = undoStack.isNotEmpty(), onUndo = ::performUndo,
-                            canRedo = redoStack.isNotEmpty(), onRedo = ::performRedo,
-                            showRulers = showRulers, onToggleRulers = { showRulers = !showRulers },
-                            gridSnapMode = gridSnapMode, onCycleGridSnap = { gridSnapMode = gridSnapMode.cycleNext() },
-                            mirrorSymmetry = mirrorSymmetry, onToggleMirrorSymmetry = { mirrorSymmetry = !mirrorSymmetry },
-                            liveTestMode = liveTestMode, onToggleLiveTest = { liveTestMode = !liveTestMode; livePressedLabel = null; activeGuides = emptyList() },
-                            onResetAll = { setDraftProfile(SnesPrefs.defaultOverlayFor(activeSystem), recordUndo = true); selectedElement = null },
-                            onDone = ::saveAllAndExit,
-                        )
-                    }
-                }
-            }
-        }
+        LayoutEditorTopToolbar(
+            isLandscape = isLandscape,
+            activeSystem = activeSystem,
+            panelExpanded = panelExpanded,
+            elementsPanelExpanded = elementsPanelExpanded,
+            canUndo = undoStack.isNotEmpty(),
+            canRedo = redoStack.isNotEmpty(),
+            showRulers = showRulers,
+            gridSnapMode = gridSnapMode,
+            mirrorSymmetry = mirrorSymmetry,
+            liveTestMode = liveTestMode,
+            onRequestExit = ::requestExit,
+            onSelectSystem = { sys -> activeSystem = sys; selectedElement = null },
+            onTogglePanel = { panelExpanded = !panelExpanded },
+            onToggleElements = { elementsPanelExpanded = !elementsPanelExpanded },
+            onUndo = ::performUndo,
+            onRedo = ::performRedo,
+            onToggleRulers = { showRulers = !showRulers },
+            onCycleGridSnap = { gridSnapMode = gridSnapMode.cycleNext() },
+            onToggleMirrorSymmetry = { mirrorSymmetry = !mirrorSymmetry },
+            onToggleLiveTest = { liveTestMode = !liveTestMode; livePressedLabel = null; activeGuides = emptyList() },
+            onResetAll = { setDraftProfile(SnesPrefs.defaultOverlayFor(activeSystem), recordUndo = true); selectedElement = null },
+            onDone = ::saveAllAndExit,
+        )
         Box(modifier = Modifier.fillMaxWidth().height(1.dp).background(colors.line))
 
         if (liveTestMode) {
@@ -501,69 +455,36 @@ private fun LayoutEditorScreen(initialSystem: ConsoleSystem, onDone: () -> Unit)
             fun nodeStart(el: EditorElement) { selectedElement = el; pushUndoSnapshot() }
             fun sibsFor(el: EditorElement) = LayoutEditorSnapEngine.collectVisibleSnapSiblings(el, profile, meta, ctrlRects, safeL, safeT, safeW, safeH, mirrored)
 
-            if (profile.showDpad) {
-                val lbl = editorElementLabel(EditorElement.DPAD, profile)
-                DraggableNode(lbl, currentControls.dpadPos, ctrlRects.dpadCenter, safeL, safeT, safeW, safeH, mirrored, 96, colors.green, gridSnapMode, sibsFor(EditorElement.DPAD), gameRectFrac, lwFrac, rwFrac, liveTestMode, selectedElement == EditorElement.DPAD, livePressedLabel == lbl, { selectedElement = EditorElement.DPAD }, pressCb(lbl), { nodeStart(EditorElement.DPAD) }, { activeGuides = it }) { n -> applyElementMove(EditorElement.DPAD, n) }
-            }
-            if (profile.showRightStick) {
-                val lbl = stringResource(R.string.layout_rstick)
-                DraggableNode(lbl, currentControls.rightStickPos, ctrlRects.rightStickCenter, safeL, safeT, safeW, safeH, mirrored, 88, Color(0xFF00E5FF), gridSnapMode, sibsFor(EditorElement.RIGHT_STICK), gameRectFrac, lwFrac, rwFrac, liveTestMode, selectedElement == EditorElement.RIGHT_STICK, livePressedLabel == lbl, { selectedElement = EditorElement.RIGHT_STICK }, pressCb(lbl), { nodeStart(EditorElement.RIGHT_STICK) }, { activeGuides = it }) { n -> applyElementMove(EditorElement.RIGHT_STICK, n) }
-            }
-            if (profile.showABButtons) {
-                if (profile.separateABButtons) {
-                    DraggableNode("A", currentControls.btnAPos, ctrlRects.btnACenter, safeL, safeT, safeW, safeH, mirrored, 60, colors.green, gridSnapMode, sibsFor(EditorElement.BTN_A), gameRectFrac, lwFrac, rwFrac, liveTestMode, selectedElement == EditorElement.BTN_A, livePressedLabel == "A", { selectedElement = EditorElement.BTN_A }, pressCb("A"), { nodeStart(EditorElement.BTN_A) }, { activeGuides = it }) { n -> applyElementMove(EditorElement.BTN_A, n) }
-                    DraggableNode("B", currentControls.btnBPos, ctrlRects.btnBCenter, safeL, safeT, safeW, safeH, mirrored, 60, colors.red, gridSnapMode, sibsFor(EditorElement.BTN_B), gameRectFrac, lwFrac, rwFrac, liveTestMode, selectedElement == EditorElement.BTN_B, livePressedLabel == "B", { selectedElement = EditorElement.BTN_B }, pressCb("B"), { nodeStart(EditorElement.BTN_B) }, { activeGuides = it }) { n -> applyElementMove(EditorElement.BTN_B, n) }
-                    DraggableNode("X", currentControls.btnXPos, ctrlRects.btnXCenter, safeL, safeT, safeW, safeH, mirrored, 60, Color(0xFF3B82F6), gridSnapMode, sibsFor(EditorElement.BTN_X), gameRectFrac, lwFrac, rwFrac, liveTestMode, selectedElement == EditorElement.BTN_X, livePressedLabel == "X", { selectedElement = EditorElement.BTN_X }, pressCb("X"), { nodeStart(EditorElement.BTN_X) }, { activeGuides = it }) { n -> applyElementMove(EditorElement.BTN_X, n) }
-                    DraggableNode("Y", currentControls.btnYPos, ctrlRects.btnYCenter, safeL, safeT, safeW, safeH, mirrored, 60, Color(0xFF22C55E), gridSnapMode, sibsFor(EditorElement.BTN_Y), gameRectFrac, lwFrac, rwFrac, liveTestMode, selectedElement == EditorElement.BTN_Y, livePressedLabel == "Y", { selectedElement = EditorElement.BTN_Y }, pressCb("Y"), { nodeStart(EditorElement.BTN_Y) }, { activeGuides = it }) { n -> applyElementMove(EditorElement.BTN_Y, n) }
-                } else {
-                    DraggableNode("Y / X / B / A", currentControls.abPos, abClusterCenter, safeL, safeT, safeW, safeH, mirrored, 102, colors.red, gridSnapMode, sibsFor(EditorElement.AB_CLUSTER), gameRectFrac, lwFrac, rwFrac, liveTestMode, selectedElement == EditorElement.AB_CLUSTER, livePressedLabel == "Y / X / B / A", { selectedElement = EditorElement.AB_CLUSTER }, pressCb("Y / X / B / A"), { nodeStart(EditorElement.AB_CLUSTER) }, { activeGuides = it }) { n -> applyElementMove(EditorElement.AB_CLUSTER, n) }
-                }
-            }
-            if (profile.showTurboButtons) {
-                DraggableNode("TA", currentControls.turboAPos, ctrlRects.turboACenter, safeL, safeT, safeW, safeH, mirrored, 48, Color(0xFFF59E0B), gridSnapMode, sibsFor(EditorElement.TURBO_A), gameRectFrac, lwFrac, rwFrac, liveTestMode, selectedElement == EditorElement.TURBO_A, livePressedLabel == "TA", { selectedElement = EditorElement.TURBO_A }, pressCb("TA"), { nodeStart(EditorElement.TURBO_A) }, { activeGuides = it }) { n -> applyElementMove(EditorElement.TURBO_A, n) }
-                DraggableNode("TB", currentControls.turboBPos, ctrlRects.turboBCenter, safeL, safeT, safeW, safeH, mirrored, 48, Color(0xFFF59E0B), gridSnapMode, sibsFor(EditorElement.TURBO_B), gameRectFrac, lwFrac, rwFrac, liveTestMode, selectedElement == EditorElement.TURBO_B, livePressedLabel == "TB", { selectedElement = EditorElement.TURBO_B }, pressCb("TB"), { nodeStart(EditorElement.TURBO_B) }, { activeGuides = it }) { n -> applyElementMove(EditorElement.TURBO_B, n) }
-            }
-            if (meta.showSelectButton) {
-                DraggableNode("SELECT", currentControls.selectPos, ctrlRects.selectCenter, safeL, safeT, safeW, safeH, mirrored, 68, colors.green, gridSnapMode, sibsFor(EditorElement.SELECT), gameRectFrac, lwFrac, rwFrac, liveTestMode, selectedElement == EditorElement.SELECT, livePressedLabel == "SELECT", { selectedElement = EditorElement.SELECT }, pressCb("SELECT"), { nodeStart(EditorElement.SELECT) }, { activeGuides = it }) { n -> applyElementMove(EditorElement.SELECT, n) }
-            }
-            if (meta.showStartButton) {
-                DraggableNode("START", currentControls.startPos, ctrlRects.startCenter, safeL, safeT, safeW, safeH, mirrored, 68, colors.green, gridSnapMode, sibsFor(EditorElement.START), gameRectFrac, lwFrac, rwFrac, liveTestMode, selectedElement == EditorElement.START, livePressedLabel == "START", { selectedElement = EditorElement.START }, pressCb("START"), { nodeStart(EditorElement.START) }, { activeGuides = it }) { n -> applyElementMove(EditorElement.START, n) }
-            }
-            if (meta.showSpecialPill && profile.showStartSelect) {
-                DraggableNode("SPECIAL", currentControls.specialBtnPos, ctrlRects.specialCenter, safeL, safeT, safeW, safeH, mirrored, 68, Color(0xFF38BDF8), gridSnapMode, sibsFor(EditorElement.SPECIAL), gameRectFrac, lwFrac, rwFrac, liveTestMode, selectedElement == EditorElement.SPECIAL, livePressedLabel == "SPECIAL", { selectedElement = EditorElement.SPECIAL }, pressCb("SPECIAL"), { nodeStart(EditorElement.SPECIAL) }, { activeGuides = it }) { n -> applyElementMove(EditorElement.SPECIAL, n) }
-            }
-            if (meta.showNssPills && profile.showStartSelect) {
-                DraggableNode("COIN", currentControls.nssCoinPos, ctrlRects.nssCoinCenter, safeL, safeT, safeW, safeH, mirrored, 64, Color(0xFFFACC15), gridSnapMode, sibsFor(EditorElement.NSS_COIN), gameRectFrac, lwFrac, rwFrac, liveTestMode, selectedElement == EditorElement.NSS_COIN, livePressedLabel == "COIN", { selectedElement = EditorElement.NSS_COIN }, pressCb("COIN"), { nodeStart(EditorElement.NSS_COIN) }, { activeGuides = it }) { n -> applyElementMove(EditorElement.NSS_COIN, n) }
-                DraggableNode("1P", currentControls.nss1pPos, ctrlRects.nss1pCenter, safeL, safeT, safeW, safeH, mirrored, 64, Color(0xFFFACC15), gridSnapMode, sibsFor(EditorElement.NSS_1P), gameRectFrac, lwFrac, rwFrac, liveTestMode, selectedElement == EditorElement.NSS_1P, livePressedLabel == "1P", { selectedElement = EditorElement.NSS_1P }, pressCb("1P"), { nodeStart(EditorElement.NSS_1P) }, { activeGuides = it }) { n -> applyElementMove(EditorElement.NSS_1P, n) }
-            }
-            if (profile.showShoulders) {
-                DraggableNode("L", currentControls.lPos, ctrlRects.shoulderLCenter, safeL, safeT, safeW, safeH, mirrored, 78, colors.green, gridSnapMode, sibsFor(EditorElement.SHOULDER_L), gameRectFrac, lwFrac, rwFrac, liveTestMode, selectedElement == EditorElement.SHOULDER_L, livePressedLabel == "L", { selectedElement = EditorElement.SHOULDER_L }, pressCb("L"), { nodeStart(EditorElement.SHOULDER_L) }, { activeGuides = it }) { n -> applyElementMove(EditorElement.SHOULDER_L, n) }
-                DraggableNode("R", currentControls.rPos, ctrlRects.shoulderRCenter, safeL, safeT, safeW, safeH, mirrored, 78, colors.green, gridSnapMode, sibsFor(EditorElement.SHOULDER_R), gameRectFrac, lwFrac, rwFrac, liveTestMode, selectedElement == EditorElement.SHOULDER_R, livePressedLabel == "R", { selectedElement = EditorElement.SHOULDER_R }, pressCb("R"), { nodeStart(EditorElement.SHOULDER_R) }, { activeGuides = it }) { n -> applyElementMove(EditorElement.SHOULDER_R, n) }
-            }
-            if (profile.showQuickStrip && profile.showRewindBtn) {
-                val lbl = stringResource(R.string.qbtn_rewind)
-                DraggableIconNode(Icons.Filled.History, lbl, currentControls.rewindBtnPos, ctrlRects.rewindCenter, safeL, safeT, safeW, safeH, mirrored, Color(0xFF94A3B8), gridSnapMode, sibsFor(EditorElement.REWIND), gameRectFrac, lwFrac, rwFrac, liveTestMode, selectedElement == EditorElement.REWIND, livePressedLabel == lbl, { selectedElement = EditorElement.REWIND }, pressCb(lbl), { nodeStart(EditorElement.REWIND) }, { activeGuides = it }) { n -> applyElementMove(EditorElement.REWIND, n) }
-            }
-            if (profile.showQuickStrip && profile.showFastForwardBtn) {
-                val lbl = stringResource(R.string.qbtn_ff)
-                DraggableIconNode(Icons.Filled.FastForward, lbl, currentControls.fastForwardBtnPos, ctrlRects.fastForwardCenter, safeL, safeT, safeW, safeH, mirrored, colors.green, gridSnapMode, sibsFor(EditorElement.FAST_FORWARD), gameRectFrac, lwFrac, rwFrac, liveTestMode, selectedElement == EditorElement.FAST_FORWARD, livePressedLabel == lbl, { selectedElement = EditorElement.FAST_FORWARD }, pressCb(lbl), { nodeStart(EditorElement.FAST_FORWARD) }, { activeGuides = it }) { n -> applyElementMove(EditorElement.FAST_FORWARD, n) }
-            }
-            if (profile.showQuickStrip && profile.showQuickSaveBtn) {
-                val lbl = stringResource(R.string.qbtn_qsave)
-                DraggableIconNode(Icons.Filled.Save, lbl, currentControls.quickSaveBtnPos, ctrlRects.quickSaveCenter, safeL, safeT, safeW, safeH, mirrored, Color(0xFF38BDF8), gridSnapMode, sibsFor(EditorElement.QUICK_SAVE), gameRectFrac, lwFrac, rwFrac, liveTestMode, selectedElement == EditorElement.QUICK_SAVE, livePressedLabel == lbl, { selectedElement = EditorElement.QUICK_SAVE }, pressCb(lbl), { nodeStart(EditorElement.QUICK_SAVE) }, { activeGuides = it }) { n -> applyElementMove(EditorElement.QUICK_SAVE, n) }
-            }
-            if (profile.showQuickStrip && profile.showQuickLoadBtn) {
-                val lbl = stringResource(R.string.qbtn_qload)
-                DraggableIconNode(Icons.Filled.Upload, lbl, currentControls.quickLoadBtnPos, ctrlRects.quickLoadCenter, safeL, safeT, safeW, safeH, mirrored, Color(0xFFA855F7), gridSnapMode, sibsFor(EditorElement.QUICK_LOAD), gameRectFrac, lwFrac, rwFrac, liveTestMode, selectedElement == EditorElement.QUICK_LOAD, livePressedLabel == lbl, { selectedElement = EditorElement.QUICK_LOAD }, pressCb(lbl), { nodeStart(EditorElement.QUICK_LOAD) }, { activeGuides = it }) { n -> applyElementMove(EditorElement.QUICK_LOAD, n) }
-            }
-            if (profile.showQuickStrip && profile.showScreenshotBtn) {
-                val lbl = stringResource(R.string.qbtn_screenshot)
-                DraggableIconNode(Icons.Filled.CameraAlt, lbl, currentControls.screenshotBtnPos, ctrlRects.screenshotCenter, safeL, safeT, safeW, safeH, mirrored, Color(0xFF00E5FF), gridSnapMode, sibsFor(EditorElement.SCREENSHOT), gameRectFrac, lwFrac, rwFrac, liveTestMode, selectedElement == EditorElement.SCREENSHOT, livePressedLabel == lbl, { selectedElement = EditorElement.SCREENSHOT }, pressCb(lbl), { nodeStart(EditorElement.SCREENSHOT) }, { activeGuides = it }) { n -> applyElementMove(EditorElement.SCREENSHOT, n) }
-            }
-            if (profile.showMenuBtn || !profile.showQuickStrip) {
-                val lbl = stringResource(R.string.qbtn_menu)
-                DraggableIconNode(Icons.Filled.Menu, lbl, currentControls.menuBtnPos, ctrlRects.menuCenter, safeL, safeT, safeW, safeH, mirrored, Color.White, gridSnapMode, sibsFor(EditorElement.MENU), gameRectFrac, lwFrac, rwFrac, liveTestMode, selectedElement == EditorElement.MENU, livePressedLabel == lbl, { selectedElement = EditorElement.MENU }, pressCb(lbl), { nodeStart(EditorElement.MENU) }, { activeGuides = it }) { n -> applyElementMove(EditorElement.MENU, n) }
-            }
+            LayoutEditorPrimaryNodes(
+                profile, meta, currentControls, ctrlRects, abClusterCenter,
+                safeL, safeT, safeW, safeH, mirrored, gridSnapMode, gameRectFrac, lwFrac, rwFrac,
+                liveTestMode, selectedElement, livePressedLabel, colors.green, colors.red,
+                ::sibsFor, ::pressCb, { selectedElement = it }, ::nodeStart, { activeGuides = it }, { el, n -> applyElementMove(el, n) },
+            )
+            LayoutEditorQuickHotkeyNodes(
+                profile = profile,
+                currentControls = currentControls,
+                ctrlRects = ctrlRects,
+                safeL = safeL,
+                safeT = safeT,
+                safeW = safeW,
+                safeH = safeH,
+                mirrored = mirrored,
+                gridSnapMode = gridSnapMode,
+                gameRectFrac = gameRectFrac,
+                lwFrac = lwFrac,
+                rwFrac = rwFrac,
+                liveTestMode = liveTestMode,
+                selectedElement = selectedElement,
+                livePressedLabel = livePressedLabel,
+                green = colors.green,
+                sibsFor = ::sibsFor,
+                pressCb = ::pressCb,
+                onSelect = { selectedElement = it },
+                onStartDrag = ::nodeStart,
+                onGuides = { activeGuides = it },
+                onMove = { el, n -> applyElementMove(el, n) },
+            )
 
             if (!liveTestMode) {
                 selectedElement?.let { selEl ->
@@ -584,50 +505,22 @@ private fun LayoutEditorScreen(initialSystem: ConsoleSystem, onDone: () -> Unit)
         }
     }
 
-    if (panelExpanded) {
-        var editLandscapeScreen by remember(panelExpanded, isLandscape) { mutableStateOf(isLandscape) }
-        val editedScreenCfg = if (editLandscapeScreen) profile.landscapeScreen else profile.portraitScreen
-        StormDsDialogScaffold(
-            onDismiss = { panelExpanded = false },
-            title = stringResource(R.string.layout_screen_btn),
-            icon = Icons.Filled.Fullscreen,
-            maxWidth = 520.dp,
-            maxHeightFraction = 0.85f,
-            fillHeight = false,
-            showBottomBackButton = true,
-        ) {
-            LayoutEditorScreenPanelBody(
-                activeSystem = activeSystem,
-                coreCfg = coreCfg,
-                editLandscapeScreen = editLandscapeScreen,
-                editedScreenCfg = editedScreenCfg,
-                onSelectOrientationTab = { editLandscapeScreen = it },
-                onUpdateEditedScreen = { transform ->
-                    val nextCfg = transform(editedScreenCfg)
-                    setDraftProfile(if (editLandscapeScreen) profile.copy(landscapeScreen = nextCfg) else profile.copy(portraitScreen = nextCfg))
-                },
-            )
-        }
-    }
-
-    if (elementsPanelExpanded) {
-        LayoutEditorElementsDialog(
-            system = activeSystem,
-            profile = profile,
-            dpadScale = currentControls.dpadPos.scale,
-            rStickScale = currentControls.rightStickPos.scale,
-            onSetProfile = { setDraftProfile(it) },
-            onDpadScaleChange = { s -> updateControls(recordUndo = false) { it.copy(dpadPos = it.dpadPos.copy(scale = s)) } },
-            onRStickScaleChange = { s -> updateControls(recordUndo = false) { it.copy(rightStickPos = it.rightStickPos.copy(scale = s)) } },
-            onDismiss = { elementsPanelExpanded = false },
-        )
-    }
-
-    if (showExitConfirm) {
-        LayoutEditorUnsavedDialog(
-            onSaveAndExit = { showExitConfirm = false; saveAllAndExit() },
-            onDiscardAndExit = { showExitConfirm = false; onDone() },
-            onCancel = { showExitConfirm = false },
-        )
-    }
+    LayoutEditorModalsHost(
+        activeSystem = activeSystem,
+        coreCfg = coreCfg,
+        profile = profile,
+        currentControls = currentControls,
+        isLandscape = isLandscape,
+        panelExpanded = panelExpanded,
+        elementsPanelExpanded = elementsPanelExpanded,
+        showExitConfirm = showExitConfirm,
+        setDraftProfile = ::setDraftProfile,
+        onDpadScaleChange = { s -> updateControls(recordUndo = false) { it.copy(dpadPos = it.dpadPos.copy(scale = s)) } },
+        onRStickScaleChange = { s -> updateControls(recordUndo = false) { it.copy(rightStickPos = it.rightStickPos.copy(scale = s)) } },
+        onDismissPanel = { panelExpanded = false },
+        onDismissElements = { elementsPanelExpanded = false },
+        onSaveAndExit = { showExitConfirm = false; saveAllAndExit() },
+        onDiscardAndExit = { showExitConfirm = false; onDone() },
+        onCancelExit = { showExitConfirm = false },
+    )
 }

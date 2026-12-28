@@ -464,62 +464,14 @@ fun PauseMenuOverlay(
                         )
                     }
                 }
-                Row(
-                    modifier = Modifier.fillMaxWidth().padding(horizontal = horizontalEdge, vertical = if (isLandscape) 2.dp else 4.dp),
-                    horizontalArrangement = Arrangement.spacedBy(6.dp),
-                    verticalAlignment = Alignment.CenterVertically,
-                ) {
-                    if (isLandscape) {
-                        val landSlotSrc = remember { MutableInteractionSource() }
-                        Row(
-                            modifier = Modifier.height(36.dp).clip(RoundedCornerShape(11.dp)).background(colors.surface2)
-                                .border(1.dp, colors.line, RoundedCornerShape(11.dp))
-                                .stormTvFocusRing(landSlotSrc, shape = RoundedCornerShape(11.dp))
-                                .clickable(interactionSource = landSlotSrc, indication = LocalIndication.current) { subDialog = PauseSubDialog.SLOTS }.padding(horizontal = 10.dp),
-                            verticalAlignment = Alignment.CenterVertically,
-                            horizontalArrangement = Arrangement.spacedBy(5.dp),
-                        ) {
-                            Icon(Icons.Filled.Layers, contentDescription = null, tint = colors.green, modifier = Modifier.size(15.dp))
-                            Text(stringResource(R.string.pause_quick_slot_fmt, activeQuickSlot), color = colors.green, fontFamily = WatermelonMono, fontSize = 11.sp, fontWeight = FontWeight.Bold)
-                        }
-                    }
-                    val extSrc = remember { MutableInteractionSource() }
-                    Row(
-                        modifier = Modifier.weight(1f).height(if (isLandscape) 36.dp else 40.dp).clip(RoundedCornerShape(11.dp))
-                            .background(colors.surface2).border(1.dp, colors.line, RoundedCornerShape(11.dp))
-                            .stormTvFocusRing(extSrc, shape = RoundedCornerShape(11.dp))
-                            .clickable(interactionSource = extSrc, indication = LocalIndication.current) { SnesPrefs.updateCoreConfig { it.copy(extendedPauseMenu = !isExtended) } }.padding(horizontal = 10.dp),
-                        horizontalArrangement = Arrangement.SpaceBetween,
-                        verticalAlignment = Alignment.CenterVertically,
-                    ) {
-                        Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp), modifier = Modifier.weight(1f, fill = false)) {
-                            Icon(Icons.Filled.DashboardCustomize, contentDescription = null, tint = if (isExtended) colors.green else colors.text2, modifier = Modifier.size(15.dp))
-                            Text(stringResource(R.string.pause_extended_menu), color = colors.text, fontFamily = SpaceGrotesk, fontSize = 11.5.sp, fontWeight = FontWeight.SemiBold, maxLines = 1, overflow = TextOverflow.Ellipsis)
-                        }
-                        Switch(
-                            checked = isExtended,
-                            onCheckedChange = { v -> SnesPrefs.updateCoreConfig { it.copy(extendedPauseMenu = v) } },
-                            colors = SwitchDefaults.colors(checkedThumbColor = colors.green, checkedTrackColor = colors.greenDim, uncheckedThumbColor = colors.text, uncheckedTrackColor = colors.line),
-                        )
-                    }
-                    val custSrc = remember { MutableInteractionSource() }
-                    Box(
-                        modifier = Modifier.height(if (isLandscape) 36.dp else 40.dp).clip(RoundedCornerShape(11.dp))
-                            .background(colors.surface2).border(1.dp, colors.line, RoundedCornerShape(11.dp))
-                            .stormTvFocusRing(custSrc, shape = RoundedCornerShape(11.dp))
-                            .bouncingClickable(interactionSource = custSrc) { subDialog = PauseSubDialog.CUSTOMIZER }.padding(horizontal = 11.dp),
-                        contentAlignment = Alignment.Center,
-                    ) {
-                        Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(5.dp)) {
-                            Icon(Icons.Filled.Tune, contentDescription = null, tint = colors.green, modifier = Modifier.size(15.dp))
-                            Text(stringResource(R.string.pause_customize), color = colors.text, fontFamily = SpaceGrotesk, fontSize = 11.5.sp, fontWeight = FontWeight.SemiBold)
-                        }
-                    }
-                    StormHintTrigger(
-                        title = stringResource(R.string.pause_paused_label),
-                        message = stringResource(R.string.pause_confirm_exit),
-                    )
-                }
+                PauseMenuFooterControlsRow(
+                    isLandscape = isLandscape,
+                    horizontalEdge = horizontalEdge,
+                    activeQuickSlot = activeQuickSlot,
+                    isExtended = isExtended,
+                    onOpenSlots = { subDialog = PauseSubDialog.SLOTS },
+                    onOpenCustomizer = { subDialog = PauseSubDialog.CUSTOMIZER },
+                )
             }
             }
         }

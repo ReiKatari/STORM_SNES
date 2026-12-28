@@ -57,7 +57,7 @@
     <string name="skin_bsx_pearl_white">BS-X Bianco Perla</string>
     <string name="skin_bsx_smoked_crystal">BS-X Cristallo Fume</string>
     <string name="skin_bsx_stealth_carbon">BS-X Carbonio Stealth</string>
-    <string name="skin_bsx_storm_aurora">BS-X STORM STYLE Aurora</string>
+    <string name="skin_bsx_storm_aurora">Edizione: BS-X STORM STYLE Aurora</string>
     <string name="skin_bsx_super_scope_neon">BS-X Neon Super Scope</string>
     <string name="skin_msu1_cd_silver">MSU-1 Argento CD-Audio</string>
     <string name="skin_msu1_crimson_vinyl">MSU-1 Studio Cremisi</string>
@@ -65,7 +65,7 @@
     <string name="skin_msu1_purple_hi_fi">MSU-1 Hi-Fi Reale</string>
     <string name="skin_msu1_smoked_crystal">MSU-1 Cristallo Fume</string>
     <string name="skin_msu1_stealth_carbon">MSU-1 Carbonio Stealth</string>
-    <string name="skin_msu1_storm_aurora">MSU-1 STORM STYLE Aurora</string>
+    <string name="skin_msu1_storm_aurora">Edizione: MSU-1 STORM STYLE Aurora</string>
     <string name="skin_msu1_super_scope_neon">MSU-1 Neon Super Scope</string>
     <string name="skin_msu1_symphony_black">MSU-1 Nero Sinfonia</string>
     <string name="skin_msu1_titanium_dac">MSU-1 DAC Titanio</string>
@@ -77,7 +77,7 @@
     <string name="skin_nss_red_tent">NSS Edizione Arcade Rossa</string>
     <string name="skin_nss_smoked_crystal">NSS Cristallo Fume</string>
     <string name="skin_nss_stealth_carbon">NSS Carbonio Stealth</string>
-    <string name="skin_nss_storm_aurora">NSS STORM STYLE Aurora</string>
+    <string name="skin_nss_storm_aurora">Edizione: NSS STORM STYLE Aurora</string>
     <string name="skin_nss_super_scope_neon">NSS Neon Super Scope</string>
     <string name="skin_sfc_concave_rainbow">Super Famicom Arcobaleno Classico</string>
     <string name="skin_sfc_emerald_crono">Super Famicom Smeraldo Chrono</string>
@@ -87,7 +87,7 @@
     <string name="skin_sfc_sakura_rose">Super Famicom Fiore di Sakura</string>
     <string name="skin_sfc_smoked_crystal">Super Famicom Cristallo Fume</string>
     <string name="skin_sfc_stealth_carbon">Super Famicom Carbonio Stealth</string>
-    <string name="skin_sfc_storm_aurora">Super Famicom STORM STYLE Aurora</string>
+    <string name="skin_sfc_storm_aurora">Edizione: Super Famicom STORM STYLE Aurora</string>
     <string name="skin_sfc_super_scope_neon">Super Famicom Neon Super Scope</string>
     <string name="skin_snes_arctic_white">SNES Bianco Artico</string>
     <string name="skin_snes_atomic_amethyst">SNES Ametista Atomica</string>
@@ -97,7 +97,7 @@
     <string name="skin_snes_na_purple">SNES Viola concavo (NA)</string>
     <string name="skin_snes_smoked_crystal">SNES Cristallo Fume</string>
     <string name="skin_snes_stealth_carbon">SNES Carbonio Stealth</string>
-    <string name="skin_snes_storm_aurora">SNES STORM STYLE Aurora</string>
+    <string name="skin_snes_storm_aurora">Edizione: SNES STORM STYLE Aurora</string>
     <string name="skin_snes_super_scope_neon">SNES Neon Super Scope</string>
     <string name="skin_sufami_bandai_cyan">Sufami Ciano Bandai</string>
     <string name="skin_sufami_clear_glacier">Sufami Ghiaccio Trasparente</string>
@@ -105,7 +105,7 @@
     <string name="skin_sufami_gundam_rx">Sufami Armatura RX-78</string>
     <string name="skin_sufami_smoked_crystal">Sufami Cristallo Fume</string>
     <string name="skin_sufami_stealth_carbon">Sufami Carbonio Stealth</string>
-    <string name="skin_sufami_storm_aurora">Sufami STORM STYLE Aurora</string>
+    <string name="skin_sufami_storm_aurora">Edizione: Sufami STORM STYLE Aurora</string>
     <string name="skin_sufami_super_scope_neon">Sufami Neon Super Scope</string>
     <string name="skin_sufami_twin_slot">Sufami Turbo Doppio Slot</string>
     <string name="skin_sufami_ultraman_red">Sufami Edizione Cremisi</string>

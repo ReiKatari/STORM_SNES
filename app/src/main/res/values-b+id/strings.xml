@@ -806,7 +806,7 @@
     <string name="skin_gbc_clear_green">Zamrud Bening</string>
     <string name="skin_gbc_pikachu">Pokémon Pikachu &amp; Pichu</string>
     <string name="skin_gbc_gold_silver">Pokémon Gold / Silver</string>
-    <string name="skin_gbc_storm_aurora">STORM AURORA SFC</string>
+    <string name="skin_gbc_storm_aurora">Edisi: STORM AURORA SFC</string>
     <string name="skin_gba_indigo">SNES Biru Indigo</string>
     <string name="skin_gba_glacier">SNES Gletser (PCB)</string>
     <string name="skin_gba_arctic_white">SNES Putih Arktik</string>
@@ -822,7 +822,7 @@
     <string name="skin_gbasp_zelda_gold">Super Famicom Emas Triforce</string>
     <string name="skin_gbm_famicom">Super Famicom Edisi 20 Tahun</string>
     <string name="skin_gbm_silver">Super Famicom Perak Klasik</string>
-    <string name="skin_gba_storm_aurora">STORM AURORA SNES</string>
+    <string name="skin_gba_storm_aurora">Edisi: STORM AURORA SNES</string>
     <string name="btn_style_dmg_magenta">Magenta CRT</string>
     <string name="btn_style_gbc_atomic">SFC Ungu Atomik</string>
     <string name="btn_style_gba_indigo">SNES Biru Indigo</string>
@@ -901,7 +901,6 @@
     <string name="audio_ch_psg2">Suara 2 (S-DSP)</string>
     <string name="audio_ch_psg3">Suara 3 (S-DSP)</string>
     <string name="audio_ch_psg4">Suara 4 (S-DSP)</string>
-    <string name="audio_ch_dma_a">Suara 5 (S-DSP)</string>
     <string name="audio_ch_dma_b">Suara 6 (S-DSP)</string>
     <string name="pause_ra_hardcore">RA (HARDCORE)</string>
     <string name="pause_ra_casual">RA KASUAL</string>
@@ -1021,7 +1020,7 @@
     <string name="aud_latency_ms_fmt">%d mdtk</string>
     <string name="aud_latency_title">Latensi suara</string>
     <string name="aud_mute_ff">Bisukan saat percepat maju</string>
-    <string name="bios_min_label">BIOS Sufami Turbo</string>
+    <string name="bios_min_label">BIOS Sistem</string>
     <string name="bios_min_optional">Opsional (FreeBIOS bawaan digunakan otomatis jika tidak dipilih)</string>
     <string name="btn_style_gbs_studio_cyan">GBS Studio Sian</string>
     <string name="btn_style_pm_chikorita_leaf">PM Daun Chikorita</string>
@@ -1038,7 +1037,7 @@
     <string name="fps_pos_top_right">Kanan Atas</string>
     <string name="fps_position_title">Posisi Penghitung FPS</string>
     <string name="general_extended_pause_sub">Tampilkan semua aksi cepat dan alat lanjutan di menu jeda</string>
-    <string name="input_group_pokemini">Sufami Turbo</string>
+    <string name="input_group_pokemini">Casing: Sufami Turbo</string>
     <string name="key_c">Tombol C</string>
     <string name="key_power">Daya</string>
     <string name="key_shake">Goyang</string>
@@ -1111,7 +1110,7 @@
     <string name="sgw_sort_size_asc">Terkecil dahulu</string>
     <string name="skin_pm_chikorita_green">Hijau Chikorita</string>
     <string name="skin_pm_smoochum_purple">Ungu Smoochum</string>
-    <string name="skin_pm_storm_aurora">STORM AURORA MINI</string>
+    <string name="skin_pm_storm_aurora">Edisi: STORM AURORA MINI</string>
     <string name="skin_pm_wooper_blue">Biru Wooper</string>
     <string name="skin_pm_smoochum_pink">Merah Muda Smoochum</string>
     <string name="skin_pm_pichu_gold">Emas Pichu</string>
@@ -1448,7 +1447,7 @@
     <string name="storm_walkthrough_search">Cari bab, bos, cheat...</string>
     <string name="storm_walkthrough_loading">Memuat panduan dari STORM GAMES WORLD...</string>
     <string name="storm_walkthrough_retry">Coba lagi</string>
-    <string name="storm_walkthrough_tips">Tips</string>
+    <string name="storm_walkthrough_tips">Tips Bermain</string>
     <string name="storm_walkthrough_load_chapter">Muat bab</string>
     <string name="storm_walkthrough_maps">Peta dan checkpoint</string>
     <string name="storm_walkthrough_weakness">Kelemahan</string>
@@ -1460,4 +1459,25 @@
     <string name="storm_walkthrough_applied">Cheat diaktifkan</string>
     <string name="storm_walkthrough_open">Buka</string>
     <string name="storm_walkthrough_opacity">Transparansi</string>
+    <!-- Wave 3 L10n & Accessibility -->
+    <string name="speed_0_5x">0.5X</string>
+    <string name="speed_1x">1X</string>
+    <string name="speed_2x">2X</string>
+    <string name="speed_3x">3X</string>
+    <string name="speed_4x">4X</string>
+    <string name="speed_5x">5X</string>
+    <string name="speed_6x">6X</string>
+    <string name="speed_max">MAKS</string>
+    <string name="rewind_speed_fmt">%s</string>
+    <string name="a11y_hotkey_menu">Menu</string>
+    <string name="a11y_hotkey_save">Simpan Cepat</string>
+    <string name="a11y_hotkey_load">Muat Cepat</string>
+    <string name="a11y_hotkey_ff">Maju Cepat</string>
+    <string name="a11y_hotkey_rewind">Putar Balik</string>
+    <string name="a11y_hotkey_screenshot">Tangkapan Layar</string>
+    <string name="a11y_hotkey_mode">Mode Kontrol</string>
+    <string name="a11y_hotkey_swap">Tukar Sisi</string>
+    <string name="a11y_hotkey_system">Kontrol Sistem</string>
+    <string name="a11y_hotkey_keyboard">Papan Ketik</string>
+    <string name="a11y_hotkey_translate">Terjemahkan Layar</string>
 </resources>

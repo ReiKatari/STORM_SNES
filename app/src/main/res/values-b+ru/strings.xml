@@ -903,7 +903,6 @@
     <string name="audio_ch_psg2">Канал 2 (S-DSP)</string>
     <string name="audio_ch_psg3">Канал 3 (S-DSP)</string>
     <string name="audio_ch_psg4">Канал 4 (S-DSP)</string>
-    <string name="audio_ch_dma_a">Канал 5 (S-DSP)</string>
     <string name="audio_ch_dma_b">Канал 6 (S-DSP)</string>
     <string name="pause_ra_hardcore">RA ХАРДКОР</string>
     <string name="pause_ra_casual">RA ОБЫЧНЫЙ</string>
@@ -966,7 +965,7 @@
     <string name="ram_region_sram">SRAM</string>
     <string name="ram_addr_fmt">ОЗУ %s</string>
     <string name="rom_tech_info_title">Технические данные ROM</string>
-    <string name="layout_center_x">X=50%</string>
+    <string name="layout_center_x">Центр X</string>
     <string name="vk_api_fmt">API Vulkan: %s</string>
     <string name="vk_req_arm64">Требуется Android 9+ (64-бит arm64-v8a)</string>
     <string name="vk_device_api_fmt">API устройства %s</string>
@@ -1041,7 +1040,7 @@
     <string name="fps_pos_top_right">Сверху справа</string>
     <string name="fps_position_title">Позиция счетчика FPS</string>
     <string name="general_extended_pause_sub">Показывать все быстрые действия и расширенные инструменты в меню паузы</string>
-    <string name="input_group_pokemini">Sufami Turbo</string>
+    <string name="input_group_pokemini">Корпус: Sufami Turbo</string>
     <string name="key_c">Кнопка C</string>
     <string name="key_power">Питание</string>
     <string name="key_shake">Встряска</string>
@@ -1444,4 +1443,25 @@
     <string name="storm_walkthrough_applied">Чит включен в игре</string>
     <string name="storm_walkthrough_open">Открыть</string>
     <string name="storm_walkthrough_opacity">Прозрачность</string>
+    <!-- Wave 3 L10n & Accessibility -->
+    <string name="speed_0_5x">0.5X</string>
+    <string name="speed_1x">1X</string>
+    <string name="speed_2x">2X</string>
+    <string name="speed_3x">3X</string>
+    <string name="speed_4x">4X</string>
+    <string name="speed_5x">5X</string>
+    <string name="speed_6x">6X</string>
+    <string name="speed_max">МАКС</string>
+    <string name="rewind_speed_fmt">%s</string>
+    <string name="a11y_hotkey_menu">Меню</string>
+    <string name="a11y_hotkey_save">Быстрое сохранение</string>
+    <string name="a11y_hotkey_load">Быстрая загрузка</string>
+    <string name="a11y_hotkey_ff">Ускорение</string>
+    <string name="a11y_hotkey_rewind">Перемотка назад</string>
+    <string name="a11y_hotkey_screenshot">Скриншот</string>
+    <string name="a11y_hotkey_mode">Режим управления</string>
+    <string name="a11y_hotkey_swap">Смена рук</string>
+    <string name="a11y_hotkey_system">Системные кнопки</string>
+    <string name="a11y_hotkey_keyboard">Клавиатура</string>
+    <string name="a11y_hotkey_translate">Перевод экрана</string>
 </resources>

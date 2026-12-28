@@ -809,11 +809,11 @@
     <string name="skin_gbc_pikachu">Pokémon Pikachu &amp; Pichu</string>
     <string name="skin_gbc_gold_silver">Pokemon Or / Argent</string>
     <string name="skin_gbc_storm_aurora">STORM AURORE SFC</string>
-    <string name="skin_gba_indigo">SNES Indigo</string>
-    <string name="skin_gba_glacier">SNES Glacier (PCB)</string>
+    <string name="skin_gba_indigo">Coque SNES Indigo</string>
+    <string name="skin_gba_glacier">Coque SNES Glacier (PCB)</string>
     <string name="skin_gba_arctic_white">SNES Blanc Arctique</string>
     <string name="skin_gba_spice_orange">SNES Orange épicé</string>
-    <string name="skin_gba_fuchsia">SNES Fuchsia (PCB)</string>
+    <string name="skin_gba_fuchsia">Coque SNES Fuchsia (PCB)</string>
     <string name="skin_gba_midnight_blue">SNES Bleu de minuit</string>
     <string name="skin_gbasp_cobalt">Super Famicom Bleu cobalt</string>
     <string name="skin_gbasp_onyx">Super Famicom Noir onyx</string>
@@ -827,8 +827,8 @@
     <string name="skin_gba_storm_aurora">STORM AURORE SNES</string>
     <string name="btn_style_dmg_magenta">Magenta CRT</string>
     <string name="btn_style_gbc_atomic">SFC Violet atomique</string>
-    <string name="btn_style_gba_indigo">SNES Indigo</string>
-    <string name="btn_style_gba_glacier">SNES Glacier</string>
+    <string name="btn_style_gba_indigo">SNES Indigo (Édition)</string>
+    <string name="btn_style_gba_glacier">SNES Glacier (Édition)</string>
     <string name="btn_style_gbasp_cobalt">Super Famicom Cobalt</string>
     <string name="btn_style_micro_famicom">Super Famicom Classique</string>
     <string name="btn_style_storm_neon">STORM NÉON</string>
@@ -903,7 +903,6 @@
     <string name="audio_ch_psg2">Voix 2 (S-DSP)</string>
     <string name="audio_ch_psg3">Voix 3 (S-DSP)</string>
     <string name="audio_ch_psg4">Voix 4 (S-DSP)</string>
-    <string name="audio_ch_dma_a">Voix 5 (S-DSP)</string>
     <string name="audio_ch_dma_b">Voix 6 (S-DSP)</string>
     <string name="pause_ra_hardcore">RA (HARDCORE)</string>
     <string name="pause_ra_casual">RA DÉTENTE</string>
@@ -966,7 +965,7 @@
     <string name="ram_region_sram">SRAM (Sauvegarde)</string>
     <string name="ram_addr_fmt">Mémoire %s</string>
     <string name="rom_tech_info_title">Infos techniques ROM</string>
-    <string name="layout_center_x">X=50%</string>
+    <string name="layout_center_x">Centrer X</string>
     <string name="vk_api_fmt">Vulkan API : %s</string>
     <string name="vk_req_arm64">Nécessite Android 9+ (arm64-v8a 64 bits)</string>
     <string name="vk_device_api_fmt">API appareil %s</string>
@@ -1024,7 +1023,7 @@
     <string name="aud_latency_ms_fmt">%d ms latence</string>
     <string name="aud_latency_title">Latence audio</string>
     <string name="aud_mute_ff">Couper le son en avance rapide</string>
-    <string name="bios_min_label">BIOS Sufami Turbo</string>
+    <string name="bios_min_label">BIOS système</string>
     <string name="bios_min_optional">Optionnel (le FreeBIOS intégré est utilisé automatiquement par défaut)</string>
     <string name="btn_style_gbs_studio_cyan">GBS Cyan Studio</string>
     <string name="btn_style_pm_chikorita_leaf">PM Germignon Feuille</string>
@@ -1041,7 +1040,7 @@
     <string name="fps_pos_top_right">En haut à droite</string>
     <string name="fps_position_title">Position du compteur FPS</string>
     <string name="general_extended_pause_sub">Afficher toutes les actions rapides et outils avancés dans le menu pause</string>
-    <string name="input_group_pokemini">Sufami Turbo</string>
+    <string name="input_group_pokemini">Coque: Sufami Turbo</string>
     <string name="key_c">Touche C</string>
     <string name="key_power">Alimentation</string>
     <string name="key_shake">Secouer</string>
@@ -1444,4 +1443,25 @@
     <string name="storm_walkthrough_applied">Code activé</string>
     <string name="storm_walkthrough_open">Ouvrir</string>
     <string name="storm_walkthrough_opacity">Opacité</string>
+    <!-- Wave 3 L10n & Accessibility -->
+    <string name="speed_0_5x">0.5X</string>
+    <string name="speed_1x">1X</string>
+    <string name="speed_2x">2X</string>
+    <string name="speed_3x">3X</string>
+    <string name="speed_4x">4X</string>
+    <string name="speed_5x">5X</string>
+    <string name="speed_6x">6X</string>
+    <string name="speed_max">MAX</string>
+    <string name="rewind_speed_fmt">%s</string>
+    <string name="a11y_hotkey_menu">Menu</string>
+    <string name="a11y_hotkey_save">Sauvegarde rapide</string>
+    <string name="a11y_hotkey_load">Chargement rapide</string>
+    <string name="a11y_hotkey_ff">Avance rapide</string>
+    <string name="a11y_hotkey_rewind">Rembobiner</string>
+    <string name="a11y_hotkey_screenshot">Capture d\'écran</string>
+    <string name="a11y_hotkey_mode">Mode de contrôle</string>
+    <string name="a11y_hotkey_swap">Inverser les côtés</string>
+    <string name="a11y_hotkey_system">Commandes système</string>
+    <string name="a11y_hotkey_keyboard">Clavier</string>
+    <string name="a11y_hotkey_translate">Traduire l\'écran</string>
 </resources>

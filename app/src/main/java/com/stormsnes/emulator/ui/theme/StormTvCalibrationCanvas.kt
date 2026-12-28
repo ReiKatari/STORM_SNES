@@ -24,10 +24,11 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.focusable
-import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.ExperimentalLayoutApi
+import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
@@ -36,11 +37,14 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
-import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.BasicText
 import com.stormsnes.emulator.ui.common.StormDialogImmersiveEffect
+import com.stormsnes.emulator.ui.common.UnifiedBackButton
+import com.stormsnes.emulator.ui.common.stormBottomSystemBarPadding
+import com.stormsnes.emulator.ui.common.stormHorizontalSafePadding
+import com.stormsnes.emulator.ui.common.stormTopSystemBarPadding
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -1586,7 +1590,7 @@ fun StormTvCalibrationFullscreenDialog(
     titleText: String = "TV Calibration",
     backgroundToggleLabel: String = "Use as App Background",
     hudHintText: String = "L1/R1 or Left/Right - change pattern | A/OK - hide HUD | B/Back - exit",
-    closeLabel: String = "Close"
+    @Suppress("UNUSED_PARAMETER") closeLabel: String = ""
 ) {
     val startMode = if (initialMode == TvCalibrationMode.OFF) {
         TvCalibrationMode.WHITE_SNOW
@@ -1627,6 +1631,7 @@ fun StormTvCalibrationFullscreenDialog(
         onDismissRequest = onDismiss,
         properties = DialogProperties(
             usePlatformDefaultWidth = false,
+            decorFitsSystemWindows = false,
             dismissOnBackPress = true,
             dismissOnClickOutside = false
         )
@@ -1691,11 +1696,14 @@ fun StormTvCalibrationFullscreenDialog(
                 visible = hudVisible,
                 enter = fadeIn(),
                 exit = fadeOut(),
-                modifier = Modifier.align(Alignment.TopCenter)
+                modifier = Modifier
+                    .align(Alignment.TopCenter)
+                    .stormTopSystemBarPadding()
+                    .stormHorizontalSafePadding()
             ) {
                 Box(
                     modifier = Modifier
-                        .padding(top = 16.dp, start = 16.dp, end = 16.dp)
+                        .padding(top = 12.dp, start = 16.dp, end = 16.dp)
                         .clip(RoundedCornerShape(14.dp))
                         .background(Color(0xCC111622))
                         .border(1.dp, Color(0x5538BDF8), RoundedCornerShape(14.dp))
@@ -1722,24 +1730,7 @@ fun StormTvCalibrationFullscreenDialog(
                                 )
                             )
                         }
-                        Box(
-                            modifier = Modifier
-                                .clip(RoundedCornerShape(10.dp))
-                                .background(Color(0xFF2B354B))
-                                .border(1.dp, Color(0x6638BDF8), RoundedCornerShape(10.dp))
-                                .clickable(onClick = onDismiss)
-                                .padding(horizontal = 14.dp, vertical = 8.dp),
-                            contentAlignment = Alignment.Center
-                        ) {
-                            BasicText(
-                                text = closeLabel,
-                                style = TextStyle(
-                                    color = Color.White,
-                                    fontSize = 12.sp,
-                                    fontWeight = FontWeight.SemiBold
-                                )
-                            )
-                        }
+
                     }
                 }
             }
@@ -1757,16 +1748,19 @@ fun StormTvCalibrationFullscreenDialog(
                         .background(Color(0xD8111622))
                         .border(1.dp, Color(0x4438BDF8), RoundedCornerShape(topStart = 18.dp, topEnd = 18.dp))
                 ) {
+                    @OptIn(ExperimentalLayoutApi::class)
                     Column(
                         modifier = Modifier
                             .fillMaxWidth()
-                            .padding(horizontal = 16.dp, vertical = 12.dp)
+                            .stormBottomSystemBarPadding()
+                            .stormHorizontalSafePadding()
+                            .padding(horizontal = 16.dp, vertical = 12.dp),
+                        horizontalAlignment = Alignment.CenterHorizontally
                     ) {
-                        Row(
-                            modifier = Modifier
-                                .fillMaxWidth()
-                                .horizontalScroll(rememberScrollState()),
-                            horizontalArrangement = Arrangement.spacedBy(8.dp)
+                        FlowRow(
+                            modifier = Modifier.fillMaxWidth(),
+                            horizontalArrangement = Arrangement.spacedBy(8.dp),
+                            verticalArrangement = Arrangement.spacedBy(8.dp)
                         ) {
                             TvCalibrationMode.selectableModes.forEach { item ->
                                 val selected = item == currentMode
@@ -1851,6 +1845,9 @@ fun StormTvCalibrationFullscreenDialog(
                                 )
                             }
                         }
+
+                        Spacer(modifier = Modifier.height(10.dp))
+                        UnifiedBackButton(onClick = onDismiss)
                     }
                 }
             }

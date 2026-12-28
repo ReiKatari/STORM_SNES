@@ -74,6 +74,7 @@ internal fun FloatingQuickActionButton(
     hotkeyStyle: String = "circle",
     pulseGlow: Boolean = false,
     badgeText: String? = null,
+    contentDescription: String? = null,
     onClick: () -> Unit,
 ) {
     val density = LocalDensity.current
@@ -132,7 +133,7 @@ internal fun FloatingQuickActionButton(
             .clickable(interactionSource = interactionSource, indication = null, onClick = onClick),
         contentAlignment = Alignment.Center,
     ) {
-        Icon(icon, contentDescription = null, tint = iconCol, modifier = Modifier.size(iconDp))
+        Icon(icon, contentDescription = contentDescription, tint = iconCol, modifier = Modifier.size(iconDp))
         if (!badgeText.isNullOrBlank()) {
             Text(
                 text = badgeText,

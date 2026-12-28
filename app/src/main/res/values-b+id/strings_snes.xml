@@ -57,7 +57,7 @@
     <string name="skin_bsx_pearl_white">BS-X Putih Mutiara</string>
     <string name="skin_bsx_smoked_crystal">BS-X Kristal Asap</string>
     <string name="skin_bsx_stealth_carbon">BS-X Karbon Stealth</string>
-    <string name="skin_bsx_storm_aurora">BS-X STORM STYLE Aurora</string>
+    <string name="skin_bsx_storm_aurora">Edisi: BS-X STORM STYLE Aurora</string>
     <string name="skin_bsx_super_scope_neon">BS-X Neon Super Scope</string>
     <string name="skin_msu1_cd_silver">MSU-1 Perak CD-Audio</string>
     <string name="skin_msu1_crimson_vinyl">MSU-1 Studio Merah</string>
@@ -65,7 +65,7 @@
     <string name="skin_msu1_purple_hi_fi">MSU-1 Hi-Fi Kerajaan</string>
     <string name="skin_msu1_smoked_crystal">MSU-1 Kristal Asap</string>
     <string name="skin_msu1_stealth_carbon">MSU-1 Karbon Stealth</string>
-    <string name="skin_msu1_storm_aurora">MSU-1 STORM STYLE Aurora</string>
+    <string name="skin_msu1_storm_aurora">Edisi: MSU-1 STORM STYLE Aurora</string>
     <string name="skin_msu1_super_scope_neon">MSU-1 Neon Super Scope</string>
     <string name="skin_msu1_symphony_black">MSU-1 Hitam Simfoni</string>
     <string name="skin_msu1_titanium_dac">MSU-1 DAC Titanium</string>
@@ -77,7 +77,7 @@
     <string name="skin_nss_red_tent">NSS Edisi Arcade Merah</string>
     <string name="skin_nss_smoked_crystal">NSS Kristal Asap</string>
     <string name="skin_nss_stealth_carbon">NSS Karbon Stealth</string>
-    <string name="skin_nss_storm_aurora">NSS STORM STYLE Aurora</string>
+    <string name="skin_nss_storm_aurora">Edisi: NSS STORM STYLE Aurora</string>
     <string name="skin_nss_super_scope_neon">NSS Neon Super Scope</string>
     <string name="skin_sfc_concave_rainbow">Super Famicom Pelangi Klasik</string>
     <string name="skin_sfc_emerald_crono">Super Famicom Zamrud Chrono</string>
@@ -87,7 +87,7 @@
     <string name="skin_sfc_sakura_rose">Super Famicom Bunga Sakura</string>
     <string name="skin_sfc_smoked_crystal">Super Famicom Kristal Asap</string>
     <string name="skin_sfc_stealth_carbon">Super Famicom Karbon Stealth</string>
-    <string name="skin_sfc_storm_aurora">Super Famicom STORM STYLE Aurora</string>
+    <string name="skin_sfc_storm_aurora">Edisi: Super Famicom STORM STYLE Aurora</string>
     <string name="skin_sfc_super_scope_neon">Super Famicom Neon Super Scope</string>
     <string name="skin_snes_arctic_white">SNES Putih Arktik</string>
     <string name="skin_snes_atomic_amethyst">SNES Kecubung Atom</string>
@@ -97,7 +97,7 @@
     <string name="skin_snes_na_purple">SNES Ungu Cekung (NA)</string>
     <string name="skin_snes_smoked_crystal">SNES Kristal Asap</string>
     <string name="skin_snes_stealth_carbon">SNES Karbon Stealth</string>
-    <string name="skin_snes_storm_aurora">SNES STORM STYLE Aurora</string>
+    <string name="skin_snes_storm_aurora">Edisi: SNES STORM STYLE Aurora</string>
     <string name="skin_snes_super_scope_neon">SNES Neon Super Scope</string>
     <string name="skin_sufami_bandai_cyan">Sufami Bandai Sian</string>
     <string name="skin_sufami_clear_glacier">Sufami Kristal Gletser</string>
@@ -105,7 +105,7 @@
     <string name="skin_sufami_gundam_rx">Sufami Zirah RX-78</string>
     <string name="skin_sufami_smoked_crystal">Sufami Kristal Asap</string>
     <string name="skin_sufami_stealth_carbon">Sufami Karbon Stealth</string>
-    <string name="skin_sufami_storm_aurora">Sufami STORM STYLE Aurora</string>
+    <string name="skin_sufami_storm_aurora">Edisi: Sufami STORM STYLE Aurora</string>
     <string name="skin_sufami_super_scope_neon">Sufami Neon Super Scope</string>
     <string name="skin_sufami_twin_slot">Sufami Turbo Slot Ganda</string>
     <string name="skin_sufami_ultraman_red">Sufami Edisi Merah</string>

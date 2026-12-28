@@ -808,7 +808,7 @@
     <string name="skin_gbc_clear_green">Klares Smaragdgrün</string>
     <string name="skin_gbc_pikachu">Pokémon Pikachu &amp; Pichu</string>
     <string name="skin_gbc_gold_silver">Pokemon Gold / Silber</string>
-    <string name="skin_gbc_storm_aurora">STORM AURORA SFC</string>
+    <string name="skin_gbc_storm_aurora">Edition: STORM AURORA SFC</string>
     <string name="skin_gba_indigo">SNES Indigo-Blau</string>
     <string name="skin_gba_glacier">SNES Gletscher (Platine)</string>
     <string name="skin_gba_arctic_white">SNES Arktisweiß</string>
@@ -824,7 +824,7 @@
     <string name="skin_gbasp_zelda_gold">Super Famicom Triforce-Gold</string>
     <string name="skin_gbm_famicom">Super Famicom 20.-Jubiläum</string>
     <string name="skin_gbm_silver">Super Famicom Klassisch-Silber</string>
-    <string name="skin_gba_storm_aurora">STORM AURORA SNES</string>
+    <string name="skin_gba_storm_aurora">Edition: STORM AURORA SNES</string>
     <string name="btn_style_dmg_magenta">CRT-Magenta</string>
     <string name="btn_style_gbc_atomic">SFC Atomic Violett</string>
     <string name="btn_style_gba_indigo">SNES Indigo-Blau</string>
@@ -903,7 +903,6 @@
     <string name="audio_ch_psg2">Stimme 2 (S-DSP)</string>
     <string name="audio_ch_psg3">Stimme 3 (S-DSP)</string>
     <string name="audio_ch_psg4">Stimme 4 (S-DSP)</string>
-    <string name="audio_ch_dma_a">Stimme 5 (S-DSP)</string>
     <string name="audio_ch_dma_b">Stimme 6 (S-DSP)</string>
     <string name="pause_ra_hardcore">RA (HARDCORE)</string>
     <string name="pause_ra_casual">RA (CASUAL)</string>
@@ -1041,7 +1040,7 @@
     <string name="fps_pos_top_right">Oben rechts</string>
     <string name="fps_position_title">Position des FPS-Zählers</string>
     <string name="general_extended_pause_sub">Alle Schnellaktionen und erweiterten Werkzeuge im Pause-Menü anzeigen</string>
-    <string name="input_group_pokemini">Sufami Turbo</string>
+    <string name="input_group_pokemini">Gehäuse: Sufami Turbo</string>
     <string name="key_c">Taste C</string>
     <string name="key_power">Ein/Aus</string>
     <string name="key_shake">Schütteln</string>
@@ -1114,7 +1113,7 @@
     <string name="sgw_sort_size_asc">Größe (aufsteigend)</string>
     <string name="skin_pm_chikorita_green">Endivie Grün</string>
     <string name="skin_pm_smoochum_purple">Kussilla Lila</string>
-    <string name="skin_pm_storm_aurora">STORM AURORA MINI</string>
+    <string name="skin_pm_storm_aurora">Edition: STORM AURORA MINI</string>
     <string name="skin_pm_wooper_blue">Felino Blau</string>
     <string name="skin_pm_smoochum_pink">Kussilla Pink</string>
     <string name="skin_pm_pichu_gold">Pichu-Gold</string>
@@ -1416,7 +1415,7 @@
     <string name="skin_3d_classic">3D Klassik Original</string>
     <string name="skin_3d_pearl_white">3D Perlweiss Keramik</string>
     <string name="skin_3d_cobalt_matte">3D Kobalt Matt</string>
-    <string name="skin_3d_obsidian">3D Obsidian Carbon</string>
+    <string name="skin_3d_obsidian">Gehäuse: 3D Obsidian Carbon</string>
     <string name="skin_3d_atomic_smoke">3D Rauch Transparent</string>
     <string name="auto_skin_bezel_title">Auto: 3D-Skin (Hoch) / Bezel (Quer)</string>
     <string name="auto_skin_bezel_sub">Wechselt automatisch zwischen 3D-Gehaeuse im Hochformat und Studio-Bezel im Querformat</string>
@@ -1444,4 +1443,25 @@
     <string name="storm_walkthrough_applied">Cheat aktiviert</string>
     <string name="storm_walkthrough_open">Öffnen</string>
     <string name="storm_walkthrough_opacity">Deckkraft</string>
+    <!-- Wave 3 L10n & Accessibility -->
+    <string name="speed_0_5x">0.5X</string>
+    <string name="speed_1x">1X</string>
+    <string name="speed_2x">2X</string>
+    <string name="speed_3x">3X</string>
+    <string name="speed_4x">4X</string>
+    <string name="speed_5x">5X</string>
+    <string name="speed_6x">6X</string>
+    <string name="speed_max">MAX</string>
+    <string name="rewind_speed_fmt">%s</string>
+    <string name="a11y_hotkey_menu">Menü</string>
+    <string name="a11y_hotkey_save">Schnellspeichern</string>
+    <string name="a11y_hotkey_load">Schnellladen</string>
+    <string name="a11y_hotkey_ff">Schnellvorlauf</string>
+    <string name="a11y_hotkey_rewind">Zurückspulen</string>
+    <string name="a11y_hotkey_screenshot">Bildschirmfoto</string>
+    <string name="a11y_hotkey_mode">Steuerungsmodus</string>
+    <string name="a11y_hotkey_swap">Seiten tauschen</string>
+    <string name="a11y_hotkey_system">Systemsteuerung</string>
+    <string name="a11y_hotkey_keyboard">Tastatur</string>
+    <string name="a11y_hotkey_translate">Bildschirm übersetzen</string>
 </resources>

@@ -269,8 +269,9 @@ fun ConsoleSkinOverlayView(
         val hInt = constraints.maxHeight
         if (wInt <= 1 || hInt <= 1) return@BoxWithConstraints
 
-        val cachedFastBmp = remember(sys, styleKey3d, wInt, hInt) {
-            if (sys != null && styleKey3d != null) Skin3DRepository.getCachedBitmap(sys, styleKey3d, wInt, hInt) else null
+        val isLandscape = wInt > hInt
+        val cachedFastBmp = remember(sys, styleKey3d, wInt, hInt, isLandscape) {
+            if (sys != null && styleKey3d != null) Skin3DRepository.getCachedBitmap(sys, styleKey3d, wInt, hInt, isLandscape) else null
         }
         val skinLoadResult by produceState<Pair<ImageBitmap?, Skin3DRepository.Skin3DCutout>?>(
             initialValue = cachedFastBmp?.let { it to Skin3DRepository.Skin3DCutout() },
@@ -278,11 +279,12 @@ fun ConsoleSkinOverlayView(
             styleKey3d,
             wInt,
             hInt,
+            isLandscape,
         ) {
             value = kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.IO) {
                 if (sys != null && styleKey3d != null) {
-                    val bmp = Skin3DRepository.loadSkin3DBitmap(context, sys, styleKey3d, wInt, hInt)
-                    val cut = Skin3DRepository.getCutout(context, sys, styleKey3d)
+                    val bmp = Skin3DRepository.loadSkin3DBitmap(context, sys, styleKey3d, wInt, hInt, isLandscape)
+                    val cut = Skin3DRepository.getCutout(context, sys, styleKey3d, isLandscape)
                     bmp to cut
                 } else {
                     null to Skin3DRepository.Skin3DCutout()

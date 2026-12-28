@@ -769,6 +769,11 @@ object SnesPrefs {
             aspectMode = cfg.aspectMode.coerceIn(0, 3),
             masterVolume = cfg.masterVolume.coerceIn(0f, 2.0f),
             msu1Volume = cfg.msu1Volume.coerceIn(0f, 2.0f),
+            fastForwardMultiplier = when {
+                !cfg.fastForwardMultiplier.isFinite() -> 3.0f
+                cfg.fastForwardMultiplier <= 0f || cfg.fastForwardMultiplier >= 15.5f -> 16.0f
+                else -> cfg.fastForwardMultiplier.coerceIn(0.5f, 6.0f)
+            },
             rewindSpeedMultiplier = cfg.rewindSpeedMultiplier.coerceIn(0.5f, 4.0f),
             updateChannel = "stable",
         )

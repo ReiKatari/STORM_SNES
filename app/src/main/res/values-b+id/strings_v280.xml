@@ -152,7 +152,7 @@
     <string name="pause_hw_peripheral">PERANGKAT PERIFERAL</string>
     <string name="pause_nss_dip">SAKLAR DIP NSS</string>
     <string name="pause_sufami_slot_b">SLOT B SUFAMI TURBO</string>
-    <string name="vid_aspect_4_3">4:3 TV</string>
+    <string name="vid_aspect_4_3">TV 4:3</string>
     <string name="vid_aspect_8_7">8:7 Asli</string>
     <string name="ctx_delete_game">Hapus game</string>
     <string name="ctx_delete_game_sub">Hapus file ROM dari penyimpanan perangkat</string>
@@ -164,7 +164,7 @@
     <string name="delete_game_failed">Gagal menghapus file dari penyimpanan</string>
     <string name="sgw_direct_play_title">Luncurkan langsung dari STORM GAMES WORLD</string>
     <string name="sgw_direct_play_sub">Tampilkan game katalog di pustaka dan streaming ke cache tanpa unduhan manual</string>
-    <string name="sgw_direct_play_badge">CLOUD</string>
+    <string name="sgw_direct_play_badge">AWAN</string>
     <string name="sgw_stream_loading_title">Menyiapkan game dari STORM GAMES WORLD</string>
     <string name="sgw_stream_failed">Gagal memuat game dari STORM GAMES WORLD</string>
     <string name="sgw_cloud_status_value">STORM GAMES WORLD (Cache stream)</string>

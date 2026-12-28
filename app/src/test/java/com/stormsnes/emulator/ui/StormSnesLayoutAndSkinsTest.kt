@@ -253,7 +253,7 @@ class StormSnesLayoutAndSkinsTest {
         }
 
         val locLines = File(repoRoot, "windows/ui/i18n.js").readLines(Charsets.UTF_8)
-        val nonCreditLoc = locLines.filterNot { it.contains("about_credits") }.joinToString("\n")
+        val nonCreditLoc = locLines.filterNot { it.contains("about_credits") || it.contains("about_ack_d") }.joinToString("\n")
         assertFalse("Upstream core mention in non-credits i18n.js", forbiddenCores.containsMatchIn(nonCreditLoc))
         val locJs = locLines.joinToString("\n")
         forbiddenDashes.forEach { d -> assertFalse("Forbidden dash in i18n.js", locJs.contains(d)) }
@@ -380,9 +380,11 @@ class StormSnesLayoutAndSkinsTest {
     @Test
     fun fastForwardRadialMenuPresetsClampingAndSectorsWorkAndFpsDefaultsOff() {
         assertFalse("showFpsCounter must default to false", SnesCoreConfig().showFpsCounter)
-        assertEquals(listOf(1.5f, 2.0f, 3.0f, 4.0f, 6.0f, 16.0f), STORM_FF_SPEED_PRESETS)
-        assertEquals("1.5x", formatFastForwardSpeedBadge(1.5f))
+        assertEquals(listOf(0.5f, 1.0f, 2.0f, 3.0f, 4.0f, 5.0f, 6.0f, 16.0f), STORM_FF_SPEED_PRESETS)
+        assertEquals("0.5x", formatFastForwardSpeedBadge(0.5f))
+        assertEquals("1x", formatFastForwardSpeedBadge(1.0f))
         assertEquals("2x", formatFastForwardSpeedBadge(2.0f))
+        assertEquals("5x", formatFastForwardSpeedBadge(5.0f))
         assertEquals("6x", formatFastForwardSpeedBadge(6.0f))
         assertEquals("MAX", formatFastForwardSpeedBadge(16.0f))
 
@@ -399,7 +401,7 @@ class StormSnesLayoutAndSkinsTest {
         val state = FastForwardRadialState()
         state.openAt(Offset(500f, 500f), Offset(500f, 500f))
         assertEquals(null, state.resolveSectorAt(Offset(500f, 500f), 260f, 88f))
-        assertEquals(0, state.resolveSectorAt(Offset(500f, 320f), 260f, 88f)) // Top (1.5x)
-        assertEquals(3, state.resolveSectorAt(Offset(500f, 680f), 260f, 88f)) // Bottom (4x)
+        assertEquals(0, state.resolveSectorAt(Offset(500f, 320f), 260f, 88f)) // Top (0.5x)
+        assertEquals(4, state.resolveSectorAt(Offset(500f, 680f), 260f, 88f)) // Bottom (4x)
     }
 }

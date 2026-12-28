@@ -640,14 +640,14 @@ class StormDsParityAndUpdaterTest {
         val repoRoot = resolveRepoRoot()
 
         val gradle = File(repoRoot, "app/build.gradle.kts").readText(Charsets.UTF_8)
-        assertTrue(gradle.contains("versionCode = 164"))
-        assertTrue(gradle.contains("versionName = \"1.4.24\""))
+        assertTrue(gradle.contains("versionCode = 165"))
+        assertTrue(gradle.contains("versionName = \"1.4.25\""))
 
         val coreHeader = File(repoRoot, "core/include/storm_snes_core.h").readText(Charsets.UTF_8)
-        assertTrue(coreHeader.contains("#define STORM_SNES_VERSION_STRING \"1.4.24\""))
+        assertTrue(coreHeader.contains("#define STORM_SNES_VERSION_STRING \"1.4.25\""))
 
         val cargoToml = File(repoRoot, "windows/Cargo.toml").readText(Charsets.UTF_8)
-        assertTrue(cargoToml.contains("version = \"1.4.24\""))
+        assertTrue(cargoToml.contains("version = \"1.4.25\""))
 
         val installerPs1 = File(repoRoot, "windows/Build_Installer.ps1").readText(Charsets.UTF_8)
         assertTrue(installerPs1.contains("Cargo.toml"))
@@ -777,7 +777,7 @@ class StormDsParityAndUpdaterTest {
         assertTrue("Windows input.rs must poll thumb_rx/thumb_ry", winInput.contains("thumb_rx") && winInput.contains("thumb_ry"))
         assertTrue("Windows input.rs must expose poll_all_ports", winInput.contains("poll_all_ports("))
 
-        val layoutEditor = File(repoRoot, "app/src/main/java/com/stormsnes/emulator/ui/emulator/overlay/LayoutEditorActivity.kt").readText(Charsets.UTF_8)
+        val layoutEditor = File(repoRoot, "app/src/main/java/com/stormsnes/emulator/ui/emulator/overlay/LayoutEditorActivity.kt").readText(Charsets.UTF_8) + "\n" + File(repoRoot, "app/src/main/java/com/stormsnes/emulator/ui/emulator/overlay/LayoutEditorDialogs.kt").readText(Charsets.UTF_8)
         assertTrue("LayoutEditorActivity must isolate canvas with clipToBounds", layoutEditor.contains(".clipToBounds()"))
         assertTrue("LayoutEditorActivity must use StormDsDialogScaffold for screen settings modal", layoutEditor.contains("title = stringResource(R.string.layout_screen_btn)"))
         assertTrue("LayoutEditorActivity must render TA/TB turbo nodes", layoutEditor.contains("\"TA\"") && layoutEditor.contains("\"TB\""))
@@ -848,13 +848,13 @@ class StormDsParityAndUpdaterTest {
     fun storm_snes_single_core_and_vulkan_portability_contracts_hold() {
         val repoRoot = resolveRepoRoot()
         val gradleText = File(repoRoot, "app/build.gradle.kts").readText(Charsets.UTF_8)
-        assertTrue(gradleText.contains("versionName = \"1.4.24\""))
+        assertTrue(gradleText.contains("versionName = \"1.4.25\""))
         assertTrue(gradleText.contains("targets(\"storm_snes_core\")"))
 
         val headerText = File(repoRoot, "core/include/storm_snes_core.h").readText(Charsets.UTF_8)
-        assertTrue(headerText.contains("STORM_SNES_VERSION_STRING \"1.4.24\""))
+        assertTrue(headerText.contains("STORM_SNES_VERSION_STRING \"1.4.25\""))
         val cargoText = File(repoRoot, "windows/Cargo.toml").readText(Charsets.UTF_8)
-        assertTrue(cargoText.contains("version = \"1.4.24\""))
+        assertTrue(cargoText.contains("version = \"1.4.25\""))
 
         val compilerHpp = File(repoRoot, "core/src/storm_compiler.hpp").readText(Charsets.UTF_8)
         assertTrue(compilerHpp.contains("FASTMEM_SLOT_COUNT = 16"))

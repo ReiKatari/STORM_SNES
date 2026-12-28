@@ -92,6 +92,7 @@ import kotlin.math.roundToInt
 class EmulatorActivity : AppCompatActivity(), SensorEventListener {
     companion object {
         const val EXTRA_ROM_JSON = "extra_rom_json"
+        const val EXTRA_FRESH_START = "extra_fresh_start"
     }
     private val json = Json { ignoreUnknownKeys = true }
     private val activityScope = CoroutineScope(
@@ -177,19 +178,9 @@ class EmulatorActivity : AppCompatActivity(), SensorEventListener {
         surfaceHost.initBackend()
         surfaceMountReadyState.value = surfaceHost.useVulkanState.value
 
-        onBackPressedDispatcher.addCallback(
-            this,
-            object : OnBackPressedCallback(true) {
-                override fun handleOnBackPressed() {
-                    handleSystemBackPressed()
-                }
-            },
-        )
-
-        setContent {
-            ProvideStormTvMode { EmulatorScreenContent(rom) }
-        }
-        controller.bootNativeCore(rom)
+        onBackPressedDispatcher.addCallback(this, object : OnBackPressedCallback(true) { override fun handleOnBackPressed() = handleSystemBackPressed() })
+        setContent { ProvideStormTvMode { EmulatorScreenContent(rom) } }
+        controller.bootNativeCore(rom, intent.getBooleanExtra(EXTRA_FRESH_START, false))
     }
 
     @Composable
@@ -367,9 +358,7 @@ class EmulatorActivity : AppCompatActivity(), SensorEventListener {
                     )
                 }
 
-                if (coreCfg.showFpsCounter) {
-                    MinimalFpsOverlayBadge(controller.fpsValueState, screenRect, wPx, safeT, safeR)
-                }
+                if (coreCfg.showFpsCounter) MinimalFpsOverlayBadge(controller.fpsValueState, screenRect, wPx, safeT, safeR, coreCfg.fpsCounterPosition)
 
                 EmulatorToastsAndBannersHost(isLandscape, raBridge, controller.statusToastState.value)
                 EmulatorPauseAndDialogs(rom)
@@ -439,34 +428,22 @@ class EmulatorActivity : AppCompatActivity(), SensorEventListener {
                 onTakeScreenshot = { saveManager.captureScreenshot() },
                 onOpenSettings = { startActivity(Intent(this@EmulatorActivity, SettingsActivity::class.java).putExtra("in_game", true)) },
                 onReset = { controller.resetRomLocked(); controller.setPaused(false) },
-                onExit = { saveManager.flushSram(); finish() },
+                onExit = { saveManager.flushSram(); SnesAutoSaveHelper.saveAutoStateOnExit(this@EmulatorActivity, controller); finish() },
                 liveFrameBitmap = saveManager.livePauseFrameState.value,
             )
         }
         EmulatorAuxiliaryDialogsHost(
-            rom = rom, controller = controller, surfaceHost = surfaceHost,
-            saveManager = saveManager, raBridge = raBridge,
-            showMultiplayer = modalState.showMultiplayer.value,
-            showSkinPicker = modalState.showSkinPicker.value,
-            showOverlayPicker = modalState.showOverlayPicker.value,
-            showRamFinder = modalState.showRamFinder.value,
-            showRaAccount = modalState.showRaAccount.value,
+            rom, controller, surfaceHost, saveManager, raBridge, modalState.showMultiplayer.value,
+            modalState.showSkinPicker.value, modalState.showOverlayPicker.value, modalState.showRamFinder.value, modalState.showRaAccount.value,
             onDismissMultiplayer = { modalState.showMultiplayer.value = false; netplayBridge.refreshLinkStatus(controller.nativeHandle) },
-            onDismissSkinPicker = { modalState.showSkinPicker.value = false },
-            onDismissOverlayPicker = { modalState.showOverlayPicker.value = false },
-            onDismissRamFinder = { modalState.showRamFinder.value = false },
-            onDismissRaAccount = { modalState.showRaAccount.value = false },
+            onDismissSkinPicker = { modalState.showSkinPicker.value = false }, onDismissOverlayPicker = { modalState.showOverlayPicker.value = false },
+            onDismissRamFinder = { modalState.showRamFinder.value = false }, onDismissRaAccount = { modalState.showRaAccount.value = false },
         )
         EmulatorTvFilePickersHost(
-            showPatchPicker = modalState.showTvPatchPicker.value,
-            showSufamiSlotBPicker = modalState.showTvSufamiPicker.value,
-            onSelectPatch = { uri -> saveManager.applySoftPatchFromUri(uri, keepOverlayBitmap = modalState.showOverlayPicker.value) },
-            onSelectSufamiSlotB = { uri ->
-                SnesPrefs.updateCoreConfig { it.copy(sufamiSlotBPath = uri.toString()) }
-                controller.applyCoreConfig()
-            },
-            onDismissPatch = { modalState.showTvPatchPicker.value = false },
-            onDismissSufamiSlotB = { modalState.showTvSufamiPicker.value = false },
+            modalState.showTvPatchPicker.value, modalState.showTvSufamiPicker.value,
+            onSelectPatch = { saveManager.applySoftPatchFromUri(it, keepOverlayBitmap = modalState.showOverlayPicker.value) },
+            onSelectSufamiSlotB = { SnesPrefs.updateCoreConfig { cfg -> cfg.copy(sufamiSlotBPath = it.toString()) }; controller.applyCoreConfig() },
+            onDismissPatch = { modalState.showTvPatchPicker.value = false }, onDismissSufamiSlotB = { modalState.showTvSufamiPicker.value = false },
         )
         BackHandler(enabled = hasOpenModalOverlay()) {
             modalState.dismissTopModalOverlay(if (::raBridge.isInitialized) raBridge else null)

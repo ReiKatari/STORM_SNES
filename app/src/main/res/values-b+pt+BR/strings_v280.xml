@@ -89,7 +89,7 @@
     <string name="aspect_crt_4_3">Tubo 4:3</string>
     <string name="msu1_audio_volume">Volume de áudio CD MSU-1</string>
     <string name="msu1_active_badge">MSU-1 ATIVO</string>
-    <string name="sufami_slot_b_title">Sufami Turbo Slot B</string>
+    <string name="sufami_slot_b_title">Carcaça: Sufami Turbo Slot B</string>
     <string name="sufami_slot_b_pick">Selecionar cartucho do Slot B</string>
     <string name="sufami_slot_b_clear">Ejetar cartucho do Slot B</string>
     <string name="peripheral_device_title">Controle / Periférico</string>
@@ -174,7 +174,7 @@
     <string name="pause_hw_peripheral">DISPOSITIVO PERIFERICO</string>
     <string name="pause_nss_dip">CHAVES DIP NSS</string>
     <string name="pause_sufami_slot_b">SLOT B DO SUFAMI TURBO</string>
-    <string name="vid_aspect_4_3">4:3 TV</string>
+    <string name="vid_aspect_4_3">TV 4:3</string>
     <string name="vid_aspect_8_7">8:7 Original</string>
     <string name="ctx_delete_game">Excluir jogo</string>
     <string name="ctx_delete_game_sub">Excluir arquivo ROM do armazenamento</string>
@@ -201,7 +201,7 @@
     <string name="gamepad_p2_routing_sub">Direcionar controles na tela para Jogador 1 ou 2</string>
     <string name="gamepad_p2_active_banner">Controle virtual -&gt; 2P</string>
     <string name="platform_all">Todas as plataformas</string>
-    <string name="sgw_filter_status_label">Status</string>
+    <string name="sgw_filter_status_label">Estado</string>
     <string name="sgw_filter_region_label">Região</string>
     <string name="overlay_left_mode_arcade_lever">Alavanca arcade 8 direcoes</string>
     <string name="overlay_left_mode_arcade_floating">Stick arcade flutuante</string>

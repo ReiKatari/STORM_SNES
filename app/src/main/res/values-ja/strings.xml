@@ -903,7 +903,6 @@
     <string name="audio_ch_psg2">ボイス 2 (S-DSP)</string>
     <string name="audio_ch_psg3">ボイス 3 (S-DSP)</string>
     <string name="audio_ch_psg4">ボイス 4 (S-DSP)</string>
-    <string name="audio_ch_dma_a">ボイス 5 (S-DSP)</string>
     <string name="audio_ch_dma_b">ボイス 6 (S-DSP)</string>
     <string name="pause_ra_hardcore">RA ハードコア</string>
     <string name="pause_ra_casual">RA カジュアル</string>
@@ -1444,4 +1443,25 @@
     <string name="storm_walkthrough_applied">チートを有効化しました</string>
     <string name="storm_walkthrough_open">開く</string>
     <string name="storm_walkthrough_opacity">透明度</string>
+    <!-- Wave 3 L10n & Accessibility -->
+    <string name="speed_0_5x">0.5X</string>
+    <string name="speed_1x">1X</string>
+    <string name="speed_2x">2X</string>
+    <string name="speed_3x">3X</string>
+    <string name="speed_4x">4X</string>
+    <string name="speed_5x">5X</string>
+    <string name="speed_6x">6X</string>
+    <string name="speed_max">最大</string>
+    <string name="rewind_speed_fmt">%s</string>
+    <string name="a11y_hotkey_menu">メニュー</string>
+    <string name="a11y_hotkey_save">クイックセーブ</string>
+    <string name="a11y_hotkey_load">クイックロード</string>
+    <string name="a11y_hotkey_ff">早送り</string>
+    <string name="a11y_hotkey_rewind">巻き戻し</string>
+    <string name="a11y_hotkey_screenshot">スクリーンショット</string>
+    <string name="a11y_hotkey_mode">操作モード</string>
+    <string name="a11y_hotkey_swap">左右入れ替え</string>
+    <string name="a11y_hotkey_system">システム操作</string>
+    <string name="a11y_hotkey_keyboard">キーボード</string>
+    <string name="a11y_hotkey_translate">画面翻訳</string>
 </resources>

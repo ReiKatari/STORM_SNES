@@ -183,7 +183,9 @@ internal object SnesOverlayExtras {
             if (prefs != null) return
             val sp = context.applicationContext.getSharedPreferences(PREF_NAME, Context.MODE_PRIVATE)
             prefs = sp
-            peripheralModeState.intValue = sp.getInt("peripheral_mode", PERIPH_STANDARD_1P).coerceIn(0, 5)
+            val cfgPerif = SnesPrefs.coreConfigState.value.peripheralType
+            val defaultMode = if (cfgPerif != NativeCore.EXP_DEVICE_PAD) fromNativeExpansionDevice(cfgPerif) else PERIPH_STANDARD_1P
+            peripheralModeState.intValue = if (sp.contains("peripheral_mode")) sp.getInt("peripheral_mode", defaultMode).coerceIn(0, 5) else defaultMode
             pointerAimModeState.value = sp.getBoolean("pointer_aim_mode", true)
             nssDipMaskState.intValue = sp.getInt("nss_dip_mask", 0)
             motionTiltEnabledState.value = sp.getBoolean("motion_tilt_enabled", false)
@@ -287,14 +289,35 @@ internal object SnesOverlayExtras {
         else -> NativeCore.EXP_DEVICE_PAD
     }
 
+    fun fromNativeExpansionDevice(device: Int): Int = when (device) {
+        NativeCore.EXP_DEVICE_MULTITAP -> PERIPH_MULTITAP_5P
+        NativeCore.EXP_DEVICE_SUPERSCOPE -> PERIPH_SUPER_SCOPE
+        NativeCore.EXP_DEVICE_MOUSE -> PERIPH_SNES_MOUSE
+        NativeCore.EXP_DEVICE_JUSTIFIER -> PERIPH_JUSTIFIER
+        else -> PERIPH_STANDARD_1P
+    }
+
+    fun syncFromNativeExpansionDevice(context: Context, device: Int) {
+        ensureInit(context)
+        val mapped = fromNativeExpansionDevice(device)
+        peripheralModeState.intValue = mapped
+        prefs?.edit()?.putInt("peripheral_mode", mapped)?.apply()
+        val h = activeNativeHandle
+        if (h != 0L) {
+            runCatching { NativeCore.nativeSetPeripheralDevice(h, device) }
+        }
+    }
+
     fun setPeripheralMode(context: Context, mode: Int, nativeHandle: Long = 0L) {
         ensureInit(context)
         val m = mode.coerceIn(0, 5)
         peripheralModeState.intValue = m
         prefs?.edit()?.putInt("peripheral_mode", m)?.apply()
+        val nativeDev = toNativeExpansionDevice(m)
+        SnesPrefs.updateCoreConfig { it.copy(peripheralType = nativeDev) }
         val h = if (nativeHandle != 0L) nativeHandle else activeNativeHandle
         if (h != 0L) {
-            runCatching { NativeCore.nativeSetPeripheralDevice(h, toNativeExpansionDevice(m)) }
+            runCatching { NativeCore.nativeSetPeripheralDevice(h, nativeDev) }
         }
     }
 

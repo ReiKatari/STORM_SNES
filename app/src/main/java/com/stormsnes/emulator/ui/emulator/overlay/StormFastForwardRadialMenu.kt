@@ -57,7 +57,7 @@ import kotlin.math.hypot
 import kotlin.math.roundToInt
 import kotlin.math.sin
 
-internal val STORM_FF_SPEED_PRESETS = listOf(1.5f, 2.0f, 3.0f, 4.0f, 6.0f, 16.0f)
+internal val STORM_FF_SPEED_PRESETS = listOf(0.5f, 1.0f, 2.0f, 3.0f, 4.0f, 5.0f, 6.0f, 16.0f)
 internal val STORM_FF_WHEEL_RADIUS_DP = 104.dp
 internal const val STORM_FF_HUB_RATIO = 0.36f
 
@@ -65,9 +65,9 @@ internal fun isFastForwardUnlimited(mult: Float): Boolean = mult >= 15.5f || mul
 
 internal fun formatFastForwardSpeedBadge(mult: Float, maxLabel: String = "MAX"): String {
     if (isFastForwardUnlimited(mult)) return maxLabel
-    val nearest = STORM_FF_SPEED_PRESETS.dropLast(1).minByOrNull { abs(it - mult) } ?: 2.0f
-    return if (abs(nearest - 1.5f) < 0.2f && abs(mult - 1.5f) < 0.25f) "1.5x"
-    else "${mult.roundToInt().coerceIn(2, 8)}x"
+    if (abs(mult - 0.5f) < 0.08f) return "0.5x"
+    if (abs(mult - 1.5f) < 0.2f) return "1.5x"
+    return "${mult.roundToInt().coerceIn(1, 8)}x"
 }
 
 internal fun nearestFastForwardPresetIndex(mult: Float): Int =
@@ -91,8 +91,9 @@ internal class FastForwardRadialState {
         val dy = pointerInRoot.y - clampedCenterInRoot.y
         val dist = hypot(dx, dy)
         if (dist < hubRadiusPx || dist > wheelRadiusPx * 2.35f) return null
-        val deg = ((Math.toDegrees(atan2(dy.toDouble(), dx.toDouble())) + 120.0) % 360.0 + 360.0) % 360.0
-        return (deg / 60.0).toInt().coerceIn(0, STORM_FF_SPEED_PRESETS.lastIndex)
+        val sectorDeg = 360.0 / STORM_FF_SPEED_PRESETS.size.coerceAtLeast(1)
+        val deg = ((Math.toDegrees(atan2(dy.toDouble(), dx.toDouble())) + 90.0 + sectorDeg * 0.5) % 360.0 + 360.0) % 360.0
+        return (deg / sectorDeg).toInt().coerceIn(0, STORM_FF_SPEED_PRESETS.lastIndex)
     }
 
     fun updateDragPointer(pointerInRoot: Offset, wheelRadiusPx: Float, hubRadiusPx: Float, vibrator: Vibrator?, hapticsEnabled: Boolean) {
@@ -211,16 +212,17 @@ internal fun BoxScope.StormFastForwardRadialMenu(
                 val r = size.minDimension * 0.5f
                 val c = Offset(r, r)
                 drawCircle(color = Color(0xEC0B101D), radius = r, center = c)
+                val sectorDeg = 360f / STORM_FF_SPEED_PRESETS.size.coerceAtLeast(1)
                 for (i in STORM_FF_SPEED_PRESETS.indices) {
-                    val startAngle = -120f + i * 60f
+                    val startAngle = -90f - sectorDeg * 0.5f + i * sectorDeg
                     val isHovered = state.hoveredSector == i
                     val isSelected = activePresetIdx == i
                     if (isHovered || isSelected) {
-                        drawArc(glow.copy(alpha = if (isHovered) 0.36f else 0.14f), startAngle, 60f, true, Offset.Zero, Size(r * 2f, r * 2f))
+                        drawArc(glow.copy(alpha = if (isHovered) 0.36f else 0.14f), startAngle, sectorDeg, true, Offset.Zero, Size(r * 2f, r * 2f))
                     }
                     if (isHovered) {
                         val inset = 2.dp.toPx()
-                        drawArc(glow, startAngle + 2f, 56f, false, Offset(inset, inset), Size((r - inset) * 2f, (r - inset) * 2f), style = Stroke(3.dp.toPx(), cap = StrokeCap.Round))
+                        drawArc(glow, startAngle + 2f, sectorDeg - 4f, false, Offset(inset, inset), Size((r - inset) * 2f, (r - inset) * 2f), style = Stroke(3.dp.toPx(), cap = StrokeCap.Round))
                     }
                     val rad = Math.toRadians(startAngle.toDouble())
                     drawLine(Color.White.copy(alpha = 0.14f), Offset((c.x + hubRadiusPx * cos(rad)).toFloat(), (c.y + hubRadiusPx * sin(rad)).toFloat()), Offset((c.x + r * cos(rad)).toFloat(), (c.y + r * sin(rad)).toFloat()), 1.dp.toPx())
@@ -230,8 +232,9 @@ internal fun BoxScope.StormFastForwardRadialMenu(
                 drawCircle(glow.copy(alpha = 0.65f), hubRadiusPx, c, style = Stroke(1.2.dp.toPx()))
             }
 
+            val labelSectorDeg = 360f / STORM_FF_SPEED_PRESETS.size.coerceAtLeast(1)
             STORM_FF_SPEED_PRESETS.forEachIndexed { idx, preset ->
-                val rad = Math.toRadians((-90f + idx * 60f).toDouble())
+                val rad = Math.toRadians((-90f + idx * labelSectorDeg).toDouble())
                 val lx = wheelRadiusPx + (wheelRadiusPx * 0.67f * cos(rad)).toFloat()
                 val ly = wheelRadiusPx + (wheelRadiusPx * 0.67f * sin(rad)).toFloat()
                 val isHovered = state.hoveredSector == idx

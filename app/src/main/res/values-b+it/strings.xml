@@ -808,7 +808,7 @@
     <string name="skin_gbc_clear_green">Smeraldo trasparente</string>
     <string name="skin_gbc_pikachu">Pokemon Pikachu e Pichu</string>
     <string name="skin_gbc_gold_silver">Pokemon Oro / Argento</string>
-    <string name="skin_gbc_storm_aurora">STORM AURORA SFC</string>
+    <string name="skin_gbc_storm_aurora">Edizione: STORM AURORA SFC</string>
     <string name="skin_gba_indigo">SNES Indaco</string>
     <string name="skin_gba_glacier">SNES Ghiaccio (PCB)</string>
     <string name="skin_gba_arctic_white">SNES Bianco Artico</string>
@@ -824,7 +824,7 @@
     <string name="skin_gbasp_zelda_gold">Super Famicom Triforce Oro</string>
     <string name="skin_gbm_famicom">Super Famicom 20° anniversario</string>
     <string name="skin_gbm_silver">Super Famicom Argento classico</string>
-    <string name="skin_gba_storm_aurora">STORM AURORA SNES</string>
+    <string name="skin_gba_storm_aurora">Edizione: STORM AURORA SNES</string>
     <string name="btn_style_dmg_magenta">Magenta CRT</string>
     <string name="btn_style_gbc_atomic">SFC Viola atomico</string>
     <string name="btn_style_gba_indigo">SNES Indaco</string>
@@ -903,7 +903,6 @@
     <string name="audio_ch_psg2">Voce 2 (S-DSP)</string>
     <string name="audio_ch_psg3">Voce 3 (S-DSP)</string>
     <string name="audio_ch_psg4">Voce 4 (S-DSP)</string>
-    <string name="audio_ch_dma_a">Voce 5 (S-DSP)</string>
     <string name="audio_ch_dma_b">Voce 6 (S-DSP)</string>
     <string name="pause_ra_hardcore">RA (HARDCORE)</string>
     <string name="pause_ra_casual">RA CASUALE</string>
@@ -1024,7 +1023,7 @@
     <string name="aud_latency_ms_fmt">%d ms latenza</string>
     <string name="aud_latency_title">Ritardo audio</string>
     <string name="aud_mute_ff">Disattiva audio durante l\'avanzamento rapido</string>
-    <string name="bios_min_label">BIOS Sufami Turbo</string>
+    <string name="bios_min_label">BIOS di sistema</string>
     <string name="bios_min_optional">Opzionale (se non selezionato viene usato automaticamente il FreeBIOS integrato)</string>
     <string name="btn_style_gbs_studio_cyan">GBS Ciano Studio</string>
     <string name="btn_style_pm_chikorita_leaf">PM Foglia Chikorita</string>
@@ -1041,7 +1040,7 @@
     <string name="fps_pos_top_right">In alto a destra</string>
     <string name="fps_position_title">Posizione contatore FPS</string>
     <string name="general_extended_pause_sub">Mostra tutte le azioni rapide e gli strumenti avanzati nel menu di pausa</string>
-    <string name="input_group_pokemini">Sufami Turbo</string>
+    <string name="input_group_pokemini">Scocca: Sufami Turbo</string>
     <string name="key_c">Tasto C</string>
     <string name="key_power">Accensione</string>
     <string name="key_shake">Scuoti</string>
@@ -1114,7 +1113,7 @@
     <string name="sgw_sort_size_asc">Dimensione (più piccoli prima)</string>
     <string name="skin_pm_chikorita_green">Chikorita Verde</string>
     <string name="skin_pm_smoochum_purple">Smoochum Viola</string>
-    <string name="skin_pm_storm_aurora">STORM AURORA MINI</string>
+    <string name="skin_pm_storm_aurora">Edizione: STORM AURORA MINI</string>
     <string name="skin_pm_wooper_blue">Wooper Blu</string>
     <string name="skin_pm_smoochum_pink">Smoochum Rosa</string>
     <string name="skin_pm_pichu_gold">Pichu Oro</string>
@@ -1444,4 +1443,25 @@
     <string name="storm_walkthrough_applied">Trucco attivato</string>
     <string name="storm_walkthrough_open">Apri</string>
     <string name="storm_walkthrough_opacity">Opacità</string>
+    <!-- Wave 3 L10n & Accessibility -->
+    <string name="speed_0_5x">0.5X</string>
+    <string name="speed_1x">1X</string>
+    <string name="speed_2x">2X</string>
+    <string name="speed_3x">3X</string>
+    <string name="speed_4x">4X</string>
+    <string name="speed_5x">5X</string>
+    <string name="speed_6x">6X</string>
+    <string name="speed_max">MAX</string>
+    <string name="rewind_speed_fmt">%s</string>
+    <string name="a11y_hotkey_menu">Menu</string>
+    <string name="a11y_hotkey_save">Salvataggio rapido</string>
+    <string name="a11y_hotkey_load">Caricamento rapido</string>
+    <string name="a11y_hotkey_ff">Avanti veloce</string>
+    <string name="a11y_hotkey_rewind">Riavvolgi</string>
+    <string name="a11y_hotkey_screenshot">Schermata</string>
+    <string name="a11y_hotkey_mode">Modalità controllo</string>
+    <string name="a11y_hotkey_swap">Scambia lati</string>
+    <string name="a11y_hotkey_system">Controlli di sistema</string>
+    <string name="a11y_hotkey_keyboard">Tastiera</string>
+    <string name="a11y_hotkey_translate">Traduci schermo</string>
 </resources>

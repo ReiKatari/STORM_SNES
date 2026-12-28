@@ -174,7 +174,7 @@
     <string name="pause_hw_peripheral">PERIPHERIQUE</string>
     <string name="pause_nss_dip">INTERRUPTEURS DIP NSS</string>
     <string name="pause_sufami_slot_b">EMPLACEMENT B SUFAMI TURBO</string>
-    <string name="vid_aspect_4_3">4:3 TV</string>
+    <string name="vid_aspect_4_3">TV 4:3</string>
     <string name="vid_aspect_8_7">8:7 Original</string>
     <string name="ctx_delete_game">Supprimer le jeu</string>
     <string name="ctx_delete_game_sub">Supprimer le fichier ROM du stockage</string>

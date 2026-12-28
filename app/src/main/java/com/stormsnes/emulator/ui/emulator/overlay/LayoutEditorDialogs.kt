@@ -19,10 +19,21 @@ import androidx.compose.material.Icon
 import androidx.compose.material.Text
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.RotateRight
+import androidx.compose.material.icons.filled.CameraAlt
 import androidx.compose.material.icons.filled.CenterFocusStrong
+import androidx.compose.material.icons.filled.FastForward
+import androidx.compose.material.icons.filled.Fullscreen
+import androidx.compose.material.icons.filled.History
+import androidx.compose.material.icons.filled.Menu
 import androidx.compose.material.icons.filled.Save
 import androidx.compose.material.icons.filled.Tune
+import androidx.compose.material.icons.filled.Upload
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.geometry.Rect
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -35,10 +46,13 @@ import androidx.compose.ui.unit.sp
 import com.stormsnes.emulator.R
 import com.stormsnes.emulator.data.SnesPrefs
 import com.stormsnes.emulator.model.ConsoleSystem
+import com.stormsnes.emulator.model.CustomControlPos
+import com.stormsnes.emulator.model.OrientationControlsLayout
 import com.stormsnes.emulator.model.RightStickMapping
 import com.stormsnes.emulator.model.ScreenRectConfig
 import com.stormsnes.emulator.model.SnesCoreConfig
 import com.stormsnes.emulator.model.SystemOverlayProfile
+import androidx.compose.ui.geometry.Offset
 import com.stormsnes.emulator.ui.common.StormDsDialogScaffold
 import com.stormsnes.emulator.ui.common.WatermelonSwitch
 import com.stormsnes.emulator.ui.theme.SpaceGrotesk
@@ -295,5 +309,190 @@ internal fun LayoutEditorUnsavedDialog(onSaveAndExit: () -> Unit, onDiscardAndEx
                 }
             }
         }
+    }
+}
+
+@Composable
+internal fun LayoutEditorQuickHotkeyNodes(
+    profile: SystemOverlayProfile,
+    currentControls: OrientationControlsLayout,
+    ctrlRects: ResolvedControlRects,
+    safeL: Float,
+    safeT: Float,
+    safeW: Float,
+    safeH: Float,
+    mirrored: Boolean,
+    gridSnapMode: GridSnapMode,
+    gameRectFrac: Rect?,
+    lwFrac: Float?,
+    rwFrac: Float?,
+    liveTestMode: Boolean,
+    selectedElement: EditorElement?,
+    livePressedLabel: String?,
+    green: Color,
+    sibsFor: (EditorElement) -> List<SnapSibling>,
+    pressCb: (String) -> (Boolean) -> Unit,
+    onSelect: (EditorElement) -> Unit,
+    onStartDrag: (EditorElement) -> Unit,
+    onGuides: (List<SnapGuideLine>) -> Unit,
+    onMove: (EditorElement, CustomControlPos) -> Unit,
+) {
+    if (profile.showQuickStrip && profile.showRewindBtn) {
+        val lbl = stringResource(R.string.qbtn_rewind)
+        DraggableIconNode(Icons.Filled.History, lbl, currentControls.rewindBtnPos, ctrlRects.rewindCenter, safeL, safeT, safeW, safeH, mirrored, Color(0xFF94A3B8), gridSnapMode, sibsFor(EditorElement.REWIND), gameRectFrac, lwFrac, rwFrac, liveTestMode, selectedElement == EditorElement.REWIND, livePressedLabel == lbl, { onSelect(EditorElement.REWIND) }, pressCb(lbl), { onStartDrag(EditorElement.REWIND) }, onGuides) { n -> onMove(EditorElement.REWIND, n) }
+    }
+    if (profile.showQuickStrip && profile.showFastForwardBtn) {
+        val lbl = stringResource(R.string.qbtn_ff)
+        DraggableIconNode(Icons.Filled.FastForward, lbl, currentControls.fastForwardBtnPos, ctrlRects.fastForwardCenter, safeL, safeT, safeW, safeH, mirrored, green, gridSnapMode, sibsFor(EditorElement.FAST_FORWARD), gameRectFrac, lwFrac, rwFrac, liveTestMode, selectedElement == EditorElement.FAST_FORWARD, livePressedLabel == lbl, { onSelect(EditorElement.FAST_FORWARD) }, pressCb(lbl), { onStartDrag(EditorElement.FAST_FORWARD) }, onGuides) { n -> onMove(EditorElement.FAST_FORWARD, n) }
+    }
+    if (profile.showQuickStrip && profile.showQuickSaveBtn) {
+        val lbl = stringResource(R.string.qbtn_qsave)
+        DraggableIconNode(Icons.Filled.Save, lbl, currentControls.quickSaveBtnPos, ctrlRects.quickSaveCenter, safeL, safeT, safeW, safeH, mirrored, Color(0xFF38BDF8), gridSnapMode, sibsFor(EditorElement.QUICK_SAVE), gameRectFrac, lwFrac, rwFrac, liveTestMode, selectedElement == EditorElement.QUICK_SAVE, livePressedLabel == lbl, { onSelect(EditorElement.QUICK_SAVE) }, pressCb(lbl), { onStartDrag(EditorElement.QUICK_SAVE) }, onGuides) { n -> onMove(EditorElement.QUICK_SAVE, n) }
+    }
+    if (profile.showQuickStrip && profile.showQuickLoadBtn) {
+        val lbl = stringResource(R.string.qbtn_qload)
+        DraggableIconNode(Icons.Filled.Upload, lbl, currentControls.quickLoadBtnPos, ctrlRects.quickLoadCenter, safeL, safeT, safeW, safeH, mirrored, Color(0xFFA855F7), gridSnapMode, sibsFor(EditorElement.QUICK_LOAD), gameRectFrac, lwFrac, rwFrac, liveTestMode, selectedElement == EditorElement.QUICK_LOAD, livePressedLabel == lbl, { onSelect(EditorElement.QUICK_LOAD) }, pressCb(lbl), { onStartDrag(EditorElement.QUICK_LOAD) }, onGuides) { n -> onMove(EditorElement.QUICK_LOAD, n) }
+    }
+    if (profile.showQuickStrip && profile.showScreenshotBtn) {
+        val lbl = stringResource(R.string.qbtn_screenshot)
+        DraggableIconNode(Icons.Filled.CameraAlt, lbl, currentControls.screenshotBtnPos, ctrlRects.screenshotCenter, safeL, safeT, safeW, safeH, mirrored, Color(0xFF00E5FF), gridSnapMode, sibsFor(EditorElement.SCREENSHOT), gameRectFrac, lwFrac, rwFrac, liveTestMode, selectedElement == EditorElement.SCREENSHOT, livePressedLabel == lbl, { onSelect(EditorElement.SCREENSHOT) }, pressCb(lbl), { onStartDrag(EditorElement.SCREENSHOT) }, onGuides) { n -> onMove(EditorElement.SCREENSHOT, n) }
+    }
+    if (profile.showMenuBtn || !profile.showQuickStrip) {
+        val lbl = stringResource(R.string.qbtn_menu)
+        DraggableIconNode(Icons.Filled.Menu, lbl, currentControls.menuBtnPos, ctrlRects.menuCenter, safeL, safeT, safeW, safeH, mirrored, Color.White, gridSnapMode, sibsFor(EditorElement.MENU), gameRectFrac, lwFrac, rwFrac, liveTestMode, selectedElement == EditorElement.MENU, livePressedLabel == lbl, { onSelect(EditorElement.MENU) }, pressCb(lbl), { onStartDrag(EditorElement.MENU) }, onGuides) { n -> onMove(EditorElement.MENU, n) }
+    }
+}
+
+@Composable
+internal fun LayoutEditorModalsHost(
+    activeSystem: ConsoleSystem,
+    coreCfg: SnesCoreConfig,
+    profile: SystemOverlayProfile,
+    currentControls: OrientationControlsLayout,
+    isLandscape: Boolean,
+    panelExpanded: Boolean,
+    elementsPanelExpanded: Boolean,
+    showExitConfirm: Boolean,
+    setDraftProfile: (SystemOverlayProfile) -> Unit,
+    onDpadScaleChange: (Float) -> Unit,
+    onRStickScaleChange: (Float) -> Unit,
+    onDismissPanel: () -> Unit,
+    onDismissElements: () -> Unit,
+    onSaveAndExit: () -> Unit,
+    onDiscardAndExit: () -> Unit,
+    onCancelExit: () -> Unit,
+) {
+    if (panelExpanded) {
+        var editLandscapeScreen by remember(panelExpanded, isLandscape) { mutableStateOf(isLandscape) }
+        val editedScreenCfg = if (editLandscapeScreen) profile.landscapeScreen else profile.portraitScreen
+        StormDsDialogScaffold(
+            onDismiss = onDismissPanel,
+            title = stringResource(R.string.layout_screen_btn),
+            icon = Icons.Filled.Fullscreen,
+            maxWidth = 520.dp,
+            maxHeightFraction = 0.85f,
+            fillHeight = false,
+            showBottomBackButton = true,
+        ) {
+            LayoutEditorScreenPanelBody(
+                activeSystem = activeSystem,
+                coreCfg = coreCfg,
+                editLandscapeScreen = editLandscapeScreen,
+                editedScreenCfg = editedScreenCfg,
+                onSelectOrientationTab = { editLandscapeScreen = it },
+                onUpdateEditedScreen = { transform ->
+                    val nextCfg = transform(editedScreenCfg)
+                    setDraftProfile(if (editLandscapeScreen) profile.copy(landscapeScreen = nextCfg) else profile.copy(portraitScreen = nextCfg))
+                },
+            )
+        }
+    }
+    if (elementsPanelExpanded) {
+        LayoutEditorElementsDialog(
+            system = activeSystem,
+            profile = profile,
+            dpadScale = currentControls.dpadPos.scale,
+            rStickScale = currentControls.rightStickPos.scale,
+            onSetProfile = setDraftProfile,
+            onDpadScaleChange = onDpadScaleChange,
+            onRStickScaleChange = onRStickScaleChange,
+            onDismiss = onDismissElements,
+        )
+    }
+    if (showExitConfirm) {
+        LayoutEditorUnsavedDialog(
+            onSaveAndExit = onSaveAndExit,
+            onDiscardAndExit = onDiscardAndExit,
+            onCancel = onCancelExit,
+        )
+    }
+}
+
+@Composable
+internal fun LayoutEditorPrimaryNodes(
+    profile: SystemOverlayProfile,
+    meta: PlatformLayoutMeta,
+    currentControls: OrientationControlsLayout,
+    ctrlRects: ResolvedControlRects,
+    abClusterCenter: Offset,
+    safeL: Float,
+    safeT: Float,
+    safeW: Float,
+    safeH: Float,
+    mirrored: Boolean,
+    gridSnapMode: GridSnapMode,
+    gameRectFrac: Rect?,
+    lwFrac: Float?,
+    rwFrac: Float?,
+    liveTestMode: Boolean,
+    selectedElement: EditorElement?,
+    livePressedLabel: String?,
+    green: Color,
+    red: Color,
+    sibsFor: (EditorElement) -> List<SnapSibling>,
+    pressCb: (String) -> (Boolean) -> Unit,
+    onSelect: (EditorElement) -> Unit,
+    onStartDrag: (EditorElement) -> Unit,
+    onGuides: (List<SnapGuideLine>) -> Unit,
+    onMove: (EditorElement, CustomControlPos) -> Unit,
+) {
+    if (profile.showDpad) {
+        val lbl = editorElementLabel(EditorElement.DPAD, profile)
+        DraggableNode(lbl, currentControls.dpadPos, ctrlRects.dpadCenter, safeL, safeT, safeW, safeH, mirrored, 96, green, gridSnapMode, sibsFor(EditorElement.DPAD), gameRectFrac, lwFrac, rwFrac, liveTestMode, selectedElement == EditorElement.DPAD, livePressedLabel == lbl, { onSelect(EditorElement.DPAD) }, pressCb(lbl), { onStartDrag(EditorElement.DPAD) }, onGuides) { n -> onMove(EditorElement.DPAD, n) }
+    }
+    if (profile.showRightStick) {
+        val lbl = stringResource(R.string.layout_rstick)
+        DraggableNode(lbl, currentControls.rightStickPos, ctrlRects.rightStickCenter, safeL, safeT, safeW, safeH, mirrored, 88, Color(0xFF00E5FF), gridSnapMode, sibsFor(EditorElement.RIGHT_STICK), gameRectFrac, lwFrac, rwFrac, liveTestMode, selectedElement == EditorElement.RIGHT_STICK, livePressedLabel == lbl, { onSelect(EditorElement.RIGHT_STICK) }, pressCb(lbl), { onStartDrag(EditorElement.RIGHT_STICK) }, onGuides) { n -> onMove(EditorElement.RIGHT_STICK, n) }
+    }
+    if (profile.showABButtons) {
+        if (profile.separateABButtons) {
+            DraggableNode("A", currentControls.btnAPos, ctrlRects.btnACenter, safeL, safeT, safeW, safeH, mirrored, 60, green, gridSnapMode, sibsFor(EditorElement.BTN_A), gameRectFrac, lwFrac, rwFrac, liveTestMode, selectedElement == EditorElement.BTN_A, livePressedLabel == "A", { onSelect(EditorElement.BTN_A) }, pressCb("A"), { onStartDrag(EditorElement.BTN_A) }, onGuides) { n -> onMove(EditorElement.BTN_A, n) }
+            DraggableNode("B", currentControls.btnBPos, ctrlRects.btnBCenter, safeL, safeT, safeW, safeH, mirrored, 60, red, gridSnapMode, sibsFor(EditorElement.BTN_B), gameRectFrac, lwFrac, rwFrac, liveTestMode, selectedElement == EditorElement.BTN_B, livePressedLabel == "B", { onSelect(EditorElement.BTN_B) }, pressCb("B"), { onStartDrag(EditorElement.BTN_B) }, onGuides) { n -> onMove(EditorElement.BTN_B, n) }
+            DraggableNode("X", currentControls.btnXPos, ctrlRects.btnXCenter, safeL, safeT, safeW, safeH, mirrored, 60, Color(0xFF3B82F6), gridSnapMode, sibsFor(EditorElement.BTN_X), gameRectFrac, lwFrac, rwFrac, liveTestMode, selectedElement == EditorElement.BTN_X, livePressedLabel == "X", { onSelect(EditorElement.BTN_X) }, pressCb("X"), { onStartDrag(EditorElement.BTN_X) }, onGuides) { n -> onMove(EditorElement.BTN_X, n) }
+            DraggableNode("Y", currentControls.btnYPos, ctrlRects.btnYCenter, safeL, safeT, safeW, safeH, mirrored, 60, Color(0xFF22C55E), gridSnapMode, sibsFor(EditorElement.BTN_Y), gameRectFrac, lwFrac, rwFrac, liveTestMode, selectedElement == EditorElement.BTN_Y, livePressedLabel == "Y", { onSelect(EditorElement.BTN_Y) }, pressCb("Y"), { onStartDrag(EditorElement.BTN_Y) }, onGuides) { n -> onMove(EditorElement.BTN_Y, n) }
+        } else {
+            DraggableNode("Y / X / B / A", currentControls.abPos, abClusterCenter, safeL, safeT, safeW, safeH, mirrored, 102, red, gridSnapMode, sibsFor(EditorElement.AB_CLUSTER), gameRectFrac, lwFrac, rwFrac, liveTestMode, selectedElement == EditorElement.AB_CLUSTER, livePressedLabel == "Y / X / B / A", { onSelect(EditorElement.AB_CLUSTER) }, pressCb("Y / X / B / A"), { onStartDrag(EditorElement.AB_CLUSTER) }, onGuides) { n -> onMove(EditorElement.AB_CLUSTER, n) }
+        }
+    }
+    if (profile.showTurboButtons) {
+        DraggableNode("TA", currentControls.turboAPos, ctrlRects.turboACenter, safeL, safeT, safeW, safeH, mirrored, 48, Color(0xFFF59E0B), gridSnapMode, sibsFor(EditorElement.TURBO_A), gameRectFrac, lwFrac, rwFrac, liveTestMode, selectedElement == EditorElement.TURBO_A, livePressedLabel == "TA", { onSelect(EditorElement.TURBO_A) }, pressCb("TA"), { onStartDrag(EditorElement.TURBO_A) }, onGuides) { n -> onMove(EditorElement.TURBO_A, n) }
+        DraggableNode("TB", currentControls.turboBPos, ctrlRects.turboBCenter, safeL, safeT, safeW, safeH, mirrored, 48, Color(0xFFF59E0B), gridSnapMode, sibsFor(EditorElement.TURBO_B), gameRectFrac, lwFrac, rwFrac, liveTestMode, selectedElement == EditorElement.TURBO_B, livePressedLabel == "TB", { onSelect(EditorElement.TURBO_B) }, pressCb("TB"), { onStartDrag(EditorElement.TURBO_B) }, onGuides) { n -> onMove(EditorElement.TURBO_B, n) }
+    }
+    if (meta.showSelectButton) {
+        DraggableNode("SELECT", currentControls.selectPos, ctrlRects.selectCenter, safeL, safeT, safeW, safeH, mirrored, 68, green, gridSnapMode, sibsFor(EditorElement.SELECT), gameRectFrac, lwFrac, rwFrac, liveTestMode, selectedElement == EditorElement.SELECT, livePressedLabel == "SELECT", { onSelect(EditorElement.SELECT) }, pressCb("SELECT"), { onStartDrag(EditorElement.SELECT) }, onGuides) { n -> onMove(EditorElement.SELECT, n) }
+    }
+    if (meta.showStartButton) {
+        DraggableNode("START", currentControls.startPos, ctrlRects.startCenter, safeL, safeT, safeW, safeH, mirrored, 68, green, gridSnapMode, sibsFor(EditorElement.START), gameRectFrac, lwFrac, rwFrac, liveTestMode, selectedElement == EditorElement.START, livePressedLabel == "START", { onSelect(EditorElement.START) }, pressCb("START"), { onStartDrag(EditorElement.START) }, onGuides) { n -> onMove(EditorElement.START, n) }
+    }
+    if (meta.showSpecialPill && profile.showStartSelect) {
+        DraggableNode("SPECIAL", currentControls.specialBtnPos, ctrlRects.specialCenter, safeL, safeT, safeW, safeH, mirrored, 68, Color(0xFF38BDF8), gridSnapMode, sibsFor(EditorElement.SPECIAL), gameRectFrac, lwFrac, rwFrac, liveTestMode, selectedElement == EditorElement.SPECIAL, livePressedLabel == "SPECIAL", { onSelect(EditorElement.SPECIAL) }, pressCb("SPECIAL"), { onStartDrag(EditorElement.SPECIAL) }, onGuides) { n -> onMove(EditorElement.SPECIAL, n) }
+    }
+    if (meta.showNssPills && profile.showStartSelect) {
+        DraggableNode("COIN", currentControls.nssCoinPos, ctrlRects.nssCoinCenter, safeL, safeT, safeW, safeH, mirrored, 64, Color(0xFFFACC15), gridSnapMode, sibsFor(EditorElement.NSS_COIN), gameRectFrac, lwFrac, rwFrac, liveTestMode, selectedElement == EditorElement.NSS_COIN, livePressedLabel == "COIN", { onSelect(EditorElement.NSS_COIN) }, pressCb("COIN"), { onStartDrag(EditorElement.NSS_COIN) }, onGuides) { n -> onMove(EditorElement.NSS_COIN, n) }
+        DraggableNode("1P", currentControls.nss1pPos, ctrlRects.nss1pCenter, safeL, safeT, safeW, safeH, mirrored, 64, Color(0xFFFACC15), gridSnapMode, sibsFor(EditorElement.NSS_1P), gameRectFrac, lwFrac, rwFrac, liveTestMode, selectedElement == EditorElement.NSS_1P, livePressedLabel == "1P", { onSelect(EditorElement.NSS_1P) }, pressCb("1P"), { onStartDrag(EditorElement.NSS_1P) }, onGuides) { n -> onMove(EditorElement.NSS_1P, n) }
+    }
+    if (profile.showShoulders) {
+        DraggableNode("L", currentControls.lPos, ctrlRects.shoulderLCenter, safeL, safeT, safeW, safeH, mirrored, 78, green, gridSnapMode, sibsFor(EditorElement.SHOULDER_L), gameRectFrac, lwFrac, rwFrac, liveTestMode, selectedElement == EditorElement.SHOULDER_L, livePressedLabel == "L", { onSelect(EditorElement.SHOULDER_L) }, pressCb("L"), { onStartDrag(EditorElement.SHOULDER_L) }, onGuides) { n -> onMove(EditorElement.SHOULDER_L, n) }
+        DraggableNode("R", currentControls.rPos, ctrlRects.shoulderRCenter, safeL, safeT, safeW, safeH, mirrored, 78, green, gridSnapMode, sibsFor(EditorElement.SHOULDER_R), gameRectFrac, lwFrac, rwFrac, liveTestMode, selectedElement == EditorElement.SHOULDER_R, livePressedLabel == "R", { onSelect(EditorElement.SHOULDER_R) }, pressCb("R"), { onStartDrag(EditorElement.SHOULDER_R) }, onGuides) { n -> onMove(EditorElement.SHOULDER_R, n) }
     }
 }

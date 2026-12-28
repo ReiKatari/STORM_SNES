@@ -38,6 +38,7 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.stormsnes.emulator.R
+import com.stormsnes.emulator.ui.common.UnifiedBackButton
 
 @Composable
 internal fun StormWalkthroughTabContent(
@@ -483,5 +484,15 @@ internal fun StormWalkthroughTabContent(
                         Text(stringResource(R.string.storm_walkthrough_empty), color = mutedColor, fontSize = 11.5.sp, modifier = Modifier.padding(14.dp))
                     }
                 }
+    }
+}
+
+@Composable
+internal fun StormWalkthroughFooterBar(onDismiss: () -> Unit) {
+    Box(
+        modifier = Modifier.fillMaxWidth().padding(vertical = 8.dp),
+        contentAlignment = Alignment.Center,
+    ) {
+        UnifiedBackButton(onClick = onDismiss)
     }
 }

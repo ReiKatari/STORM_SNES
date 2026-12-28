@@ -175,7 +175,7 @@
     <string name="pause_nss_dip">NSS-DIP-SCHALTER</string>
     <string name="pause_sufami_slot_b">SUFAMI TURBO STECKPLATZ B</string>
     <string name="vid_aspect_4_3">4:3 Fernseher</string>
-    <string name="vid_aspect_8_7">8:7 Original</string>
+    <string name="vid_aspect_8_7">8:7-Originalformat</string>
     <string name="ctx_delete_game">Spiel löschen</string>
     <string name="ctx_delete_game_sub">ROM-Datei vom Gerätespeicher löschen</string>
     <string name="delete_game_confirm_title">Spiel löschen?</string>
@@ -186,7 +186,7 @@
     <string name="delete_game_failed">Datei konnte nicht vom Speicher gelöscht werden</string>
     <string name="sgw_direct_play_title">Direktstart aus STORM GAMES WORLD</string>
     <string name="sgw_direct_play_sub">Katalogspiele in der Bibliothek anzeigen und beim Antippen ohne manuellen Download in den Cache streamen</string>
-    <string name="sgw_direct_play_badge">CLOUD</string>
+    <string name="sgw_direct_play_badge">CLOUD-SPIEL</string>
     <string name="sgw_stream_loading_title">Spiel wird aus STORM GAMES WORLD geladen</string>
     <string name="sgw_stream_failed">Spiel konnte nicht aus STORM GAMES WORLD geladen werden</string>
     <string name="sgw_cloud_status_value">STORM GAMES WORLD (Stream-Cache)</string>
@@ -201,7 +201,7 @@
     <string name="gamepad_p2_routing_sub">Touch-Steuerung an Spieler 1 oder Spieler 2 senden</string>
     <string name="gamepad_p2_active_banner">Touch-Gamepad -&gt; 2P</string>
     <string name="platform_all">Alle Plattformen</string>
-    <string name="sgw_filter_status_label">Status</string>
+    <string name="sgw_filter_status_label">Spielstatus</string>
     <string name="sgw_filter_region_label">Spielregion</string>
     <string name="overlay_left_mode_arcade_lever">8-Wege-Arcade-Hebel</string>
     <string name="overlay_left_mode_arcade_floating">Schwebender Arcade-Stick</string>

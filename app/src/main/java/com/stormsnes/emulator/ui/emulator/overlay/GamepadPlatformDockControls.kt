@@ -1,5 +1,6 @@
 package com.stormsnes.emulator.ui.emulator.overlay
 
+import com.stormsnes.emulator.R
 import androidx.compose.animation.animateColorAsState
 import androidx.compose.animation.core.FastOutSlowInEasing
 import androidx.compose.animation.core.RepeatMode
@@ -39,6 +40,7 @@ import androidx.compose.material.icons.filled.MusicNote
 import androidx.compose.material.icons.filled.SatelliteAlt
 import androidx.compose.material.icons.filled.VideogameAsset
 import androidx.compose.runtime.Composable
+import androidx.compose.ui.res.stringResource
 import androidx.compose.runtime.IntState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -150,6 +152,7 @@ internal fun StormDrawerIconButton(
     hotkeyStyle: String = "circle",
     pulseGlow: Boolean = false,
     badgeText: String? = null,
+    contentDescription: String? = null,
     speedGestureBridge: SpeedHotkeyGestureBridge? = null,
 ) {
     val shape = remember(hotkeyStyle) { OverlayCustomizationKit.resolveHotkeyShape(hotkeyStyle) }
@@ -266,7 +269,7 @@ internal fun StormDrawerIconButton(
             .then(gestureMod),
         contentAlignment = Alignment.Center,
     ) {
-        Icon(icon, contentDescription = null, tint = iconTint, modifier = Modifier.size(iconSizeDp))
+        Icon(icon, contentDescription = contentDescription, tint = iconTint, modifier = Modifier.size(iconSizeDp))
         if (!badgeText.isNullOrBlank()) {
             Text(
                 text = badgeText,
@@ -318,7 +321,7 @@ internal fun SystemControlsToggleButton(
         ) {
             Icon(spec.icon, contentDescription = spec.tag, tint = pillTint, modifier = Modifier.size(13.dp))
             Text(spec.tag, color = if (expanded) borderGlow else Color.White, fontFamily = WatermelonMono, fontSize = 9.5.sp, fontWeight = FontWeight.Bold, maxLines = 1)
-            Icon(if (expanded) Icons.Filled.KeyboardArrowUp else Icons.Filled.KeyboardArrowDown, contentDescription = null, tint = pillTint, modifier = Modifier.size(12.dp))
+            Icon(if (expanded) Icons.Filled.KeyboardArrowUp else Icons.Filled.KeyboardArrowDown, contentDescription = spec.tag, tint = pillTint, modifier = Modifier.size(12.dp))
         }
         return
     }
@@ -336,7 +339,7 @@ internal fun SystemControlsToggleButton(
             .clickable(interactionSource = interactionSource, indication = null, onClick = onClick),
     ) {
         Icon(spec.icon, contentDescription = spec.tag, tint = pillTint, modifier = Modifier.align(Alignment.Center).size(iconSizeDp))
-        Icon(if (expanded) Icons.Filled.KeyboardArrowUp else Icons.Filled.KeyboardArrowDown, contentDescription = null, tint = pillTint, modifier = Modifier.align(Alignment.BottomEnd).padding(2.dp).size(9.dp))
+        Icon(if (expanded) Icons.Filled.KeyboardArrowUp else Icons.Filled.KeyboardArrowDown, contentDescription = spec.tag, tint = pillTint, modifier = Modifier.align(Alignment.BottomEnd).padding(2.dp).size(9.dp))
     }
 }
 
@@ -361,7 +364,7 @@ internal fun PlatformControlsPopupCard(
     ) {
         Row(modifier = Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.SpaceBetween) {
             Text(system.label, color = Color.White, fontFamily = SpaceGrotesk, fontSize = 12.sp, fontWeight = FontWeight.Bold, maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.weight(1f))
-            Icon(Icons.Filled.Close, contentDescription = null, tint = Color.White.copy(alpha = 0.7f), modifier = Modifier.size(18.dp).clickable(onClick = onDismiss))
+            Icon(Icons.Filled.Close, contentDescription = stringResource(R.string.close), tint = Color.White.copy(alpha = 0.7f), modifier = Modifier.size(18.dp).clickable(onClick = onDismiss))
         }
 
         // SNES-070: Structured un-tilted NSS arcade control strip [COIN][1P][2P][SRV][INST]
@@ -401,14 +404,37 @@ internal fun BoxScope.MinimalFpsOverlayBadge(
     containerWPx: Int,
     safeTopPx: Float,
     safeRightPx: Float,
+    position: Int = 1,
 ) {
     val density = LocalDensity.current
+    val fpsAlign = when (position.coerceIn(0, 3)) {
+        0 -> Alignment.TopStart
+        2 -> Alignment.BottomStart
+        3 -> Alignment.BottomEnd
+        else -> Alignment.TopEnd
+    }
+    val isTop = position == 0 || position == 1
+    val isStart = position == 0 || position == 2
     val fpsTopPx = maxOf(screenRect.top + with(density) { 6.dp.toPx() }, safeTopPx + with(density) { 4.dp.toPx() })
-    val fpsRightMarginPx = maxOf((containerWPx - screenRect.right).coerceAtLeast(0f) + with(density) { 8.dp.toPx() }, safeRightPx + with(density) { 8.dp.toPx() })
+    val fpsSideMarginPx = maxOf(
+        (if (isStart) screenRect.left else (containerWPx - screenRect.right)).coerceAtLeast(0f) + with(density) { 8.dp.toPx() },
+        safeRightPx + with(density) { 8.dp.toPx() },
+    )
+    val mod = if (isTop) {
+        Modifier.align(fpsAlign).padding(
+            top = with(density) { fpsTopPx.toDp() },
+            start = if (isStart) with(density) { fpsSideMarginPx.toDp() } else 0.dp,
+            end = if (!isStart) with(density) { fpsSideMarginPx.toDp() } else 0.dp,
+        )
+    } else {
+        Modifier.align(fpsAlign).padding(
+            bottom = 12.dp,
+            start = if (isStart) with(density) { fpsSideMarginPx.toDp() } else 0.dp,
+            end = if (!isStart) with(density) { fpsSideMarginPx.toDp() } else 0.dp,
+        )
+    }
     Box(
-        modifier = Modifier
-            .align(Alignment.TopEnd)
-            .padding(top = with(density) { fpsTopPx.toDp() }, end = with(density) { fpsRightMarginPx.toDp() })
+        modifier = mod
             .clip(RoundedCornerShape(6.dp))
             .background(Color(0x990B0F1A))
             .padding(horizontal = 6.dp, vertical = 2.dp),

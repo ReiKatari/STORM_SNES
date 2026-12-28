@@ -647,6 +647,7 @@ Java_ru_stormgames_snes_NativeCore_nativeNetplayStartInternet(JNIEnv* env, jclas
         if (!g_relay_jvm) env->GetJavaVM(&g_relay_jvm);
         if (!g_relay_core_cls && cls) {
             g_relay_core_cls = reinterpret_cast<jclass>(env->NewGlobalRef(cls));
+            if (env->ExceptionCheck()) env->ExceptionClear();
         }
         if (g_relay_core_cls && !g_relay_outbound_mid) {
             g_relay_outbound_mid = env->GetStaticMethodID(
@@ -654,7 +655,10 @@ Java_ru_stormgames_snes_NativeCore_nativeNetplayStartInternet(JNIEnv* env, jclas
                 "onNativeRelayOutboundPacket",
                 "(Ljava/lang/String;IIII[B)V"
             );
-            if (env->ExceptionCheck()) env->ExceptionClear();
+            if (!g_relay_outbound_mid || env->ExceptionCheck()) {
+                env->ExceptionClear();
+                g_relay_outbound_mid = nullptr;
+            }
         }
     }
     std::string rc = jstr_to_utf8(env, roomCode);
@@ -678,7 +682,9 @@ Java_ru_stormgames_snes_NativeCore_nativeNetplayDiscoverLan(JNIEnv* env, jclass,
     StormNetplayLanRoom rooms[16]{};
     int n = storm_snes_netplay_discover_lan(rooms, 16, static_cast<int>(timeoutMs));
     jclass strCls = env->FindClass("java/lang/String");
+    if (!strCls || env->ExceptionCheck()) { env->ExceptionClear(); return nullptr; }
     jobjectArray arr = env->NewObjectArray(n > 0 ? n : 0, strCls, nullptr);
+    if (!arr || env->ExceptionCheck()) { env->ExceptionClear(); return nullptr; }
     for (int i = 0; i < n; ++i) {
         char line[512]{};
         std::snprintf(line, sizeof(line), "%s|%u|%s|%s|%s|%d",

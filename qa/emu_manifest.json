@@ -2,10 +2,10 @@
   "schema": "storm.emu.qa/1",
   "emulator": "STORM SNES",
   "package": "com.stormsnes.emulator",
-  "version": "1.4.24",
-  "version_code": 164,
-  "artifact_path": "Files/STORM_SNES_1.4.24.apk",
-  "artifact_sha256": "2bde730f1897b8cf3015eb29cc671f2fa2b411bc6b3a638f194a42d740797303",
+  "version": "1.4.25",
+  "version_code": 165,
+  "artifact_path": "Files/STORM_SNES_1.4.25.apk",
+  "artifact_sha256": "445481dc7a0aac00e81046d491565ba0e2d827d9233dc075bce6457220e0c469",
   "device": {
     "serial": "R5CY52F0SKW",
     "model": "SM-S938B",
@@ -70,26 +70,26 @@
     "internal_storage_storm_root_verified": true,
     "live_game_boot_verified": true
   },
-  "notes": "EQ8 Ultra 333-rule Wave 2 release 1.4.24 (STORM SNES): In-game SGW Walkthrough overlay (Windows & Android) with levels, bosses, secrets, 1-click cheats, mods & maps; guaranteed complete exit on [X] (E333, 1500ms watchdog, native WM_CLOSE verified); STORM CONNECT installer standard; STORM LIMITS UI (Laws 1-69, Law 66 About tab, 34 WOFF2 fonts).",
-  "verified_at_utc": "2026-12-27T20:27:55Z",
+  "notes": "EQ8 Ultra 333-rule Wave 3 release 1.4.25 (STORM SNES): Canonical circular hotkey dock bar across all 18 Android & Windows apps; Virtual Boy single-screen 384:224 fix & authentic multi-platform 3D-skins/bezels/controls; full speeds 0.5X..6X/MAX, smooth rewind & glitch-free audio (WSOLA/Oboe/WASAPI); bottom-center UnifiedBackButton & hidden system bars; STORM HYPER VELVET 2.0.0 (Laws 1-76, Win11 Snap, live Drag-and-Drop); 797/797 STORM TEAM audit findings fixed & verified.",
+  "verified_at_utc": "2026-12-28T21:38:25Z",
   "release_artifacts": {
     "android_apk": {
-      "path": "Files/STORM_SNES_1.4.24.apk",
-      "sha256": "2bde730f1897b8cf3015eb29cc671f2fa2b411bc6b3a638f194a42d740797303",
-      "size_bytes": 34141644
+      "path": "Files/STORM_SNES_1.4.25.apk",
+      "sha256": "445481dc7a0aac00e81046d491565ba0e2d827d9233dc075bce6457220e0c469",
+      "size_bytes": 34169874
     },
     "windows_setup": {
-      "path": "Files/STORM_SNES_1.4.24_Setup.exe",
-      "sha256": "df399e5be6cd31f9f7fab01102bca57658722a235d13aa29f54ee876cfd8ddfd",
-      "size_bytes": 132773464
+      "path": "Files/STORM_SNES_1.4.25_Setup.exe",
+      "sha256": "2c950e30bd90c0d4f1ab9b117fd509f0e361e8c811afdc4e771da35988f15128",
+      "size_bytes": 132892248
     },
     "windows_zip": {
-      "path": "Files/STORM_SNES_1.4.24_Portable.zip",
-      "sha256": "d9df35c38aebdd81d30070f66b902fcdbdbcdf319402b0cca7e8066d735ee3ac",
-      "size_bytes": 14273188
+      "path": "Files/STORM_SNES_1.4.25_Portable.zip",
+      "sha256": "35b338139c6ada96860fac9ceb8e6630230c5f6bf92faafe694be57c0feef291",
+      "size_bytes": 14385653
     }
   },
-  "previous_version": "1.4.23",
+  "previous_version": "1.4.24",
   "platforms_verified": [
     {
       "platform": "Super Nintendo Entertainment System",

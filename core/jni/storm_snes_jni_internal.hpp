@@ -24,6 +24,7 @@ void android_audio_stop();
 void android_audio_pause(bool paused);
 void android_audio_set_latency_ms(int latency_ms);
 void android_audio_configure(int sample_rate, int latency_ms);
+void android_audio_poll_xrun_recovery();
 
 bool gles_init(const std::string& shader_source);
 void gles_resize(int w, int h);
@@ -170,9 +171,9 @@ inline jstring format_rom_info(JNIEnv* env, const StormSnesRomInfo& info) {
 inline jobjectArray make_req_pair(JNIEnv* env, int rc, const char* url, const char* post) {
     if (rc != 0) return nullptr;
     jclass strCls = env->FindClass("java/lang/String");
-    if (!strCls) return nullptr;
+    if (!strCls || env->ExceptionCheck()) { env->ExceptionClear(); return nullptr; }
     jobjectArray arr = env->NewObjectArray(2, strCls, nullptr);
-    if (!arr) return nullptr;
+    if (!arr || env->ExceptionCheck()) { env->ExceptionClear(); return nullptr; }
     jstring jurl = env->NewStringUTF(url ? url : "");
     jstring jpost = env->NewStringUTF(post ? post : "");
     env->SetObjectArrayElement(arr, 0, jurl);

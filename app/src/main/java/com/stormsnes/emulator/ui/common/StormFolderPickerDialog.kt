@@ -28,8 +28,8 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.Icon
 import androidx.compose.material.Text
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.automirrored.filled.InsertDriveFile
+import androidx.compose.material.icons.filled.ArrowUpward
 import androidx.compose.material.icons.filled.Check
 import androidx.compose.material.icons.filled.Folder
 import androidx.compose.material.icons.filled.FolderOpen
@@ -260,8 +260,8 @@ fun StormFolderPickerDialog(
                         .padding(horizontal = 12.dp, vertical = 8.dp),
                 ) {
                     Icon(
-                        Icons.AutoMirrored.Filled.ArrowBack,
-                        contentDescription = null,
+                        Icons.Filled.ArrowUpward,
+                        contentDescription = stringResource(R.string.tv_picker_up),
                         tint = if (parentDir != null) colors.text else colors.text3,
                         modifier = Modifier.size(16.dp),
                     )

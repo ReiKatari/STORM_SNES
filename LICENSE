@@ -1,19 +1,24 @@
-Mozilla Public License Version 2.0
-==================================
+Mozilla Public License Version 2.0 (Original Wrapper & Application Code)
+======================================================================
 
 Copyright (c) 2026 STORM TEAM (https://stormgamesworld.ru / https://github.com/ReiKatari/STORM_SNES)
 
-This Source Code Form is subject to the terms of the Mozilla Public License, v. 2.0.
-If a copy of the MPL was not distributed with this file, You can obtain one at
-https://mozilla.org/MPL/2.0/.
+Original STORM SNES wrapper, Android UI, native C++ bridge, and Windows desktop
+application source code is subject to the terms of the Mozilla Public License,
+v. 2.0. If a copy of the MPL was not distributed with this file, You can obtain
+one at https://mozilla.org/MPL/2.0/.
+
+Multi-License Separation & Combined Distribution Notice:
+Original STORM SNES wrapper, Kotlin/Compose UI, and Rust desktop host source files are licensed under MPL-2.0. The bundled Snes9x emulation core is governed by the Snes9x Non-Commercial License; commercial redistribution of Snes9x or combined binaries containing Snes9x is strictly prohibited without prior permission from the Snes9x authors.
+See LICENSES.md and THIRD_PARTY_LICENSES.md for the complete component matrix
+and full upstream source paths under core/third_party/.
 
 Third-Party Components and Notices:
-- mGBA (https://github.com/mgba-emu/mgba): Mozilla Public License 2.0 (MPL-2.0)
-- SameBoy (https://github.com/LIJI32/SameBoy): Expat / MIT License
-- SkyEmu shader & rewind concepts (https://github.com/skylersaleh/SkyEmu): MIT License
-- NanoBoyAdvance phoenix concepts (https://codeberg.org/nba-emu/NanoBoyAdvance): BSD-2-Clause License
-- ares DRC & Run-Ahead concepts (https://github.com/ares-emulator/ares): ISC License
+- Snes9x (https://github.com/snes9xgit/snes9x): Snes9x Non-Commercial / Custom License (see core/third_party/snes9x)
+- zlib (https://github.com/madler/zlib): zlib License
 - rcheevos (https://github.com/RetroAchievements/rcheevos): MIT License
+- librashader (https://github.com/SnowflakePowered/librashader): MPL-2.0 / MIT
 - Google Oboe (https://github.com/google/oboe): Apache License 2.0
-- Avalonia UI & SkiaSharp: MIT License
-- STORM Watermelon / AuroraFluid UI & STORM SNES original code: MPL-2.0
+- libadrenotools (https://github.com/bylaws/libadrenotools): MIT / BSD License
+- Tao, Wry, Axum, Tokio & Rust ecosystem crates: MIT / Apache-2.0
+- STORM Watermelon / AuroraFluid UI & STORM SNES original wrapper code: MPL-2.0

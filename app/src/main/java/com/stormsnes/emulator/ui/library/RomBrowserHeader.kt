@@ -32,6 +32,7 @@ import androidx.compose.material.IconButton
 import androidx.compose.material.Text
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
+import androidx.compose.material.icons.filled.ArrowUpward
 import androidx.compose.material.icons.filled.BarChart
 import androidx.compose.material.icons.filled.Close
 import androidx.compose.material.icons.filled.CloudDownload
@@ -433,7 +434,7 @@ internal fun LibrarySectionHeader(
                     .clickable(onClick = onNavigateUp),
             ) {
                 Icon(
-                    imageVector = Icons.AutoMirrored.Filled.ArrowBack,
+                    imageVector = Icons.Filled.ArrowUpward,
                     contentDescription = stringResource(R.string.rom_browser_navigate_up),
                     tint = colors.text2,
                     modifier = Modifier.size(18.dp),

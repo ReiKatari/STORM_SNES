@@ -77,21 +77,24 @@ internal class EmulatorFramePacer(
 
     fun paceNextFrame(
         prevTickNs: Long,
-        ff: Boolean,
+        ffUnlimited: Boolean,
         slow: Boolean,
         thermalThrottle: Boolean,
         frameGenActive: Boolean,
         frameVsyncSeq: Long,
+        ffActive: Boolean = false,
+        ffSpeedMult: Float = 1.0f,
     ): Long {
-        if (ff) {
+        if (ffUnlimited) {
             NativeCore.nativeSetFrameGenAlpha(0.0f)
             return System.nanoTime()
         }
         val surfaceHost = surfaceHostProvider()
         val baseStepNs = surfaceHost.targetFrameDurationNs
-        val stepNs = if (slow) baseStepNs * 2L else baseStepNs
+        val isSlowStep = slow || (ffActive && ffSpeedMult < 0.99f)
+        val stepNs = if (isSlowStep) (baseStepNs.toDouble() / (if (ffActive) ffSpeedMult.coerceIn(0.25f, 0.99f) else 0.5f)).toLong() else baseStepNs
         val resumed = isActivityResumedProvider()
-        if (!surfaceHost.useVulkanState.value && !slow && !thermalThrottle && !frameGenActive && surfaceHost.displayRefreshHz in 58f..62f &&
+        if (!ffActive && !surfaceHost.useVulkanState.value && !slow && !thermalThrottle && !frameGenActive && surfaceHost.displayRefreshHz in 58f..62f &&
             stepNs in 16_000_000L..17_500_000L && resumed
         ) {
             awaitNextChoreographerVsync(frameVsyncSeq)

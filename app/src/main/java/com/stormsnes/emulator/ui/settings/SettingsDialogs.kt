@@ -188,6 +188,7 @@ internal fun SettingsChoiceDialogHost(
                 onSelect = { idx ->
                     val chosen = devices.getOrElse(idx) { NativeCore.EXP_DEVICE_PAD }
                     onUpdateConfig { it.copy(peripheralType = chosen) }
+                    com.stormsnes.emulator.ui.emulator.overlay.SnesOverlayExtras.syncFromNativeExpansionDevice(context, chosen)
                 },
                 onDismiss = onDismiss,
             )

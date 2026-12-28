@@ -12,6 +12,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.draw.clipToBounds
+import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Rect
 import androidx.compose.ui.graphics.Color
@@ -56,6 +57,7 @@ private data class FloatingBtnSpec(
     val visible: Boolean,
     val iconKey: String,
     val fallbackIcon: ImageVector,
+    val contentDesc: String,
     val center: Offset,
     val radius: Float,
     val accent: Color,
@@ -79,7 +81,7 @@ private fun buildOrderedHotkeys(
 ): List<OrderedHotkeySpec> {
     if (SnesOverlayExtras.effectiveHotkeyPlacement(system, profile) == "minimal") {
         return listOf(
-            OrderedHotkeySpec("MENU", Icons.Filled.Menu, Color.White, false) {
+            OrderedHotkeySpec("MENU", Icons.Filled.Menu, Color.White, false, contentDesc = context.getString(R.string.a11y_hotkey_menu)) {
                 triggerHapticTick(vibrator, profile.hapticsEnabled)
                 actions.onOpenMenu()
             },
@@ -90,13 +92,13 @@ private fun buildOrderedHotkeys(
     val showSwapSides = SnesOverlayExtras.swapSidesBtnState(system).value
     return SnesOverlayExtras.hotkeyOrderState(system).value.ifEmpty { DEFAULT_HOTKEY_ORDER }.mapNotNull { key ->
         when (key) {
-            "MENU" -> if (profile.showMenuBtn || !showQuick) OrderedHotkeySpec("MENU", Icons.Filled.Menu, Color.White, false) {
+            "MENU" -> if (profile.showMenuBtn || !showQuick) OrderedHotkeySpec("MENU", Icons.Filled.Menu, Color.White, false, contentDesc = context.getString(R.string.a11y_hotkey_menu)) {
                 triggerHapticTick(vibrator, profile.hapticsEnabled); actions.onOpenMenu()
             } else null
-            "QUICK_SAVE" -> if (showQuick && profile.showQuickSaveBtn) OrderedHotkeySpec("QUICK_SAVE", Icons.Filled.Save, Color(0xFF38BDF8), false) {
+            "QUICK_SAVE" -> if (showQuick && profile.showQuickSaveBtn) OrderedHotkeySpec("QUICK_SAVE", Icons.Filled.Save, Color(0xFF38BDF8), false, contentDesc = context.getString(R.string.a11y_hotkey_save)) {
                 triggerHapticTick(vibrator, profile.hapticsEnabled); actions.onQuickSave()
             } else null
-            "QUICK_LOAD" -> if (showQuick && profile.showQuickLoadBtn) OrderedHotkeySpec("QUICK_LOAD", Icons.Filled.Upload, Color(0xFFA855F7), false) {
+            "QUICK_LOAD" -> if (showQuick && profile.showQuickLoadBtn) OrderedHotkeySpec("QUICK_LOAD", Icons.Filled.Upload, Color(0xFFA855F7), false, contentDesc = context.getString(R.string.a11y_hotkey_load)) {
                 triggerHapticTick(vibrator, profile.hapticsEnabled); actions.onQuickLoad()
             } else null
             "FAST_FORWARD" -> if (showQuick && profile.showFastForwardBtn) OrderedHotkeySpec(
@@ -106,6 +108,7 @@ private fun buildOrderedHotkeys(
                 active = fastForwardActive,
                 pulseGlow = true,
                 badgeText = if (fastForwardActive) formatFastForwardSpeedBadge(fastForwardMultiplier, maxSpeedLabel) else null,
+                contentDesc = context.getString(R.string.a11y_hotkey_ff),
             ) {
                 triggerHapticTick(vibrator, profile.hapticsEnabled); actions.onToggleFastForward()
             } else null
@@ -116,10 +119,11 @@ private fun buildOrderedHotkeys(
                 active = rewindActive,
                 pulseGlow = true,
                 badgeText = if (rewindActive) formatRewindSpeedBadge(rewindSpeedMultiplier) else null,
+                contentDesc = context.getString(R.string.a11y_hotkey_rewind),
             ) {
                 triggerHapticTick(vibrator, profile.hapticsEnabled); actions.onRewindTap()
             } else null
-            "SCREENSHOT" -> if (showQuick && profile.showScreenshotBtn) OrderedHotkeySpec("SCREENSHOT", Icons.Filled.CameraAlt, Color(0xFF00E5FF), false) {
+            "SCREENSHOT" -> if (showQuick && profile.showScreenshotBtn) OrderedHotkeySpec("SCREENSHOT", Icons.Filled.CameraAlt, Color(0xFF00E5FF), false, contentDesc = context.getString(R.string.a11y_hotkey_screenshot)) {
                 triggerHapticTick(vibrator, profile.hapticsEnabled); actions.onTakeScreenshot()
             } else null
             "STICK_TOGGLE" -> if (showQuick && showStickToggle) {
@@ -131,7 +135,7 @@ private fun buildOrderedHotkeys(
                     2 -> Icons.Filled.ControlCamera
                     else -> Icons.Filled.Gamepad
                 }
-                OrderedHotkeySpec("STICK_TOGGLE", stickIcon, STORM_HOTKEY_CRIMSON, stickActive) {
+                OrderedHotkeySpec("STICK_TOGGLE", stickIcon, STORM_HOTKEY_CRIMSON, stickActive, contentDesc = context.getString(R.string.a11y_hotkey_mode)) {
                     triggerHapticTick(vibrator, profile.hapticsEnabled)
                     val nextMode = if (meta.isArcadeSystem) {
                         if (curMode == 2) 1 else 2
@@ -157,7 +161,7 @@ private fun buildOrderedHotkeys(
                     actions.onShowToast?.invoke(msg)
                 }
             } else null
-            "SWAP_SIDES" -> if (showQuick && showSwapSides) OrderedHotkeySpec("SWAP_SIDES", Icons.Filled.SwapHoriz, STORM_HOTKEY_CRIMSON, profile.swapDpadAndStick) {
+            "SWAP_SIDES" -> if (showQuick && showSwapSides) OrderedHotkeySpec("SWAP_SIDES", Icons.Filled.SwapHoriz, STORM_HOTKEY_CRIMSON, profile.swapDpadAndStick, contentDesc = context.getString(R.string.a11y_hotkey_swap)) {
                 triggerHapticTick(vibrator, profile.hapticsEnabled); SnesPrefs.updateOverlayProfile(system) { it.copy(swapDpadAndStick = !it.swapDpadAndStick) }
             } else null
             else -> null
@@ -258,12 +262,12 @@ internal fun BoxScope.GamepadHotkeysAndDockLayer(
         }
         val showAnyQuick = profile.showQuickStrip
         val specs = listOf(
-            FloatingBtnSpec(QuickActionId.MENU, profile.showMenuBtn || !showAnyQuick, "MENU", Icons.Filled.Menu, rects.menuCenter, rects.menuRadius * hotkeyScale, Color.White, false, actions.onOpenMenu),
-            FloatingBtnSpec(QuickActionId.REWIND, showAnyQuick && profile.showRewindBtn, "REWIND", Icons.Filled.History, rects.rewindCenter, rects.rewindRadius * hotkeyScale, Color(0xFFA855F7), rewindActive, actions.onRewindTap),
-            FloatingBtnSpec(QuickActionId.FAST_FORWARD, showAnyQuick && profile.showFastForwardBtn, "FAST_FORWARD", Icons.Filled.FastForward, rects.fastForwardCenter, rects.fastForwardRadius * hotkeyScale, STORM_HOTKEY_CRIMSON, fastForwardActive, actions.onToggleFastForward),
-            FloatingBtnSpec(QuickActionId.QUICK_SAVE, showAnyQuick && profile.showQuickSaveBtn, "QUICK_SAVE", Icons.Filled.Save, rects.quickSaveCenter, rects.quickSaveRadius * hotkeyScale, Color(0xFF38BDF8), false, actions.onQuickSave),
-            FloatingBtnSpec(QuickActionId.QUICK_LOAD, showAnyQuick && profile.showQuickLoadBtn, "QUICK_LOAD", Icons.Filled.Upload, rects.quickLoadCenter, rects.quickLoadRadius * hotkeyScale, Color(0xFFA855F7), false, actions.onQuickLoad),
-            FloatingBtnSpec(QuickActionId.SCREENSHOT, showAnyQuick && profile.showScreenshotBtn, "SCREENSHOT", Icons.Filled.CameraAlt, rects.screenshotCenter, rects.screenshotRadius * hotkeyScale, Color(0xFF00E5FF), false, actions.onTakeScreenshot),
+            FloatingBtnSpec(QuickActionId.MENU, profile.showMenuBtn || !showAnyQuick, "MENU", Icons.Filled.Menu, context.getString(R.string.a11y_hotkey_menu), rects.menuCenter, rects.menuRadius * hotkeyScale, Color.White, false, actions.onOpenMenu),
+            FloatingBtnSpec(QuickActionId.REWIND, showAnyQuick && profile.showRewindBtn, "REWIND", Icons.Filled.History, context.getString(R.string.a11y_hotkey_rewind), rects.rewindCenter, rects.rewindRadius * hotkeyScale, Color(0xFFA855F7), rewindActive, actions.onRewindTap),
+            FloatingBtnSpec(QuickActionId.FAST_FORWARD, showAnyQuick && profile.showFastForwardBtn, "FAST_FORWARD", Icons.Filled.FastForward, context.getString(R.string.a11y_hotkey_ff), rects.fastForwardCenter, rects.fastForwardRadius * hotkeyScale, STORM_HOTKEY_CRIMSON, fastForwardActive, actions.onToggleFastForward),
+            FloatingBtnSpec(QuickActionId.QUICK_SAVE, showAnyQuick && profile.showQuickSaveBtn, "QUICK_SAVE", Icons.Filled.Save, context.getString(R.string.a11y_hotkey_save), rects.quickSaveCenter, rects.quickSaveRadius * hotkeyScale, Color(0xFF38BDF8), false, actions.onQuickSave),
+            FloatingBtnSpec(QuickActionId.QUICK_LOAD, showAnyQuick && profile.showQuickLoadBtn, "QUICK_LOAD", Icons.Filled.Upload, context.getString(R.string.a11y_hotkey_load), rects.quickLoadCenter, rects.quickLoadRadius * hotkeyScale, Color(0xFFA855F7), false, actions.onQuickLoad),
+            FloatingBtnSpec(QuickActionId.SCREENSHOT, showAnyQuick && profile.showScreenshotBtn, "SCREENSHOT", Icons.Filled.CameraAlt, context.getString(R.string.a11y_hotkey_screenshot), rects.screenshotCenter, rects.screenshotRadius * hotkeyScale, Color(0xFF00E5FF), false, actions.onTakeScreenshot),
         )
         specs.forEach { spec ->
             val cb: () -> Unit = { triggerHapticTick(vibrator, profile.hapticsEnabled); spec.onAction() }
@@ -280,6 +284,7 @@ internal fun BoxScope.GamepadHotkeysAndDockLayer(
                         spec.id == QuickActionId.REWIND && rewindActive -> formatRewindSpeedBadge(rewindSpeedMultiplier)
                         else -> null
                     },
+                    contentDescription = spec.contentDesc,
                     onBoundsChanged = { touchState.quickBounds[spec.id] = it }, onClick = cb,
                 )
             } else touchState.quickBounds.remove(spec.id)
@@ -308,8 +313,9 @@ internal fun BoxScope.GamepadHotkeysAndDockLayer(
         val dockW = with(density) { dock.width.toDp() }
         val dockH = with(density) { dock.height.toDp() }
         val swapped = profile.swapDpadAndStick
-        val displayHotkeys = if (swapped) orderedHotkeys.asReversed() else orderedHotkeys
-        val itemCount = (displayHotkeys.size + if (hasPlatformControls) 1 else 0).coerceAtLeast(1)
+        val rawHotkeys = if (swapped) orderedHotkeys.asReversed() else orderedHotkeys
+        val displayHotkeys = rawHotkeys.take(if (hasPlatformControls) 7 else 8)
+        val itemCount = (displayHotkeys.size + if (hasPlatformControls) 1 else 0).coerceIn(1, 8)
         val availW = (dockW - 16.dp).coerceAtLeast(80.dp)
         val desiredGap = (6.dp * hotkeyScale).coerceIn(4.dp, 8.dp)
         val desiredBtn = (34.dp * hotkeyScale).coerceIn(28.dp, 38.dp)
@@ -338,7 +344,12 @@ internal fun BoxScope.GamepadHotkeysAndDockLayer(
                 .offset { IntOffset(dock.left.roundToInt(), dock.top.roundToInt()) }
                 .size(dockW, dockH)
                 .background(STORM_HOTKEY_DOCK_BG)
-                .border(0.8.dp, STORM_HOTKEY_CRIMSON.copy(alpha = 0.28f)),
+                .drawBehind {
+                    val strokePx = 0.8.dp.toPx()
+                    val hairline = STORM_HOTKEY_CRIMSON.copy(alpha = 0.28f)
+                    drawLine(hairline, Offset(0f, strokePx * 0.5f), Offset(size.width, strokePx * 0.5f), strokePx)
+                    drawLine(hairline, Offset(0f, size.height - strokePx * 0.5f), Offset(size.width, size.height - strokePx * 0.5f), strokePx)
+                },
             contentAlignment = Alignment.Center,
         ) {
             Row(
@@ -356,7 +367,7 @@ internal fun BoxScope.GamepadHotkeysAndDockLayer(
                         icon = OverlayCustomizationKit.resolveIcon(profile.buttonIconOverrides[item.key]) ?: item.fallbackIcon,
                         accent = item.accent, borderGlow = if (isRw) STORM_HOTKEY_REWIND_RING else STORM_HOTKEY_CRIMSON, active = item.active, onClick = item.onClick,
                         sizeDp = btnSize, iconSizeDp = iconSize, hotkeyStyle = profile.hotkeyStyle,
-                        pulseGlow = item.pulseGlow, badgeText = item.badgeText,
+                        pulseGlow = item.pulseGlow, badgeText = item.badgeText, contentDescription = item.contentDesc,
                         speedGestureBridge = when { isFf -> ffGestureBridge; isRw -> rwGestureBridge; else -> null },
                     )
                 }
@@ -433,7 +444,7 @@ internal fun BoxScope.GamepadHotkeysAndDockLayer(
                     icon = OverlayCustomizationKit.resolveIcon(profile.buttonIconOverrides[item.key]) ?: item.fallbackIcon,
                     accent = item.accent, borderGlow = if (isRw) STORM_HOTKEY_REWIND_RING else STORM_HOTKEY_CRIMSON, active = item.active, onClick = item.onClick,
                     sizeDp = btnSize, iconSizeDp = iconSize, hotkeyStyle = profile.hotkeyStyle,
-                    pulseGlow = item.pulseGlow, badgeText = item.badgeText,
+                    pulseGlow = item.pulseGlow, badgeText = item.badgeText, contentDescription = item.contentDesc,
                     speedGestureBridge = when { isFf -> ffGestureBridge; isRw -> rwGestureBridge; else -> null },
                 )
             }

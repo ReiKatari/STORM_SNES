@@ -57,7 +57,7 @@
     <string name="skin_bsx_pearl_white">BS-X Blanco Perla</string>
     <string name="skin_bsx_smoked_crystal">BS-X Cristal Ahumado</string>
     <string name="skin_bsx_stealth_carbon">BS-X Carbono Sigilo</string>
-    <string name="skin_bsx_storm_aurora">BS-X STORM STYLE Aurora</string>
+    <string name="skin_bsx_storm_aurora">Edición: BS-X STORM STYLE Aurora</string>
     <string name="skin_bsx_super_scope_neon">BS-X Neón Super Scope</string>
     <string name="skin_msu1_cd_silver">MSU-1 Plata CD-Audio</string>
     <string name="skin_msu1_crimson_vinyl">MSU-1 Estudio Carmesi</string>
@@ -65,7 +65,7 @@
     <string name="skin_msu1_purple_hi_fi">MSU-1 Hi-Fi Real</string>
     <string name="skin_msu1_smoked_crystal">MSU-1 Cristal Ahumado</string>
     <string name="skin_msu1_stealth_carbon">MSU-1 Carbono Sigilo</string>
-    <string name="skin_msu1_storm_aurora">MSU-1 STORM STYLE Aurora</string>
+    <string name="skin_msu1_storm_aurora">Edición: MSU-1 STORM STYLE Aurora</string>
     <string name="skin_msu1_super_scope_neon">MSU-1 Neón Super Scope</string>
     <string name="skin_msu1_symphony_black">MSU-1 Negro Sinfonia</string>
     <string name="skin_msu1_titanium_dac">MSU-1 DAC Titanio</string>
@@ -77,7 +77,7 @@
     <string name="skin_nss_red_tent">NSS Edicion Arcade Roja</string>
     <string name="skin_nss_smoked_crystal">NSS Cristal Ahumado</string>
     <string name="skin_nss_stealth_carbon">NSS Carbono Sigilo</string>
-    <string name="skin_nss_storm_aurora">NSS STORM STYLE Aurora</string>
+    <string name="skin_nss_storm_aurora">Edición: NSS STORM STYLE Aurora</string>
     <string name="skin_nss_super_scope_neon">NSS Neón Super Scope</string>
     <string name="skin_sfc_concave_rainbow">Super Famicom Arcoiris Clasico</string>
     <string name="skin_sfc_emerald_crono">Super Famicom Esmeralda Chrono</string>
@@ -87,7 +87,7 @@
     <string name="skin_sfc_sakura_rose">Super Famicom Flor de Cerezo</string>
     <string name="skin_sfc_smoked_crystal">Super Famicom Cristal Ahumado</string>
     <string name="skin_sfc_stealth_carbon">Super Famicom Carbono Sigilo</string>
-    <string name="skin_sfc_storm_aurora">Super Famicom STORM STYLE Aurora</string>
+    <string name="skin_sfc_storm_aurora">Edición: Super Famicom STORM STYLE Aurora</string>
     <string name="skin_sfc_super_scope_neon">Super Famicom Neón Super Scope</string>
     <string name="skin_snes_arctic_white">SNES Blanco Artico</string>
     <string name="skin_snes_atomic_amethyst">SNES Amatista Atomica</string>
@@ -97,7 +97,7 @@
     <string name="skin_snes_na_purple">SNES Púrpura cóncavo (NA)</string>
     <string name="skin_snes_smoked_crystal">SNES Cristal Ahumado</string>
     <string name="skin_snes_stealth_carbon">SNES Carbono Sigilo</string>
-    <string name="skin_snes_storm_aurora">SNES STORM STYLE Aurora</string>
+    <string name="skin_snes_storm_aurora">Edición: SNES STORM STYLE Aurora</string>
     <string name="skin_snes_super_scope_neon">SNES Neón Super Scope</string>
     <string name="skin_sufami_bandai_cyan">Sufami Bandai Cian</string>
     <string name="skin_sufami_clear_glacier">Sufami Glaciar Transparente</string>
@@ -105,7 +105,7 @@
     <string name="skin_sufami_gundam_rx">Sufami Armadura RX-78</string>
     <string name="skin_sufami_smoked_crystal">Sufami Cristal Ahumado</string>
     <string name="skin_sufami_stealth_carbon">Sufami Carbono Sigilo</string>
-    <string name="skin_sufami_storm_aurora">Sufami STORM STYLE Aurora</string>
+    <string name="skin_sufami_storm_aurora">Edición: Sufami STORM STYLE Aurora</string>
     <string name="skin_sufami_super_scope_neon">Sufami Neón Super Scope</string>
     <string name="skin_sufami_twin_slot">Sufami Turbo Doble Ranura</string>
     <string name="skin_sufami_ultraman_red">Sufami Edicion Carmesi</string>

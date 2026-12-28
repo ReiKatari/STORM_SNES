@@ -324,17 +324,15 @@ void AudioDsp::flush_on_ff_exit() {
 
 void AudioDsp::set_fast_forward_mult(float mult) {
     if (!std::isfinite(mult)) mult = 1.0f;
+    if (mult <= 0.0f) mult = 16.0f;
     const float clamped = std::clamp(mult, 0.25f, 16.0f);
     const float prev = fast_forward_mult_.exchange(clamped, std::memory_order_acq_rel);
-    const bool was_wsola = (prev >= 1.03f && prev <= 4.0f);
-    const bool now_wsola = (clamped >= 1.03f && clamped <= 4.0f);
-    if (prev >= 1.03f && clamped < 1.03f) {
+    const bool was_wsola = (prev <= 0.97f || prev >= 1.03f);
+    const bool now_wsola = (clamped <= 0.97f || clamped >= 1.03f);
+    if (prev >= 1.03f && clamped >= 0.97f && clamped < 1.03f) {
         flush_on_ff_exit();
-    } else if (was_wsola != now_wsola || (prev > 4.0f && clamped <= 4.0f)) {
+    } else if (was_wsola != now_wsola) {
         wsola_reset_pending_.store(true, std::memory_order_release);
-        if (prev > 4.0f && clamped <= 4.0f) {
-            clear_ring();
-        }
     }
 }
 
@@ -494,7 +492,7 @@ void AudioDsp::apply_wsola_stretch(const float* src_48k, int frames, float tempo
                     kWsolaOverlap * 2u * sizeof(float));
         wsola_primed_ = true;
 
-        wsola_acc_ += static_cast<double>(kWsolaHopOut) * static_cast<double>(std::clamp(tempo, 1.03f, 4.0f));
+        wsola_acc_ += static_cast<double>(kWsolaHopOut) * static_cast<double>(std::clamp(tempo, 0.25f, 8.0f));
         const size_t ha = static_cast<size_t>(wsola_acc_);
         wsola_acc_ -= static_cast<double>(ha);
         wsola_cursor_ += ha;
@@ -522,10 +520,6 @@ void AudioDsp::push_source_frames(const int16_t* src_interleaved, int src_frames
     const float ff = fast_forward_mult_.load(std::memory_order_acquire);
     const bool rw = rewind_active_.load(std::memory_order_acquire);
     const bool muted = user_muted_.load(std::memory_order_acquire) || (cfg.master_volume <= 0.001f);
-    if (ff > 4.0f) {
-        prev_ff_high_ = true;
-        return;
-    }
     if (prev_ff_high_) {
         prev_ff_high_ = false;
         flush_rewind_audio();
@@ -533,12 +527,19 @@ void AudioDsp::push_source_frames(const int16_t* src_interleaved, int src_frames
     if (rw || muted) {
         return;
     }
+    if (ff > 6.05f) {
+        const uint32_t w = write_pos_.load(std::memory_order_relaxed);
+        const uint32_t r = read_pos_.load(std::memory_order_acquire);
+        if ((w - r) >= kMaxBufferedFrames) {
+            return;
+        }
+    }
     if (prev_interp_mode_ != cfg.interp_mode) {
         prev_interp_mode_ = cfg.interp_mode;
         frac_pos = 0.0f;
     }
 
-    const bool use_wsola = (ff >= 1.03f && ff <= 4.0f);
+    const bool use_wsola = (ff <= 0.97f || ff >= 1.03f);
     const double dst_rate = (cfg.target_sample_rate > 0) ? static_cast<double>(cfg.target_sample_rate) : 48000.0;
     target_sample_rate_.store(static_cast<int>(dst_rate), std::memory_order_relaxed);
     double drc_adj = 1.0;
@@ -612,8 +613,8 @@ int AudioDsp::read_frames(int16_t* dst_interleaved, int max_frames) {
     const bool rw = rewind_active_.load(std::memory_order_acquire);
     const bool um = user_muted_.load(std::memory_order_acquire);
     const float ff = fast_forward_mult_.load(std::memory_order_acquire);
-    const bool want_mute = rw || um || (ff > 4.0f);
-    const float target_gain = want_mute ? 0.0f : 1.0f;
+    const bool want_mute = rw || um;
+    const float target_gain = want_mute ? 0.0f : (ff > 6.05f ? 0.45f : 1.0f);
     constexpr float kFadeStep = 1.0f / static_cast<float>(kFadeFrames);
 
     uint32_t avail = w - r;

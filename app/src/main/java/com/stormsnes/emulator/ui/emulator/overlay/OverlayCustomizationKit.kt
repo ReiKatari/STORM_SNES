@@ -187,7 +187,7 @@ fun OverlayCustomizationSection(
                         .clickable { onAccentChanged(sw.hex) },
                     contentAlignment = Alignment.Center,
                 ) {
-                    if (sw.hex.isBlank()) Icon(Icons.Filled.Close, contentDescription = "Auto", tint = colors.text2, modifier = Modifier.size(16.dp))
+                    if (sw.hex.isBlank()) Icon(Icons.Filled.Close, contentDescription = snesUiStr("auto", "Auto"), tint = colors.text2, modifier = Modifier.size(16.dp))
                 }
             }
         }

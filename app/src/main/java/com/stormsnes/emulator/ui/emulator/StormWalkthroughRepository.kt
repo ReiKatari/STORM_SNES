@@ -136,7 +136,7 @@ object StormWalkthroughRepository {
             requestMethod = "GET"
             connectTimeout = timeoutMs
             readTimeout = timeoutMs
-            setRequestProperty("User-Agent", "STORM-SNES/1.4.24")
+            setRequestProperty("User-Agent", "STORM-SNES/1.4.25")
             setRequestProperty("Accept", "application/json")
         }
         try {

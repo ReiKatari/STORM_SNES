@@ -25,10 +25,10 @@ int jni_run_frame_with_tuning(StormSnesContext* ctx) {
         storm_snes_get_video_info(ctx, nullptr, nullptr, &fps);
         if (fps < 20.0f || fps > 120.0f) fps = 60.098814f;
     }
-    const float ff = std::max(1.0f, g_fast_forward_mult.load(std::memory_order_relaxed));
+    const float ff = std::clamp(g_fast_forward_mult.load(std::memory_order_relaxed), 0.5f, 16.0f);
     const int64_t target_ns = std::clamp<int64_t>(
         static_cast<int64_t>(1000000000.0 / (static_cast<double>(fps) * static_cast<double>(ff))),
-        2000000LL, 25000000LL);
+        2000000LL, 40000000LL);
 
     if (tl_policy_gen != gen) {
         tl_policy_gen = gen;
@@ -49,6 +49,7 @@ int jni_run_frame_with_tuning(StormSnesContext* ctx) {
     int rc = storm_snes_run_frame(ctx);
     if (rc == 0) {
         pp_bump_frame_seq();
+        android_audio_poll_xrun_recovery();
         if (do_adpf) {
             const auto dt = std::chrono::duration_cast<std::chrono::nanoseconds>(
                 std::chrono::steady_clock::now() - t0).count();
@@ -59,7 +60,9 @@ int jni_run_frame_with_tuning(StormSnesContext* ctx) {
 }
 
 void jni_set_fast_forward(StormSnesContext* ctx, float mult) {
-    g_fast_forward_mult.store(std::max(0.25f, mult), std::memory_order_relaxed);
+    if (!std::isfinite(mult)) mult = 1.0f;
+    if (mult <= 0.0f) mult = 16.0f;
+    g_fast_forward_mult.store(std::clamp(mult, 0.25f, 16.0f), std::memory_order_relaxed);
     storm_snes_set_fast_forward(ctx, mult);
 }
 

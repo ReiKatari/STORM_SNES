@@ -22,6 +22,7 @@ internal data class OrderedHotkeySpec(
     val active: Boolean,
     val pulseGlow: Boolean = false,
     val badgeText: String? = null,
+    val contentDesc: String? = null,
     val onClick: () -> Unit,
 )
 
@@ -94,7 +95,7 @@ internal fun LandscapeWingHotkeysGrid(
                             icon = OverlayCustomizationKit.resolveIcon(profile.buttonIconOverrides[item.key]) ?: item.fallbackIcon,
                             accent = item.accent, borderGlow = if (isRw) STORM_HOTKEY_REWIND_RING else STORM_HOTKEY_CRIMSON, active = item.active, onClick = item.onClick,
                             sizeDp = btnSizeDp, iconSizeDp = iconSize, hotkeyStyle = hotkeyStyle,
-                            pulseGlow = item.pulseGlow, badgeText = item.badgeText,
+                            pulseGlow = item.pulseGlow, badgeText = item.badgeText, contentDescription = item.contentDesc,
                             speedGestureBridge = when { isFf -> ffGestureBridge; isRw -> rwGestureBridge; else -> null },
                         )
                     }
